@@ -112,7 +112,10 @@ html.still *,html.still *::before,html.still *::after{animation:none!important;t
 #hand{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card{position:relative;border-radius:14px;background:var(--surf);border:2.5px solid var(--gc,#8A93A5);box-shadow:var(--sh);display:flex;flex-direction:column;text-align:left;min-width:0;overflow:hidden}
 #hand.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.gbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:24px;font-size:12px;color:var(--mute)}
+.gbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:30px;font-size:12px;color:var(--mute)}
+.gseg{display:flex;background:var(--soft);border-radius:10px;padding:2px}
+.gseg button{height:26px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:700;color:var(--sub)}
+.gseg button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(21,26,45,.14)}
 .glink{font-size:12px;font-weight:700;color:var(--acc);padding:4px 2px}
 .ghead{grid-column:1/-1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:var(--surf);box-shadow:var(--sh);text-align:left;min-width:0}
 .ghead.off{background:var(--soft);box-shadow:none}
@@ -933,8 +936,10 @@ const GROUP_MIN={r:11,b:7,o:9};
 function grouped(t,items){
   if(!items.length)return '';
   if(items.length<GROUP_MIN[t])return items.map(x=>x.h).join('');
-  const F=(S.fold&&S.fold[t])||{},gs=[...new Set(items.map(x=>x.g))].sort((a,b)=>a-b),all=gs.every(i=>F[i]);
-  let out=`<div class="gbar"><span>업종별 ${gs.length}묶음</span><button class="glink" data-a="foldAll" data-t="${t}" data-v="${all?0:1}">${all?'모두 펼치기':'모두 접기'}</button></div>`;
+  const flat=!!S.flat,F=(S.fold&&S.fold[t])||{},gs=[...new Set(items.map(x=>x.g))].sort((a,b)=>a-b),all=gs.every(i=>F[i]);
+  // 보기 방식: 업종별로 묶기 / 한 번에 모두 보기
+  let out=`<div class="gbar"><span class="gseg" role="group" aria-label="손패 보기 방식"><button data-a="handView" data-v="0" class="${flat?'':'on'}" aria-pressed="${!flat}">업종별</button><button data-a="handView" data-v="1" class="${flat?'on':''}" aria-pressed="${flat}">전체</button></span>${flat?'':`<button class="glink" data-a="foldAll" data-t="${t}" data-v="${all?0:1}">${all?'모두 펼치기':'모두 접기'}</button>`}</div>`;
+  if(flat)return out+items.map(x=>x.h).join('');
   for(const i of gs){const l=items.filter(x=>x.g===i),f=!!F[i],star=l.some(x=>/^<button class="[^"]*\bstar\b/.test(x.h)),isNew=l.some(x=>/^<button class="[^"]*\bnew\b/.test(x.h));
     out+=`<button class="ghead${f?' off':''}${isNew?' gnew':''}" data-a="fold" data-t="${t}" data-g="${i}" aria-expanded="${!f}" aria-label="${IND[i]} ${l.length}${t==='r'?'명':'장'}, ${f?'접힘':'펼쳐짐'}"><b>${IND[i]}</b><small>${l.length}${t==='r'?'명':'장'}</small><i class="gdots">${l.slice(0,12).map(x=>`<u style="background:${GC[x.gr]}"></u>`).join('')}</i>${star?'<em>★</em>':''}<span class="chev">${f?'펼치기 ▸':'접기 ▾'}</span></button>`+(f?'':l.map(x=>x.h).join(''))}
   return out}
@@ -1570,6 +1575,7 @@ const ACT={
     for(const x of q.slice(0,5)){const r=x.r;fx(r.t==='r'?{t:'card',k:'r',id:r.id,c:r.c,g:r.g,big:1}:{t:'card',k:r.t,key:r.key,big:1})}
     const r0=q[0].r;S.tab=r0.t;S.tray=[];S.last=r0.t==='r'?r0.id:r0.key;S.page='city';S.toast=q.length>5?`보상 카드 ${q.length}장을 받았습니다. 나머지는 손패에서 확인하세요.`:q.length>1?`보상 카드 ${q.length}장을 받았습니다.`:'보상 카드를 받았습니다.'},
   fold:e=>{const t=e.dataset.t,g=e.dataset.g;S.fold=S.fold||{};const F=S.fold[t]=S.fold[t]||{};if(F[g])delete F[g];else F[g]=1},
+  handView:e=>{S.flat=e.dataset.v==='1'},
   foldAll:e=>{const t=e.dataset.t;S.fold=S.fold||{};S.fold[t]={};if(e.dataset.v==='1')for(let i=0;i<10;i++)S.fold[t][i]=1},
   cloudCancel:()=>{cloudAsk=null},
   cloudPull:()=>{if(cloud.st!=='on'||!cloud.get||cloud.busy)return;cloud.busy=true;redraw();(async()=>{try{const d=await cloud.get();if(d&&typeof d.s==='string'&&typeof d.n==='number'){cloud.n=d.n;cloud.at=d.at;cloudAsk={n:d.n,at:d.at,s:d.s,manual:true}}else S.toast='서버에 올린 저장이 없습니다.'}catch(e){S.toast='서버 저장을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}cloud.busy=false;redraw()})();return 'defer'},

@@ -112,7 +112,10 @@ html.still *,html.still *::before,html.still *::after{animation:none!important;t
 #hand{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card{position:relative;border-radius:14px;background:var(--surf);border:2.5px solid var(--gc,#8A93A5);box-shadow:var(--sh);display:flex;flex-direction:column;text-align:left;min-width:0;overflow:hidden}
 #hand.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.gbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:24px;font-size:12px;color:var(--mute)}
+.gbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:30px;font-size:12px;color:var(--mute)}
+.gseg{display:flex;background:var(--soft);border-radius:10px;padding:2px}
+.gseg button{height:26px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:700;color:var(--sub)}
+.gseg button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(21,26,45,.14)}
 .glink{font-size:12px;font-weight:700;color:var(--acc);padding:4px 2px}
 .ghead{grid-column:1/-1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:var(--surf);box-shadow:var(--sh);text-align:left;min-width:0}
 .ghead.off{background:var(--soft);box-shadow:none}
