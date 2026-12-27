@@ -29,12 +29,12 @@ function manage(){refocus();
       if(keys.length>=3){const cnt={};keys.forEach(k=>cnt[k]=(cnt[k]||0)+1);const same=Object.keys(cnt).find(k=>cnt[k]>=3);const pick=same?[same,same,same]:keys.slice(0,3);
         S.tray=[];pick.forEach(k=>tap('b',k));
         const plan=OPT.hq&&S.hq>=3&&!same&&S.cash>PLAN[g+1]*15;
-        if(plan){mergeB(4)}else mergeB();did=true}
+        if(M(()=>plan?mergeB(4):mergeB()))did=true}
     }
     // 보관함이 차 가면 업종을 섞어서라도 합침 (집중 업종이 아닌 것부터)
     if(bldTotal()>=BMAX-3){for(let g=0;g<4;g++){const ks=[];for(const k of Object.keys(S.bh)){if(+k.split('-')[2]===g)for(let n=0;n<S.bh[k];n++)ks.push(k)}
       ks.sort((a,b)=>(inF(+a.split('-')[0])?1:0)-(inF(+b.split('-')[0])?1:0));
-      if(ks.length>=3){S.tray=[];ks.slice(0,3).forEach(k=>tap('b',k));mergeB();MIXB++;did=true;break}}}
+      if(ks.length>=3){S.tray=[];ks.slice(0,3).forEach(k=>tap('b',k));if(M(()=>mergeB())){MIXB++;did=true}break}}}
     // 직원 배치와 교체
     for(let i=0;i<10;i++){const b=S.slots[i].b;if(!b)continue;
       while(b.staff.length<STAFF[b.g]){const c=handOf(x=>x.g<=b.g&&canWork(x.c,i)).sort((p,q)=>val(q,b)-val(p,b))[0];if(!c||val(c,b)<=0)break;assignTo(c.id,i);did=true}
@@ -60,7 +60,7 @@ function manage(){refocus();
     for(let gr=0;gr<4;gr++){const inst=[];for(const k of Object.keys(S.oh)){const o=oparse(k);if(o.g===gr)for(let z=0;z<S.oh[k];z++)inst.push({k,z,o})}
       if(inst.length<3)continue;const by=f=>{const m={};inst.forEach(x=>{(m[f(x)]=m[f(x)]||[]).push(x)});return Object.values(m).find(a=>a.length>=3)};
       const pick=by(x=>x.k)||by(x=>x.o.i+'-'+x.o.k)||by(x=>x.o.i)||(optTotal()>=OMAX-3?inst:null);
-      if(pick){S.tray=[];pick.slice(0,3).forEach(x=>tap('o',x.k,x.z));if(can().mergeO){mergeO();OMERGE++;did=true}S.tray=[];break}}
+      if(pick){S.tray=[];pick.slice(0,3).forEach(x=>tap('o',x.k,x.z));if(can().mergeO&&M(()=>mergeO())){OMERGE++;did=true}S.tray=[];break}}
     // 주민 합치기: 그 직급이 일할 건물이 있을 때
     const maxG=Math.max(-1,...S.slots.filter(s=>s.b).map(s=>s.b.g));
     for(let g=3;g>=0;g--){if(maxG<g+1)continue;
@@ -68,12 +68,12 @@ function manage(){refocus();
         const keepI=g===0?5:0; // 인턴은 건물 지을 5명을 남김
         if(xs.length>=3+keepI||(g>0&&xs.length>=3)){xs.sort((p,q)=>chTier(p.c)-chTier(q.c));setTrayR(xs.slice(0,3));
           const tr=OPT.hq&&S.hq>=2&&S.cash>TRAIN[g+1]*15?xs.slice(0,3).sort((p,q)=>chTier(q.c)-chTier(p.c))[0]:null;
-          if(tr&&chTrait(tr.c))trainMerge(tr.id);else mergeRes();did=true}}
-      const any=handOf(x=>x.g===g);if(g>0&&any.length>=3){setTrayR(any.slice(0,3));mergeRes();did=true}
+          if(M(()=>tr&&chTrait(tr.c)?trainMerge(tr.id):mergeRes()))did=true}}
+      const any=handOf(x=>x.g===g);if(g>0&&any.length>=3){setTrayR(any.slice(0,3));if(M(()=>mergeRes()))did=true}
     }
     // 보관함이 차면
     if(resTotal()>=RMAX-1){let done=false;
-      for(let g=0;g<4&&!done;g++){const xs=handOf(x=>x.g===g);if(xs.length>=3){const cnt={};xs.forEach(x=>cnt[chApt(x.c)]=(cnt[chApt(x.c)]||0)+1);xs.sort((p,q)=>cnt[chApt(p.c)]-cnt[chApt(q.c)]);setTrayR(xs.slice(0,3));mergeRes();done=did=true}}
+      for(let g=0;g<4&&!done;g++){const xs=handOf(x=>x.g===g);if(xs.length>=3){const cnt={};xs.forEach(x=>cnt[chApt(x.c)]=(cnt[chApt(x.c)]||0)+1);xs.sort((p,q)=>cnt[chApt(p.c)]-cnt[chApt(q.c)]);setTrayR(xs.slice(0,3));if(M(()=>mergeRes()))done=did=true}}
       if(!done){DISCR++;const x=S.rs.slice().sort((p,q)=>p.g-q.g)[0];discardCard('r',x.id);did=true}}
     
     // 본사
@@ -87,10 +87,12 @@ function pickApt(){ // 인사팀: 고급이 아닌 칸의 업종을 지정해서
   const c=[];S.slots.forEach((s,i)=>{if(!s.b||s.b.g<1)c.push(i)});if(!c.length){refocus();return FOCUS.length&&S.cash>PICK*200?FOCUS[S.n%FOCUS.length].i:null}
   c.sort((a,b)=>handOf(x=>x.g===0&&chApt(x.c)===b).length-handOf(x=>x.g===0&&chApt(x.c)===a).length);return c[0];
 }
+// 합치기는 돈이 모자라면 안 되므로, 실제로 합쳐졌는지 보고 진행 여부를 정함
+const M=f=>{const m=S.week.merge;f();S.tray=[];return S.week.merge>m};
 let DISCB=0,DISCR=0,MIXB=0,SUBB=0,OMERGE=0;
 const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null};
 const CP={'1달':84,'3달':252,'6달':504,'1년':1008,'2년':2016,'3년':3024,'5년':5040,'7년':7056,'10년':10080};
-const out={cash:{},rev:{},bill:{},first:{opt:[],lm10:[],lmB:[],open10:[],won:[],g2:[],g3:[],g4:[],all4:[],hq1:[],hq2:[],hq3:[],hq4:[],hq5:[],hq6:[]},neg:0,negDraws:[],minCash:[],optN:{},optMax:[],fame:[],wantedShare:[],subShare:[]};
+const out={cash:{},rev:{},bill:{},first:{opt:[],lm10:[],lmB:[],open10:[],won:[],g2:[],g3:[],g4:[],all4:[],hq1:[],hq2:[],hq3:[],hq4:[],hq5:[],hq6:[]},neg:0,negDraws:[],minCash:[],taxPaid:[],mfeePaid:[],optN:{},optMax:[],fame:[],wantedShare:[],subShare:[]};
 out.leg={};for(const k in CP){out.leg[k]=[];out.optN[k]=[];out.cash[k]=[];out.rev[k]=[];out.bill[k]=[]}
 const N=OPT.years*1008;
 for(let r=0;r<OPT.runs;r++){
@@ -107,6 +109,7 @@ for(let r=0;r<OPT.runs;r++){
   }
   for(const k in out.first)out.first[k].push(f[k]??null);
   out.optMax.push(Math.max(-1,...placed().flatMap(b=>(b.opts||[]).map(o=>o.g)),...Object.keys(S.oh||{}).filter(k=>S.oh[k]>0).map(k=>oparse(k).g)));
+  out.taxPaid.push(S.taxPaid||0);out.mfeePaid.push(S.mfeePaid||0);
   if(neg)out.neg++;out.negDraws.push(neg);out.minCash.push(minC);
   const st=placed().flatMap(b=>b.staff.map(x=>[x,b]));
   out.wantedShare.push(st.length?st.filter(([x,b])=>wanted(x.c,b)).length/st.length:0);
@@ -118,4 +121,4 @@ for(const k in CP)if(out.cash[k].length)RES.체크[k]={옵션수:med(out.optN[k]
 for(const k in out.first){RES.최초[k]=days(med(out.first[k]));RES.달성판수[k]=out.first[k].filter(x=>x!=null).length}
 RES.옵션최고등급중앙=med(out.optMax);RES.부적성짓기_판당=+(SUBB/OPT.runs).toFixed(1);RES.옵션합치기_판당=+(OMERGE/OPT.runs).toFixed(1);RES.섞어합치기_판당=+(MIXB/OPT.runs).toFixed(1);RES.버린건물_판당=+(DISCB/OPT.runs).toFixed(1);RES.버린주민_판당=+(DISCR/OPT.runs).toFixed(1);RES.적자경험판수=out.neg;RES.적자였던뽑기수중앙=med(out.negDraws);RES.최저현금중앙=Math.round(med(out.minCash));
 RES.잘맞는건물직원비율=+(out.wantedShare.reduce((a,b)=>a+b,0)/OPT.runs).toFixed(2);RES.주적성아닌직원비율=+(out.subShare.reduce((a,b)=>a+b,0)/OPT.runs).toFixed(2);
-console.log(JSON.stringify({lmB:out.first.lmB,lm10:out.first.lm10,g4:out.first.g4,hq6:out.first.hq6,leg:out.leg,rev:out.rev,cash:out.cash,bill:out.bill}));
+console.log(JSON.stringify({first:out.first,leg:out.leg,rev:out.rev,cash:out.cash,bill:out.bill,optN:out.optN,optMax:out.optMax,negRuns:out.neg,negDraws:out.negDraws,minCash:out.minCash,taxPaid:out.taxPaid,mfeePaid:out.mfeePaid,discR:DISCR,mixB:MIXB,oMerge:OMERGE,subB:SUBB,runs:OPT.runs}));

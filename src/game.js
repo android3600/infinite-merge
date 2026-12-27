@@ -129,6 +129,9 @@ function dateOf(n){const d=Math.floor(n/3);return{y:Math.floor(d/336)+1,m:Math.f
 const who=x=>`${chName(x.c)}(${IND[chApt(x.c)]} ${RN[x.g]})`;
 // ===== 행동 =====
 // 본사 기능에 쓰는 돈: 모자라면 쓸 수 없습니다
+// 합치기 비용: 결과물 등급에 따라 정액. 돈이 모자라면 합칠 수 없음. 연수 합치기와 지정 건축은 제 값만 받음
+const MFEE_R=[0,1000,5000,25000,125000],MFEE_B=[0,5000,25000,125000,625000],MFEE_O=MFEE_R;
+function payM(c){if(S.cash<c){fx({t:'deny'});note('돈이 모자라 합칠 수 없습니다. '+won(c)+'이 필요합니다.');return false}S.cash-=c;S.week.mfee=(S.week.mfee||0)+c;S.mfeePaid=(S.mfeePaid||0)+c;if(c)fx({t:'cash',v:-c});return true}
 function pay(c){if(S.cash<c){fx({t:'deny'});note('돈이 모자랍니다. '+won(c)+'이 필요합니다.');return false}S.cash-=c;S.week.hq=(S.week.hq||0)+c;fx({t:'cash',v:-c});return true}
 function upgradeHQ(){
   if(S.hq>=6)return;const n=HQ[S.hq+1];if(!pay(n.cost))return;S.hq++;fx({t:'win'});
@@ -148,7 +151,7 @@ function draw(apt){
   if(S.n%84===0){bill=monthBill();S.cash-=bill;yr().bill+=bill;if(bill)fx({t:'cash',v:-bill});note(`월말 정산: 월급과 유지비 ${won(bill)}을(를) 냈습니다.`)}
   let tax=0,earned=0,ptax=0;
   if(S.n%YEAR===0){earned=Math.max(0,yr().rev-yr().bill);tax=taxDue();S.cash-=tax;S.taxPaid=(S.taxPaid||0)+tax;S.yr={rev:0,bill:0};ptax=propTaxAll();S.cash-=ptax;S.taxPaid+=ptax;if(tax+ptax)fx({t:'cash',v:-(tax+ptax)});note((tax?`연말 정산: 올해 번 돈 ${won(earned)}의 10%인 ${won(tax)}을(를) 세금으로 냈습니다.`:'연말 정산: 올해는 번 돈이 없어 소득세가 없습니다.')+(ptax?` 시청에 재산세 ${won(ptax)}도 냈습니다.`:''))}
-  if(S.n%21===0){const d=dateOf(S.n-1);S.report={y:d.y,m:d.m,w:d.w,...S.week,bill,tax,ptax,earned,yearEnd:S.n%YEAR===0,cash:S.cash};S.week={rev:0,draw:0,merge:0,build:0,hq:0}}
+  if(S.n%21===0){const d=dateOf(S.n-1);S.report={y:d.y,m:d.m,w:d.w,...S.week,bill,tax,ptax,earned,yearEnd:S.n%YEAR===0,cash:S.cash};S.week={rev:0,draw:0,merge:0,build:0,hq:0,mfee:0}}
   return true;
 }
 // 희귀 이상 건물은 일정 주기마다 제 옵션 카드 3종 중 하나를 일반 등급으로 만듭니다 (옵션 30장이면 멈춤)
@@ -159,7 +162,7 @@ function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))ret
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
 function unequip(j){const b=S.slots[S.sel]&&S.slots[S.sel].b;if(!b||!b.opts||!b.opts[j])return false;const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);S.toast='옵션 카드를 뺐습니다.';return true}
 // 옵션 합치기: 같은 등급 3장이면 무엇이든. 같은 카드면 그 카드, 같은 건물이면 그 건물 카드 중 하나, 같은 업종이면 그 업종 카드 중 하나, 섞이면 150종 중 하나
-function mergeO(){const c=can();if(!c.mergeO)return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;
+function mergeO(){const c=can();if(!c.mergeO||!payM(c.mfee))return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;
   if(how==='bld')j=rnd(3);else if(how==='ind'){k=rnd(5);j=rnd(3)}else if(how==='mix'){i=rnd(10);k=rnd(5);j=rnd(3)}
   const key=okey(i,k,j,g);add(S.oh,key,1);seenO({i,k,j,g});fx({t:'card',k:'o',key,big:1});S.week.merge++;S.last=key;
   note(how==='same'?`${GN[a.g]} ${OPTN[i][k][j]} 3장을 합쳐 ${GN[g]} ${OPTN[i][k][j]}이(가) 되었습니다.`:`${GN[a.g]} 옵션 3장을 합쳐 ${GN[g]} ${OPTN[i][k][j]}이(가) 나왔습니다.`+(how==='bld'?` ${BLD[i][k]} 카드라 그 건물 카드로 나왔습니다.`:how==='ind'?` ${IND[i]} 카드라 그 업종 카드로 나왔습니다.`:''))}
@@ -190,23 +193,23 @@ function can(){
   const T=S.tray,o={};if(!T.length)return o;
   if(T[0].t==='r'){
     const R=trayRes();
-    o.merge=R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4;
+    o.merge=R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4;if(o.merge)o.mfee=MFEE_R[R[0].g+1];
     // 건물 짓기: 5명 모두가 일할 수 있는(주 적성 또는 부 적성) 업종이 있으면 그 업종 건물을 지을 수 있음. 주 적성이 많은 업종이 앞
     o.inds=R.length===5?[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i))).sort((a,b)=>R.filter(x=>chApt(x.c)===b).length-R.filter(x=>chApt(x.c)===a).length):[];
     o.build=o.inds.length>0;
     o.fee=R.reduce((s,x)=>s+DISC[x.g],0);
   }else if(T[0].t==='o'){
-    o.mergeO=T.length===3&&T.every(x=>x.g===T[0].g)&&T[0].g<4;o.oKind=T.every(x=>x.key===T[0].key)?'same':T.every(x=>x.i===T[0].i&&x.k===T[0].k)?'bld':T.every(x=>x.i===T[0].i)?'ind':'mix';o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
+    o.mergeO=T.length===3&&T.every(x=>x.g===T[0].g)&&T[0].g<4;if(o.mergeO)o.mfee=MFEE_O[T[0].g+1];o.oKind=T.every(x=>x.key===T[0].key)?'same':T.every(x=>x.i===T[0].i&&x.k===T[0].k)?'bld':T.every(x=>x.i===T[0].i)?'ind':'mix';o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
   }else{
     const same=f=>T.every(x=>f(x)===f(T[0]));
-    o.mergeB=T.length===3&&same(x=>x.g)&&T[0].g<4; // 업종이 달라도 합칠 수 있음
+    o.mergeB=T.length===3&&same(x=>x.g)&&T[0].g<4;if(o.mergeB)o.mfee=MFEE_B[T[0].g+1]; // 업종이 달라도 합칠 수 있음
     o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
   }
   return o;
 }
 function takeTray(){const T=S.tray;S.tray=[];return T.map(x=>x.t==='r'?takeRes(x.id):(add(x.t==='o'?S.oh:S.bh,x.key,-1),x)).filter(Boolean)}
 function mergeRes(){
-  if(!can().merge)return;const R=takeTray(),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a),g=R[0].g+1;
+  const c0=can();if(!c0.merge||!payM(c0.mfee))return;const R=takeTray(),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a),g=R[0].g+1;
   const x=addRes(same?a*15+rnd(15):rnd(150),g);S.week.merge++;S.last=x.id;fx({t:'card',k:'r',id:x.id,c:x.c,g,big:1});
   note(`${RN[g-1]} 3명을 합쳐 ${who(x)}이(가) 되었습니다.`);
 }
@@ -225,7 +228,7 @@ function build(kind,ind){
   note(`${IND[i]} 주민 5명으로 ${BLD[i][k]}(${TYPE[k]})을 지었습니다.`);
 }
 function mergeB(kind){
-  if(!can().mergeB)return;if(kind!=null&&(S.hq<3||!pay(PLAN[S.tray[0].g+1])))return;
+  const c0=can();if(!c0.mergeB)return;if(kind!=null?(S.hq<3||!pay(PLAN[S.tray[0].g+1])):!payM(c0.mfee))return;
   const T=takeTray(),one=T.every(x=>x.i===T[0].i),i=one?T[0].i:rnd(10),g=T[0].g+1,idn=one&&T.every(x=>x.k===T[0].k),k=kind!=null?kind:idn?T[0].k:one?wpick([0,1,2,3,4].map(z=>placed().reduce((s,b)=>s*(b.i===i&&b.k===z?optMul(b,3):1),1))):rnd(5);
   add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.merge++;S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
   note(`${GN[g-1]} ${one?IND[i]+' ':''}건물 3장을 합쳐 ${GN[g]} ${BLD[i][k]}(${TYPE[k]})이 되었습니다.`+(idn?' 같은 건물 3장이라 종류가 확정되었습니다.':''));
@@ -275,4 +278,4 @@ function openSlot(){
 }
 function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
-if(typeof module!=='undefined')module.exports={PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+if(typeof module!=='undefined')module.exports={MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

@@ -133,4 +133,10 @@ ok(G.josa('옥탑 사무실(으)로, 소형 사옥(으)로, 그룹 타워(으)�
 {G.newGame(0);const S=G.S;const sb=S.slots.find(s=>s.b).b;sb.g=3;ok(G.propTax(0)===G.PTAX[3]&&G.propTaxAll()===G.PTAX[3],'property tax follows building grade');
 S.yr={rev:0,bill:0};S.n=G.YEAR-1;S.cash=1e9;S.rs=[];G.draw();ok(S.report.ptax===G.PTAX[3],'year end charges property tax');
 S.cities[0].lm=true;ok(G.propTax(0)===0&&G.propTaxAll()===0,'a city with its landmark is exempt')}
+// 합치기 비용
+{G.newGame(0);const S=G.S;S.rs=[{id:901,c:0,g:0},{id:902,c:1,g:0},{id:903,c:2,g:0}];S.tray=[];[901,902,903].forEach(i=>G.tap('r',i));S.cash=5000;
+ok(G.can().mfee===G.MFEE_R[1],'merge fee follows the result grade');G.mergeRes();ok(S.cash===4000&&S.rs.length===1&&S.rs[0].g===1&&S.week.mfee===1000,'resident merge charges the fee');
+S.rs=[{id:911,c:0,g:1},{id:912,c:1,g:1},{id:913,c:2,g:1}];S.tray=[];[911,912,913].forEach(i=>G.tap('r',i));S.cash=4999;G.mergeRes();ok(S.rs.length===3&&S.cash===4999,'no merge without enough money');
+S.bh={'2-1-0':3};S.tray=[];for(let z=0;z<3;z++)G.tap('b','2-1-0');S.cash=5000;G.mergeB();ok(S.cash===0&&S.bh['2-1-1']===1,'building merge charges the fee');
+const kk=G.okey(0,1,0,0);S.oh={[kk]:3};S.tray=[];for(let z=0;z<3;z++)G.tap('o',kk,z);S.cash=999;G.mergeO();ok(S.oh[kk]===3,'option merge needs the fee');S.cash=1000;G.mergeO();ok(S.cash===0&&S.oh[G.okey(0,1,0,1)]===1,'option merge charges the fee')}
 console.log(fails?fails+' FAILED':'ALL PASS');

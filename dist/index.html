@@ -625,6 +625,9 @@ function dateOf(n){const d=Math.floor(n/3);return{y:Math.floor(d/336)+1,m:Math.f
 const who=x=>`${chName(x.c)}(${IND[chApt(x.c)]} ${RN[x.g]})`;
 // ===== 행동 =====
 // 본사 기능에 쓰는 돈: 모자라면 쓸 수 없습니다
+// 합치기 비용: 결과물 등급에 따라 정액. 돈이 모자라면 합칠 수 없음. 연수 합치기와 지정 건축은 제 값만 받음
+const MFEE_R=[0,1000,5000,25000,125000],MFEE_B=[0,5000,25000,125000,625000],MFEE_O=MFEE_R;
+function payM(c){if(S.cash<c){fx({t:'deny'});note('돈이 모자라 합칠 수 없습니다. '+won(c)+'이 필요합니다.');return false}S.cash-=c;S.week.mfee=(S.week.mfee||0)+c;S.mfeePaid=(S.mfeePaid||0)+c;if(c)fx({t:'cash',v:-c});return true}
 function pay(c){if(S.cash<c){fx({t:'deny'});note('돈이 모자랍니다. '+won(c)+'이 필요합니다.');return false}S.cash-=c;S.week.hq=(S.week.hq||0)+c;fx({t:'cash',v:-c});return true}
 function upgradeHQ(){
   if(S.hq>=6)return;const n=HQ[S.hq+1];if(!pay(n.cost))return;S.hq++;fx({t:'win'});
@@ -644,7 +647,7 @@ function draw(apt){
   if(S.n%84===0){bill=monthBill();S.cash-=bill;yr().bill+=bill;if(bill)fx({t:'cash',v:-bill});note(`월말 정산: 월급과 유지비 ${won(bill)}을(를) 냈습니다.`)}
   let tax=0,earned=0,ptax=0;
   if(S.n%YEAR===0){earned=Math.max(0,yr().rev-yr().bill);tax=taxDue();S.cash-=tax;S.taxPaid=(S.taxPaid||0)+tax;S.yr={rev:0,bill:0};ptax=propTaxAll();S.cash-=ptax;S.taxPaid+=ptax;if(tax+ptax)fx({t:'cash',v:-(tax+ptax)});note((tax?`연말 정산: 올해 번 돈 ${won(earned)}의 10%인 ${won(tax)}을(를) 세금으로 냈습니다.`:'연말 정산: 올해는 번 돈이 없어 소득세가 없습니다.')+(ptax?` 시청에 재산세 ${won(ptax)}도 냈습니다.`:''))}
-  if(S.n%21===0){const d=dateOf(S.n-1);S.report={y:d.y,m:d.m,w:d.w,...S.week,bill,tax,ptax,earned,yearEnd:S.n%YEAR===0,cash:S.cash};S.week={rev:0,draw:0,merge:0,build:0,hq:0}}
+  if(S.n%21===0){const d=dateOf(S.n-1);S.report={y:d.y,m:d.m,w:d.w,...S.week,bill,tax,ptax,earned,yearEnd:S.n%YEAR===0,cash:S.cash};S.week={rev:0,draw:0,merge:0,build:0,hq:0,mfee:0}}
   return true;
 }
 // 희귀 이상 건물은 일정 주기마다 제 옵션 카드 3종 중 하나를 일반 등급으로 만듭니다 (옵션 30장이면 멈춤)
@@ -655,7 +658,7 @@ function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))ret
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
 function unequip(j){const b=S.slots[S.sel]&&S.slots[S.sel].b;if(!b||!b.opts||!b.opts[j])return false;const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);S.toast='옵션 카드를 뺐습니다.';return true}
 // 옵션 합치기: 같은 등급 3장이면 무엇이든. 같은 카드면 그 카드, 같은 건물이면 그 건물 카드 중 하나, 같은 업종이면 그 업종 카드 중 하나, 섞이면 150종 중 하나
-function mergeO(){const c=can();if(!c.mergeO)return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;
+function mergeO(){const c=can();if(!c.mergeO||!payM(c.mfee))return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;
   if(how==='bld')j=rnd(3);else if(how==='ind'){k=rnd(5);j=rnd(3)}else if(how==='mix'){i=rnd(10);k=rnd(5);j=rnd(3)}
   const key=okey(i,k,j,g);add(S.oh,key,1);seenO({i,k,j,g});fx({t:'card',k:'o',key,big:1});S.week.merge++;S.last=key;
   note(how==='same'?`${GN[a.g]} ${OPTN[i][k][j]} 3장을 합쳐 ${GN[g]} ${OPTN[i][k][j]}이(가) 되었습니다.`:`${GN[a.g]} 옵션 3장을 합쳐 ${GN[g]} ${OPTN[i][k][j]}이(가) 나왔습니다.`+(how==='bld'?` ${BLD[i][k]} 카드라 그 건물 카드로 나왔습니다.`:how==='ind'?` ${IND[i]} 카드라 그 업종 카드로 나왔습니다.`:''))}
@@ -686,23 +689,23 @@ function can(){
   const T=S.tray,o={};if(!T.length)return o;
   if(T[0].t==='r'){
     const R=trayRes();
-    o.merge=R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4;
+    o.merge=R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4;if(o.merge)o.mfee=MFEE_R[R[0].g+1];
     // 건물 짓기: 5명 모두가 일할 수 있는(주 적성 또는 부 적성) 업종이 있으면 그 업종 건물을 지을 수 있음. 주 적성이 많은 업종이 앞
     o.inds=R.length===5?[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i))).sort((a,b)=>R.filter(x=>chApt(x.c)===b).length-R.filter(x=>chApt(x.c)===a).length):[];
     o.build=o.inds.length>0;
     o.fee=R.reduce((s,x)=>s+DISC[x.g],0);
   }else if(T[0].t==='o'){
-    o.mergeO=T.length===3&&T.every(x=>x.g===T[0].g)&&T[0].g<4;o.oKind=T.every(x=>x.key===T[0].key)?'same':T.every(x=>x.i===T[0].i&&x.k===T[0].k)?'bld':T.every(x=>x.i===T[0].i)?'ind':'mix';o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
+    o.mergeO=T.length===3&&T.every(x=>x.g===T[0].g)&&T[0].g<4;if(o.mergeO)o.mfee=MFEE_O[T[0].g+1];o.oKind=T.every(x=>x.key===T[0].key)?'same':T.every(x=>x.i===T[0].i&&x.k===T[0].k)?'bld':T.every(x=>x.i===T[0].i)?'ind':'mix';o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
   }else{
     const same=f=>T.every(x=>f(x)===f(T[0]));
-    o.mergeB=T.length===3&&same(x=>x.g)&&T[0].g<4; // 업종이 달라도 합칠 수 있음
+    o.mergeB=T.length===3&&same(x=>x.g)&&T[0].g<4;if(o.mergeB)o.mfee=MFEE_B[T[0].g+1]; // 업종이 달라도 합칠 수 있음
     o.fee=T.reduce((s,x)=>s+DISC[x.g],0);
   }
   return o;
 }
 function takeTray(){const T=S.tray;S.tray=[];return T.map(x=>x.t==='r'?takeRes(x.id):(add(x.t==='o'?S.oh:S.bh,x.key,-1),x)).filter(Boolean)}
 function mergeRes(){
-  if(!can().merge)return;const R=takeTray(),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a),g=R[0].g+1;
+  const c0=can();if(!c0.merge||!payM(c0.mfee))return;const R=takeTray(),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a),g=R[0].g+1;
   const x=addRes(same?a*15+rnd(15):rnd(150),g);S.week.merge++;S.last=x.id;fx({t:'card',k:'r',id:x.id,c:x.c,g,big:1});
   note(`${RN[g-1]} 3명을 합쳐 ${who(x)}이(가) 되었습니다.`);
 }
@@ -721,7 +724,7 @@ function build(kind,ind){
   note(`${IND[i]} 주민 5명으로 ${BLD[i][k]}(${TYPE[k]})을 지었습니다.`);
 }
 function mergeB(kind){
-  if(!can().mergeB)return;if(kind!=null&&(S.hq<3||!pay(PLAN[S.tray[0].g+1])))return;
+  const c0=can();if(!c0.mergeB)return;if(kind!=null?(S.hq<3||!pay(PLAN[S.tray[0].g+1])):!payM(c0.mfee))return;
   const T=takeTray(),one=T.every(x=>x.i===T[0].i),i=one?T[0].i:rnd(10),g=T[0].g+1,idn=one&&T.every(x=>x.k===T[0].k),k=kind!=null?kind:idn?T[0].k:one?wpick([0,1,2,3,4].map(z=>placed().reduce((s,b)=>s*(b.i===i&&b.k===z?optMul(b,3):1),1))):rnd(5);
   add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.merge++;S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
   note(`${GN[g-1]} ${one?IND[i]+' ':''}건물 3장을 합쳐 ${GN[g]} ${BLD[i][k]}(${TYPE[k]})이 되었습니다.`+(idn?' 같은 건물 3장이라 종류가 확정되었습니다.':''));
@@ -914,12 +917,12 @@ function render(){
     let acts='';
     if(T[0].t==='r'){
       const warn=T.length===5&&c.build&&trayRes().some(x=>x.g>0);
-      acts=`<button class="btn pri" data-a="merge" ${c.merge?'':'disabled'}>합치기</button>${c.build?c.inds.map(i=>`<button class="btn pri" data-a="build" data-i="${i}">${c.inds.length>1?IND[i]+' 짓기':'건물 짓기'}</button>`).join(''):'<button class="btn pri" disabled>건물 짓기</button>'}`;
+      acts=`<button class="btn pri" data-a="merge" ${c.merge&&S.cash>=c.mfee?'':'disabled'}>합치기${c.merge?' · '+wonS(c.mfee):''}</button>${c.build?c.inds.map(i=>`<button class="btn pri" data-a="build" data-i="${i}">${c.inds.length>1?IND[i]+' 짓기':'건물 짓기'}</button>`).join(''):'<button class="btn pri" disabled>건물 짓기</button>'}`;
       t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div>${(S.hq>=2&&c.merge)||(S.hq>=3&&c.build)?`<div class="tacts prem">${S.hq>=2&&c.merge?`<button class="btn gold" data-a="askTrain">연수 합치기 · ${wonS(TRAIN[trayRes()[0].g+1])}</button>`:''}${S.hq>=3&&c.build?c.inds.map(i=>`<button class="btn gold" data-a="askPlan" data-i="${i}">${c.inds.length>1?IND[i]+' ':''}지정 건축 · ${wonS(PLAN[0])}</button>`).join(''):''}</div>`:''}<p class="hint">${warn?'<b class="warn">사원 이상이 재료에 있습니다. 결과는 일반 건물입니다.</b>':'같은 직급 3장은 합치기, 한 업종에서 일할 수 있는(주·부 적성) 5장은 건물 짓기. 배치는 카드를 도시 칸으로 끌어다 놓으세요'}</p>`;
     }else if(T[0].t==='o'){
-      t=`<div class="titems">${items}</div><div class="tacts"><button class="btn pri" data-a="mergeO" ${c.mergeO?'':'disabled'}>합치기</button><button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div><p class="hint">${c.mergeO?'합치면 '+GN[T[0].g+1]+' '+(c.oKind==='same'?OPTN[T[0].i][T[0].k][T[0].j]+' 확정':c.oKind==='bld'?BLD[T[0].i][T[0].k]+' 카드 3종 중 하나':c.oKind==='ind'?IND[T[0].i]+' 카드 15종 중 하나':'150종 중 하나')+'가 나옵니다':T.length===3&&T[0].g>=4&&T.every(x=>x.g===4)?'전설 옵션은 더 합칠 수 없습니다':'같은 등급 옵션 3장을 올리면 합칠 수 있습니다. 같은 카드·건물·업종끼리 모을수록 결과가 좁혀집니다'}</p>`;
+      t=`<div class="titems">${items}</div><div class="tacts"><button class="btn pri" data-a="mergeO" ${c.mergeO&&S.cash>=c.mfee?'':'disabled'}>합치기${c.mergeO?' · '+wonS(c.mfee):''}</button><button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div><p class="hint">${c.mergeO?'합치면 '+GN[T[0].g+1]+' '+(c.oKind==='same'?OPTN[T[0].i][T[0].k][T[0].j]+' 확정':c.oKind==='bld'?BLD[T[0].i][T[0].k]+' 카드 3종 중 하나':c.oKind==='ind'?IND[T[0].i]+' 카드 15종 중 하나':'150종 중 하나')+'가 나옵니다':T.length===3&&T[0].g>=4&&T.every(x=>x.g===4)?'전설 옵션은 더 합칠 수 없습니다':'같은 등급 옵션 3장을 올리면 합칠 수 있습니다. 같은 카드·건물·업종끼리 모을수록 결과가 좁혀집니다'}</p>`;
     }else{
-      acts=`<button class="btn pri" data-a="mergeB" ${c.mergeB?'':'disabled'}>합치기</button>`;
+      acts=`<button class="btn pri" data-a="mergeB" ${c.mergeB&&S.cash>=c.mfee?'':'disabled'}>합치기${c.mergeB?' · '+wonS(c.mfee):''}</button>`;
       t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div>${S.hq>=3&&c.mergeB?`<div class="tacts prem"><button class="btn gold" data-a="askPlan">지정 건축 · ${wonS(PLAN[T[0].g+1])}</button></div>`:''}<p class="hint">같은 등급 3장은 합치기. 업종이 섞이면 업종도 무작위. 배치는 건물 카드를 그 업종 칸으로 끌어다 놓으세요</p>`;
     }
   }
@@ -931,13 +934,13 @@ function render(){
   $('cloudline').textContent=cloudLine();{const b=$('cloudbtn'),lg=cloud.st==='login';b.textContent=lg?'번호 넣기':'지금 올리기';b.dataset.a=lg?'codeAsk':'cloudNow';b.disabled=lg?false:cloud.st!=='on'||cloud.busy;$('swaprow').hidden=!(cloud.mode==='sb'&&cloud.st==='on')}
   // 모달
   let m='';
-  if(S.report){const r=S.report,net=r.rev-r.draw*DRAW-r.bill-(r.hq||0)-(r.tax||0)-(r.ptax||0);
+  if(S.report){const r=S.report,net=r.rev-r.draw*DRAW-r.bill-(r.hq||0)-(r.mfee||0)-(r.tax||0)-(r.ptax||0);
     m=`<h2>주간 보고서</h2><p class="muted">${r.y}년차 ${r.m}월 ${r.w}주</p><div class="big ${net<0?'neg':'pos'}">${net<0?'−':'+'}${won(Math.abs(net))}</div>
-    <div class="rows"><span>건물 매출<b>${won(r.rev)}</b></span><span>카드 뽑기 ${r.draw}장<b>−${won(r.draw*DRAW)}</b></span>${r.hq?`<span>본사 지출<b>−${won(r.hq)}</b></span>`:''}${r.bill?`<span>월말 월급·유지비<b>−${won(r.bill)}</b></span>`:''}${r.yearEnd?`<span>연말 소득세 · 번 돈 ${wonS(r.earned)}의 10%<b>−${won(r.tax)}</b></span><span>연말 재산세 · 시청에 냄<b>−${won(r.ptax||0)}</b></span>`:''}<span>합치기<b>${r.merge}회</b></span><span>지은 건물<b>${r.build}채</b></span><span>보유금<b>${won(r.cash)}</b></span></div>
+    <div class="rows"><span>건물 매출<b>${won(r.rev)}</b></span><span>카드 뽑기 ${r.draw}장<b>−${won(r.draw*DRAW)}</b></span>${r.hq?`<span>본사 지출<b>−${won(r.hq)}</b></span>`:''}${r.bill?`<span>월말 월급·유지비<b>−${won(r.bill)}</b></span>`:''}${r.yearEnd?`<span>연말 소득세 · 번 돈 ${wonS(r.earned)}의 10%<b>−${won(r.tax)}</b></span><span>연말 재산세 · 시청에 냄<b>−${won(r.ptax||0)}</b></span>`:''}<span>합치기 ${r.merge}회<b>−${won(r.mfee||0)}</b></span><span>지은 건물<b>${r.build}채</b></span><span>보유금<b>${won(r.cash)}</b></span></div>
     <button class="btn pri" data-a="closeReport">다음 주 시작</button>`;
   }else if(S.help){
     m=`<h2>서산시 체험판</h2><p class="muted">규칙이 재미있는지 확인하기 위한 최소 버전입니다. 주민 이름과 그림은 임시입니다.</p>
-    <ol class="help"><li><b>카드 뽑기</b> 한 장에 1,000원. 인턴 한 명이 나오고 시간이 한 칸 흐릅니다. 세 번 뽑으면 하루가 끝나고 매출이 들어옵니다.</li><li><b>세금</b> 한 해(336일)가 끝나면 두 가지를 냅니다. 소득세는 그 해에 번 돈(건물 매출 − 월급·유지비)의 10%이고, 적자인 해는 없습니다. 재산세는 시청에 내는 돈으로, 건물 한 채마다 일반 10만 · 고급 50만 · 희귀 250만 · 영웅 1,250만 · 전설 6,250만 원입니다. 직원이 없어도 내고, 랜드마크를 지은 시·군은 면제입니다. 본사 화면에서 예정 금액을 볼 수 있습니다.</li><li><b>카드 보기</b> 카드를 누르면 크게 보입니다.</li><li><b>작업대</b> 카드를 아래 작업대로 끌어다 놓거나, 카드를 눌러 "작업대에 올리기"를 고릅니다. 손패 위의 빠른 버튼도 쓸 수 있습니다.</li><li><b>합치기</b> 같은 직급 주민 3장 → 한 직급 위 1장. 적성이 모두 같으면 그 적성이 유지됩니다.</li><li><b>건물 짓기</b> 한 업종에서 일할 수 있는 주민 5장 → 그 업종 일반 건물 1장(종류는 무작위). 주 적성이든 부 적성이든 그 업종이면 재료가 됩니다. 두 업종이 다 되면 고를 수 있습니다.</li><li><b>배치</b> 카드를 끌어다 도시 칸에 놓습니다. 건물은 그 업종 칸에, 주민은 건물에. 되돌릴 때는 직원이나 건물을 아래로 끌어내립니다. 건물 등급보다 높은 직급은 못 들어갑니다.</li><li><b>주 적성과 부 적성</b> 주민은 주 적성 업종(능력 그대로)과 부 적성 업종(능력 0.7배)의 건물에만 들어갑니다. 그 밖의 업종에는 배치할 수 없습니다.</li><li><b>건물 합치기</b> 같은 등급 3장 → 한 등급 위 1장. 같은 업종끼리면 그 업종으로, 업종이 섞이면 무작위 업종으로 나옵니다.</li><li><b>건물이 찾는 인재</b> 건물마다 반기는 특기가 하나씩 있습니다. 주 적성이 그 업종이고 그 특기를 가진 주민을 넣으면 능력이 30% 오르고 월급이 절반이 됩니다. 주민 카드를 크게 보면 잘 맞는 건물이 적혀 있습니다. 건물 정보를 열면 손패에서 맞는 주민에 ★이 붙고, 들어갈 수 없는 주민은 흐려집니다.</li><li><b>특기와 월급</b> 주민마다 특기와 월급이 다릅니다. 장사꾼은 매출을 올리고, 살림꾼은 유지비를 줄이고, 선배는 직급이 낮은 동료를 강하게 하고, 단짝은 동료가 있으면 강해지고, 한 우물은 부 적성이 없는 대신 주 적성에서 강합니다. 특기가 없는 주민은 월급이 쌉니다.</li><li><b>옵션 카드</b> 건물의 옵션 칸에 꽂는 카드입니다. 희귀 이상 건물이 주기적으로(희귀 6주, 영웅 4주, 전설 2주) 만들어 냅니다. 그 카드를 만든 건물에 꽂으면 효과가 2배, 같은 업종이면 1.5배입니다. 옵션 칸은 고급·희귀 1칸, 영웅 2칸, 전설 3칸입니다.</li><li><b>월말</b> 84장마다 월급과 유지비를 냅니다.</li><li><b>본사</b> 돈을 모아 본사를 키우면 직함이 오르고, 업종을 골라 뽑기·주민을 골라 승급·건물 종류 고르기 같은 기능이 열립니다.</li><li><b>목표</b> 10칸 모두 고급 이상 건물로 채우기.</li></ol>
+    <ol class="help"><li><b>카드 뽑기</b> 한 장에 1,000원. 인턴 한 명이 나오고 시간이 한 칸 흐릅니다. 세 번 뽑으면 하루가 끝나고 매출이 들어옵니다.</li><li><b>합치기 비용</b> 합칠 때 결과물 등급에 따라 돈이 듭니다. 주민과 옵션은 1,000 · 5,000 · 2만 5천 · 12만 5천 원, 건물은 5,000 · 2만 5천 · 12만 5천 · 62만 5천 원입니다. 돈이 모자라면 합칠 수 없습니다. 건물 짓기는 무료입니다.</li><li><b>세금</b> 한 해(336일)가 끝나면 두 가지를 냅니다. 소득세는 그 해에 번 돈(건물 매출 − 월급·유지비)의 10%이고, 적자인 해는 없습니다. 재산세는 시청에 내는 돈으로, 건물 한 채마다 일반 10만 · 고급 50만 · 희귀 250만 · 영웅 1,250만 · 전설 6,250만 원입니다. 직원이 없어도 내고, 랜드마크를 지은 시·군은 면제입니다. 본사 화면에서 예정 금액을 볼 수 있습니다.</li><li><b>카드 보기</b> 카드를 누르면 크게 보입니다.</li><li><b>작업대</b> 카드를 아래 작업대로 끌어다 놓거나, 카드를 눌러 "작업대에 올리기"를 고릅니다. 손패 위의 빠른 버튼도 쓸 수 있습니다.</li><li><b>합치기</b> 같은 직급 주민 3장 → 한 직급 위 1장. 적성이 모두 같으면 그 적성이 유지됩니다.</li><li><b>건물 짓기</b> 한 업종에서 일할 수 있는 주민 5장 → 그 업종 일반 건물 1장(종류는 무작위). 주 적성이든 부 적성이든 그 업종이면 재료가 됩니다. 두 업종이 다 되면 고를 수 있습니다.</li><li><b>배치</b> 카드를 끌어다 도시 칸에 놓습니다. 건물은 그 업종 칸에, 주민은 건물에. 되돌릴 때는 직원이나 건물을 아래로 끌어내립니다. 건물 등급보다 높은 직급은 못 들어갑니다.</li><li><b>주 적성과 부 적성</b> 주민은 주 적성 업종(능력 그대로)과 부 적성 업종(능력 0.7배)의 건물에만 들어갑니다. 그 밖의 업종에는 배치할 수 없습니다.</li><li><b>건물 합치기</b> 같은 등급 3장 → 한 등급 위 1장. 같은 업종끼리면 그 업종으로, 업종이 섞이면 무작위 업종으로 나옵니다.</li><li><b>건물이 찾는 인재</b> 건물마다 반기는 특기가 하나씩 있습니다. 주 적성이 그 업종이고 그 특기를 가진 주민을 넣으면 능력이 30% 오르고 월급이 절반이 됩니다. 주민 카드를 크게 보면 잘 맞는 건물이 적혀 있습니다. 건물 정보를 열면 손패에서 맞는 주민에 ★이 붙고, 들어갈 수 없는 주민은 흐려집니다.</li><li><b>특기와 월급</b> 주민마다 특기와 월급이 다릅니다. 장사꾼은 매출을 올리고, 살림꾼은 유지비를 줄이고, 선배는 직급이 낮은 동료를 강하게 하고, 단짝은 동료가 있으면 강해지고, 한 우물은 부 적성이 없는 대신 주 적성에서 강합니다. 특기가 없는 주민은 월급이 쌉니다.</li><li><b>옵션 카드</b> 건물의 옵션 칸에 꽂는 카드입니다. 희귀 이상 건물이 주기적으로(희귀 6주, 영웅 4주, 전설 2주) 만들어 냅니다. 그 카드를 만든 건물에 꽂으면 효과가 2배, 같은 업종이면 1.5배입니다. 옵션 칸은 고급·희귀 1칸, 영웅 2칸, 전설 3칸입니다.</li><li><b>월말</b> 84장마다 월급과 유지비를 냅니다.</li><li><b>본사</b> 돈을 모아 본사를 키우면 직함이 오르고, 업종을 골라 뽑기·주민을 골라 승급·건물 종류 고르기 같은 기능이 열립니다.</li><li><b>목표</b> 10칸 모두 고급 이상 건물로 채우기.</li></ol>
     <p class="muted">옵션 카드, 명예의 전당, 랜드마크, 다른 시·군은 아직 없습니다. 진행 상황은 이 브라우저에만 저장됩니다.</p><button class="btn pri" data-a="closeHelp">시작하기</button>`;
   }else if(S.choose&&S.choose.k==='pick'){
     m=`<h2>지정 채용</h2><p class="muted">뽑을 업종을 고르세요. 한 장에 ${won(PICK)}이고, 보통 뽑기처럼 시간이 한 칸 흐릅니다.</p><div class="igrid">${IND.map((n,i)=>`<button class="ibtn" data-a="doPick" data-i="${i}" ${S.cash>=PICK?'':'disabled'}>${n}</button>`).join('')}</div>${S.cash>=PICK?'':'<p class="muted warn">돈이 모자랍니다.</p>'}<button class="btn sec" data-a="cancelChoose">취소</button>`;
@@ -979,7 +982,7 @@ function renderPages(){
   document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.p===pg;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
   const g=goal(),rev=dayRev(),bill=monthBill();
   if(pg==='home'){
-    const wk=S.week.rev-S.week.draw*DRAW-(S.week.hq||0),staff=placed().reduce((s,b)=>s+b.staff.length,0);
+    const wk=S.week.rev-S.week.draw*DRAW-(S.week.hq||0)-(S.week.mfee||0),staff=placed().reduce((s,b)=>s+b.staff.length,0);
     const top=placed().map(b=>[b,bRev(b)]).sort((p,q)=>q[1]-p[1]).slice(0,3);
     const nx=HQ[S.hq+1],dept=(lv,name,desc,extra)=>`<div class="dept${S.hq>=lv?'':' off'}"><span><b>${name}</b><small>${S.hq>=lv?desc:'본사 '+lv+'단계에서 열립니다'}</small></span>${S.hq>=lv?(extra||'<i>열림</i>'):LOCK}</div>`;
     const hqHtml=`<section class="cardbox hqbox"><div class="hqtop"><span><small>내 직함</small><b>${HQ[S.hq].title}</b></span><span class="hqname">${HQ[S.hq].name}<small>${S.hq} / 6단계</small></span></div>
@@ -988,7 +991,7 @@ function renderPages(){
     $('pg-home').innerHTML=`<h1>본사</h1>${hqHtml}
     <section class="cardbox"><h2>보유금</h2><div class="hero${S.cash<0?' neg':''}">${won(S.cash)}</div>
       <div class="stats"><span>하루 매출<b>${won(rev)}</b></span><span>월말 지출 예정<b>${won(bill)}</b></span><span>월말까지<b>${84-S.n%84}장</b></span></div><div class="list" style="margin-top:8px"><span>올해 번 돈 (매출 − 월급·유지비)<b>${won(Math.max(0,yr().rev-yr().bill))}</b></span><span>연말 소득세 예정 (10%)<b>−${won(taxDue())}</b></span><span>연말 재산세 예정 (건물 등급별)<b>−${won(propTaxAll())}</b></span><span>연말까지<b>${Math.ceil((YEAR-S.n%YEAR)/3)}일</b></span></div></section>
-    <section class="cardbox"><h2>이번 주</h2><div class="list"><span>건물 매출<b>+${won(S.week.rev)}</b></span><span>카드 뽑기 ${S.week.draw}장<b>−${won(S.week.draw*DRAW)}</b></span>${S.week.hq?`<span>본사 지출<b>−${won(S.week.hq)}</b></span>`:''}<span>손익<b style="color:${wk<0?'var(--red)':'var(--green)'}">${wk<0?'−':'+'}${won(Math.abs(wk))}</b></span><span>주간 보고까지<b>${21-S.n%21}장</b></span></div></section>
+    <section class="cardbox"><h2>이번 주</h2><div class="list"><span>건물 매출<b>+${won(S.week.rev)}</b></span><span>카드 뽑기 ${S.week.draw}장<b>−${won(S.week.draw*DRAW)}</b></span>${S.week.hq?`<span>본사 지출<b>−${won(S.week.hq)}</b></span>`:''}${S.week.mfee?`<span>합치기 비용<b>−${won(S.week.mfee)}</b></span>`:''}<span>손익<b style="color:${wk<0?'var(--red)':'var(--green)'}">${wk<0?'−':'+'}${won(Math.abs(wk))}</b></span><span>주간 보고까지<b>${21-S.n%21}장</b></span></div></section>
     <section class="cardbox"><h2>내 도시 ${S.cities.length} / ${CITY.length}</h2><p class="muted">한 도시의 10칸을 모두 고급 이상 건물로 채우면 다음 시·군이 열립니다. 주민과 건물 카드는 모든 도시가 함께 씁니다. 칸 여는 값은 도시마다 2배입니다.</p>
       <div class="citylist">${S.cities.map((c,j)=>{const cg=cityGoal(j===S.ci?{slots:S.slots}:c),cs=(j===S.ci?S.slots:c.slots),rv=cs.reduce((s,x)=>s+(x.b?bRev(x.b):0),0);return `<button data-a="city" data-i="${j}" class="${j===S.ci?'on':''}"><span>${CITY[j]} <small>고급 ${cg}/10${cg===10?' · 달성':''}</small></span><small>하루 ${won(rv)}</small></button>`}).join('')}</div>
       <div class="stats"><span>일하는 직원<b>${staff}명</b></span><span>주민 손패<b>${resTotal()} / ${RMAX}</b></span><span>건물 보관<b>${bldTotal()} / ${BMAX}</b></span><span>뽑은 카드<b>${S.n}장</b></span></div></section>
