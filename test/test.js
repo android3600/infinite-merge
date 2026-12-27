@@ -65,7 +65,9 @@ S.cash=3000;const n1=S.n;ok(G.draw(3)===false&&S.n===n1&&S.cash===3000,'pick nee
 S.hq=2;S.cash=1e6;S.rs=[];S.tray=[];const t3=[G.addRes(6,0),G.addRes(20,0),G.addRes(40,0)];t3.forEach(x=>G.tap('r',x.id));G.trainMerge(t3[0].id);
 ok(S.rs.length===1&&S.rs[0].c===6&&S.rs[0].g===1&&S.cash===1e6-50000,'train keeps character');
 S.hq=3;S.rs=[];S.tray=[];[0,1,2,3,4].map(j=>G.addRes(75+j,0)).forEach(x=>G.tap('r',x.id));const cb=S.cash;S.bh={};G.build(4);ok(S.bh['5-4-0']===1&&S.cash===cb-30000,'planned build');
-S.bh={'5-0-0':2,'5-1-0':1};S.tray=[];G.tap('b','5-0-0');G.tap('b','5-0-0');G.tap('b','5-1-0');const cm=S.cash;G.mergeB(3);ok(S.bh['5-3-1']===1&&S.cash===cm-200000,'planned merge');
+S.bh={'5-0-0':2,'5-1-0':1};S.tray=[];G.tap('b','5-0-0');G.tap('b','5-0-0');G.tap('b','5-1-0');const cm=S.cash;G.mergeB(5);ok(Object.keys(S.bh).length===1&&Object.keys(S.bh)[0].startsWith('5-')&&Object.keys(S.bh)[0].endsWith('-1')&&S.cash===cm-200000,'planned merge keeps the chosen industry');
+S.bh={'1-0-0':1,'2-1-0':1,'3-2-0':1};S.tray=[];['1-0-0','2-1-0','3-2-0'].forEach(k=>G.tap('b',k));G.mergeB(7);ok(Object.keys(S.bh).length===3,'an industry that is not on the tray cannot be chosen');G.mergeB(2);ok(Object.keys(S.bh).length===1&&/^2-\d-1$/.test(Object.keys(S.bh)[0]),'mixed industries: the chosen one comes out, kind is random');
+S.bh={'4-2-0':3};S.tray=[];for(let x=0;x<3;x++)G.tap('b','4-2-0');G.mergeB(4);ok(S.bh['4-2-1']===1,'three identical buildings keep their kind even when planned');
 S.hq=4;S.cash=1e8;const Bq={i:0,k:2,g:0,staff:[{c:0,g:0}]};const r0=G.bRev(Bq);G.upgradeSales();ok(S.sales===1&&S.cash===0&&near(G.bRev(Bq),r0*1.03),'sales +3%');
 S.hq=5;ok(near(G.bRev(Bq),r0*1.03*1.1),'hq5 +10%');S.hq=6;ok(near(G.bRev(Bq),r0*1.03*1.3),'hq6 +30%');
 // 건물이 찾는 인재

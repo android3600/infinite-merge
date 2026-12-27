@@ -238,7 +238,7 @@ function trainMerge(id){
   if(!pay(TRAIN[g]))return;takeTray();const x=addRes(keep.c,g);S.week.merge++;S.last=x.id;fx({t:'card',k:'r',id:x.id,c:x.c,g,big:1});
   note(`연수원에서 ${who(x)}이(가) 되었습니다. 비용 ${won(TRAIN[g])}.`);
 }
-// kind를 주면 기획실의 지정 건축(건물 종류를 고름)
+// kind를 주면 기획실의 지정 건축(주민 5명으로 지을 때는 건물 종류를 고름)
 function build(kind,ind){
   const o=can();if(!o.build)return;if(ind==null)ind=o.inds[0];if(!o.inds.includes(ind))return;
   if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
@@ -246,11 +246,13 @@ function build(kind,ind){
   const R=takeTray(),i=ind,k=kind!=null?kind:rnd(5);add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.build++;S.tab='b';S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
   note(`${RN[g]} 5명으로 ${GN[g]} ${BLD[i][k]}(${TYPE[k]}) 한 채를 지었습니다.`);
 }
-function mergeB(kind){
-  const c0=can();if(!c0.mergeB)return;if(kind!=null?(S.hq<3||!pay(PLAN[S.tray[0].g+1])):!payM(c0.mfee))return;
-  const T=takeTray(),one=T.every(x=>x.i===T[0].i),i=one?T[0].i:rnd(10),g=T[0].g+1,idn=one&&T.every(x=>x.k===T[0].k),k=kind!=null?kind:idn?T[0].k:one?wpick([0,1,2,3,4].map(z=>placed().reduce((s,b)=>s*(b.i===i&&b.k===z?optMul(b,3):1),1))):rnd(5);
+// ind를 주면 기획실의 지정 건축: 올린 건물 3장의 업종 중 하나를 고르고, 그 업종 안에서 종류는 무작위
+function mergeB(ind){
+  const c0=can();if(!c0.mergeB)return;const plan=ind!=null;if(plan&&!S.tray.some(x=>x.i===ind))return;
+  if(plan?(S.hq<3||!pay(PLAN[S.tray[0].g+1])):!payM(c0.mfee))return;
+  const T=takeTray(),one=T.every(x=>x.i===T[0].i),i=plan?ind:one?T[0].i:rnd(10),g=T[0].g+1,idn=one&&T.every(x=>x.k===T[0].k),k=idn?T[0].k:(plan||one)?wpick([0,1,2,3,4].map(z=>placed().reduce((s,b)=>s*(b.i===i&&b.k===z?optMul(b,3):1),1))):rnd(5);
   add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.merge++;S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
-  note(`${GN[g-1]} ${one?IND[i]+' ':''}건물 3장을 합쳐 ${GN[g]} ${BLD[i][k]}(${TYPE[k]})이 되었습니다.`+(idn?' 같은 건물 3장이라 종류가 확정되었습니다.':''));
+  note(`${plan&&!one?'지정 건축으로 '+IND[i]+'을(를) 골라 ':''}${GN[g-1]} ${one?IND[i]+' ':''}건물 3장을 합쳐 ${GN[g]} ${BLD[i][k]}(${TYPE[k]})이 되었습니다.`+(idn?' 같은 건물 3장이라 종류가 확정되었습니다.':''));
 }
 // 건물 카드를 그 업종 칸에 놓기. 있던 건물은 보관함으로, 직원은 들어갈 수 있으면 남고 아니면 손패로 돌아옵니다
 function placeB(key){

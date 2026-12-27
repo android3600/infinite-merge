@@ -38,7 +38,7 @@ function manageCity(){refocus();
       if(keys.length>=3){const cnt={};keys.forEach(k=>cnt[k]=(cnt[k]||0)+1);const same=Object.keys(cnt).find(k=>cnt[k]>=3);const pick=same?[same,same,same]:keys.slice(0,3);
         S.tray=[];pick.forEach(k=>tap('b',k));
         const plan=OPT.hq&&S.hq>=3&&!same&&S.cash>PLAN[g+1]*15;
-        if(M(()=>plan?mergeB(4):mergeB()))did=true}
+        if(M(()=>plan?mergeB(S.tray[0].i):mergeB()))did=true}
     }
     // 보관함이 차 가면 업종을 섞어서라도 합침 (집중 업종이 아닌 것부터)
     if(bldTotal()>=bmax()-3){for(let g=0;g<4;g++){const ks=[];for(const k of Object.keys(S.bh)){if(+k.split('-')[2]===g)for(let n=0;n<S.bh[k];n++)ks.push(k)}
