@@ -98,7 +98,7 @@ function render(){
     if(!s.open)return `<button class="slot lock${sel}" data-a="sel" data-i="${i}" aria-label="${IND[i]} 칸, 잠김">${LOCK}<span>${IND[i]}</span></button>`;
     if(!s.b)return `<button class="slot empty${sel}" data-a="sel" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음"><span>${IND[i]}</span><b>+</b></button>`;
     const b=s.b,kind=x=>chApt(x.c)===i?['m','주','주 적성']:chSub(x.c)===i?['s','부','부 적성']:['a','×','일할 수 없음'];
-    const p=Array.from({length:STAFF[b.g]},(_,j)=>{if(j>=b.staff.length)return `<i class="p e" style="--c:${GF[b.g]}"></i>`;const k=kind(b.staff[j]);return `<i class="p ${k[0]}${wanted(b.staff[j].c,b)?' w':''}" style="--c:${GF[b.g]}">${wanted(b.staff[j].c,b)?'★':k[1]}</i>`}).join('');
+    const p=Array.from({length:STAFF[b.g]},(_,j)=>{if(j>=b.staff.length)return `<i class="p e" style="--c:${GF[b.g]}"></i>`;const k=kind(b.staff[j]);return `<i class="p ${k[0]}${wanted(b.staff[j].c,b)?' w':''} g${b.staff[j].g}" style="--c:${GC[b.staff[j].g]}">${wanted(b.staff[j].c,b)?'★':k[1]}</i>`}).join('');
     const who=b.staff.map(x=>kind(x)[2]).join(', ');
     return `<button class="slot${sel}" data-a="sel" data-i="${i}" style="background:${tint(b.g,.16)};border:2.5px solid ${GC[b.g]}" aria-label="${IND[i]} 칸, ${GN[b.g]} ${BLD[i][b.k]}, 직원 ${b.staff.length}명${who?' ('+who+')':''}"><span style="color:${GF[b.g]}">${IND[i]}</span><span class="sart">${bimg(i,b.k,48,40)||HOUSE(GF[b.g])}</span><b>${BLD[i][b.k]}</b><em>${p}</em></button>`;
   }).join('');
