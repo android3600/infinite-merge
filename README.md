@@ -48,7 +48,18 @@ RUNS=30 YEARS=5 node tools/sim/run.js    # 자동 플레이 30판 × 5년
 
 - 행동할 때마다 브라우저(`localStorage`, 키 `hapseong-seosan-v2`)에 저장합니다.
 - 설정 화면에서 진행 전체를 글자 코드로 내보내고 불러올 수 있습니다.
-- **서버 저장은 Claude 아티팩트 안에서만 동작합니다.** `src/ui.js`의 `cloudInit`, `cloudSave` 두 함수가 `window.claude.use('db')`를 씁니다. 다른 곳에 올려 실행하면 "서버 저장을 쓸 수 없는 환경"으로 표시되고 나머지는 그대로 돌아갑니다. 자체 서버를 붙일 때는 이 두 함수만 바꾸면 됩니다. 주고받는 값은 `{v, n, at, s}`이고 `s`가 내보내기와 같은 JSON 문자열입니다.
+- 서버에는 하루가 끝날 때(3장째)마다 올립니다. 게임을 열 때 서버에 더 진행된 저장이 있으면 어느 쪽을 쓸지 묻습니다. 서버는 여는 곳에 따라 둘 중 하나를 씁니다.
+
+| 여는 곳 | 서버 | 누구인지 |
+|---|---|---|
+| Claude 아티팩트 안 | Claude의 저장(`claude.use('db')`) | Claude 계정 |
+| 그 밖(GitHub Pages 등) | Supabase (afg, 타자게임과 같은 프로젝트) | 4자리 번호 |
+
+Supabase 쪽은 `sql/01_db_add.sql`을 SQL Editor에서 한 번 실행해야 동작합니다. 표 `merge_saves` 하나와 함수 `merge_login`, `merge_load`, `merge_save`를 추가하며 기존 표는 바꾸지 않습니다. 되돌리기는 `sql/02_db_rollback.sql`입니다. 게임 코드에 들어 있는 키는 웹에 공개해도 되는 publishable key입니다. 다른 DB에 붙이려면 `src/ui.js`의 `CF`(주소와 키)와 `cloudInit`의 `cloud.put`, `sbRpc` 호출을 바꿉니다.
+
+## 배포
+
+`main`에 푸시하면 `.github/workflows/pages.yml`이 `build.py`를 돌려 `dist/`를 GitHub Pages에 올립니다. 저장소 Settings → Pages → Source가 "GitHub Actions"로 되어 있어야 합니다.
 
 ## 알아 둘 점
 

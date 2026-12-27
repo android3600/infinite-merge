@@ -153,7 +153,7 @@ function render(){
   $('draw1').disabled=$('draw3').disabled=$('drawPick').disabled=rt>=RMAX||!!S.report;$('drawPick').hidden=!(S.hq>=1);document.querySelector('.draws').classList.toggle('three',S.hq>=1);
   renderPages();
   if(S.page==='home'){const el=$('pg-home'),h0=el.innerHTML,h1=josa(h0);if(h1!==h0)el.innerHTML=h1}
-  $('cloudline').textContent=cloudLine();$('cloudbtn').disabled=cloud.st!=='on'||cloud.busy;
+  $('cloudline').textContent=cloudLine();{const b=$('cloudbtn'),lg=cloud.st==='login';b.textContent=lg?'번호 넣기':'지금 올리기';b.dataset.a=lg?'codeAsk':'cloudNow';b.disabled=lg?false:cloud.st!=='on'||cloud.busy;$('swaprow').hidden=!(cloud.mode==='sb'&&cloud.st==='on')}
   // 모달
   let m='';
   if(S.report){const r=S.report,net=r.rev-r.draw*DRAW-r.bill-(r.hq||0)-(r.tax||0)-(r.ptax||0);
@@ -176,6 +176,8 @@ function render(){
     m=`<h2>정말 버릴까요?</h2><p class="muted">${S.sure.msg}</p><p class="muted">버린 카드는 되돌릴 수 없습니다.</p><div class="row"><button class="btn sec" data-a="sureNo">취소</button><button class="btn pri" data-a="sureYes">버리기 ${won(S.sure.fee)}</button></div>`;
   }else if(cloudAsk){
     m=`<h2>서버에 더 진행된 저장이 있습니다</h2><div class="rows"><span>서버 저장<b>${dayS(cloudAsk.n)}</b></span><span>올린 때<b>${whenS(cloudAsk.at)}</b></span><span>이 기기<b>${dayS(S.n)}</b></span></div><p class="muted">이 기기 것을 고르면, 다음에 하루가 끝날 때 서버 저장이 이 기기 것으로 바뀝니다.</p><div class="row"><button class="btn sec" data-a="cloudKeep">이 기기 것으로</button><button class="btn pri" data-a="cloudLoad">서버 저장 불러오기</button></div>`;
+  }else if(codeUI){
+    m=`<h2>번호 넣기</h2><p class="muted">4자리 번호를 넣으면 진행이 서버에 저장되고, 같은 번호로 다른 기기에서 이어 할 수 있습니다.</p><input id="codeIn" class="codein" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4자리 번호" ${codeUI.busy?'disabled':''}><p class="muted" role="status" style="min-height:18px">${codeUI.msg||''}</p><div class="row"><button class="btn sec" data-a="codeClose">닫기</button><button class="btn pri" data-a="codeGo" ${codeUI.busy?'disabled':''}>확인</button></div>`;
   }else if(io){
     m=io.t==='out'?`<h2>저장 내보내기</h2><p class="muted">아래 글자를 모두 복사해 안전한 곳에 보관하세요. 다른 기기의 "저장 불러오기"에 붙여 넣으면 이어서 할 수 있습니다.</p><textarea id="ioText" class="iotext" readonly aria-label="저장 코드">${io.code}</textarea><p class="muted" role="status">${io.msg||''}</p><div class="row"><button class="btn sec" data-a="ioClose">닫기</button><button class="btn pri" data-a="ioCopy">복사</button></div>`
      :`<h2>저장 불러오기</h2><p class="muted">내보낸 글자를 붙여 넣으세요. 지금 이 기기의 진행은 지워집니다.</p><textarea id="ioText" class="iotext" aria-label="저장 코드 붙여 넣기" placeholder="HS2.로 시작하는 글자"></textarea><p class="muted" role="alert" style="color:#D03A3A">${io.msg||''}</p><div class="row"><button class="btn sec" data-a="ioClose">취소</button><button class="btn pri" data-a="ioLoad">불러오기</button></div>`;
@@ -449,37 +451,74 @@ function adopt(s){S=s;S.page=S.page||'city';S.hq=S.hq||0;S.sales=S.sales||0;S.ch
   initCities();fixTray();S.sure=null}
 const okSave=s=>!!s&&s.v===2&&Array.isArray(s.slots)&&Array.isArray(s.rs)&&typeof s.n==='number'&&typeof s.cash==='number';
 // ===== 서버 저장: 하루가 끝날 때마다 올리고, 열 때 더 많이 진행된 저장이 있으면 물어봄 =====
-const cloud={st:'wait',ref:null,n:-1,at:0,busy:false,again:false,err:''};
+const cloud={st:'wait',mode:'',put:null,who:'',n:-1,at:0,busy:false,again:false,err:''}; // st: wait 확인 중 | on | login 번호 필요 | off
 let cloudAsk=null,io=null;
 const whenS=t=>{const d=new Date(t),p=x=>String(x).padStart(2,'0');return `${d.getMonth()+1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`};
 const dayS=n=>{const d=dateOf(n);return `${d.y}년차 ${d.m}월 ${d.w}주 ${d.dow}`};
 function redraw(){render();motion()}
+// 서버는 두 가지: Claude 안에서는 Claude의 저장(claude.use('db')), 바깥(GitHub Pages 등)에서는 Supabase.
+// Supabase 쪽은 4자리 번호로 들어오며, 키는 웹에 공개해도 되는 publishable key입니다.
+const CF=window.CF||{url:'https://wyimraoomowewnsrjdnu.supabase.co',key:'sb_publishable_yA0zBBBnj96RnMztHzCvxw_PpINuHeG'};
+const SKEY='hapseong-session';let SE=null,renewing=null,codeUI=null;try{SE=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+const keepSE=()=>{try{SE?localStorage.setItem(SKEY,JSON.stringify(SE)):localStorage.removeItem(SKEY)}catch(e){}};
+async function sbAuth(path,body){const r=await fetch(CF.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:CF.key,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw Object.assign(new Error(j.error_code||j.msg||'AUTH'),{status:r.status});SE={a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||3600)*1000};keepSE();return SE}
+const needLogin=()=>Object.assign(new Error('LOGIN_REQUIRED'),{known:1});
+const sbToken=()=>SE&&SE.x-Date.now()>60000?Promise.resolve(SE):renewing||(renewing=(SE?sbAuth('token?grant_type=refresh_token',{refresh_token:SE.r}).catch(e=>{if(e.status>=400&&e.status<500){SE=null;keepSE();throw needLogin()}throw e}):Promise.reject(needLogin())).finally(()=>{renewing=null}));
+async function sbRpc(f,args){const s=await sbToken(),r=await fetch(CF.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:CF.key,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  if(r.status===204)return null;const j=await r.json().catch(()=>null);if(r.ok)return j;if(r.status===401&&SE)SE.x=0;throw Object.assign(new Error((j&&j.message)||'HTTP '+r.status),{status:r.status})}
+// 서버에서 받은 저장을 살펴, 더 진행됐으면 물어볼 준비를 함
+function remote(n,at,s,who){cloud.who=who||'';if(typeof s==='string'&&typeof n==='number'){cloud.n=n;cloud.at=at;if(n>S.n)cloudAsk={n,at,s}}}
 async function cloudInit(){
   try{
-    if(!window.claude||!window.claude.use){cloud.st='off';return redraw()}
     const late=new Promise(r=>setTimeout(()=>r(null),12000));
-    const got=await Promise.race([Promise.all([window.claude.use('db'),window.claude.use('user')]),late]);
-    if(!got||!got[0]||!got[1]){cloud.st='off';return redraw()}
-    const id=await got[1].id();if(!id){cloud.st='off';return redraw()}
-    cloud.ref=got[0].doc('data/users/'+id+'/save');
-    const s=await Promise.race([cloud.ref.get(),late]);
-    if(!s){cloud.st='off';return redraw()}
-    const cached=!!(s.metadata&&s.metadata.fromCache);
-    if(s.exists){const d=s.data();cloud.n=d.n;cloud.at=d.at;
-      if(d.n>S.n&&typeof d.s==='string')cloudAsk={n:d.n,at:d.at,s:d.s}}
-    else if(cached){cloud.st='off';cloud.err='서버 저장을 확인하지 못했습니다.';return redraw()} // 없다고 단정할 수 없으니 덮어쓰지 않음
+    if(window.claude&&window.claude.use){ // Claude 안
+      cloud.mode='claude';
+      const got=await Promise.race([Promise.all([window.claude.use('db'),window.claude.use('user')]),late]);
+      if(!got||!got[0]||!got[1]){cloud.st='off';return redraw()}
+      const id=await got[1].id();if(!id){cloud.st='off';return redraw()}
+      const ref=got[0].doc('data/users/'+id+'/save');
+      const s=await Promise.race([ref.get(),late]);
+      if(!s){cloud.st='off';return redraw()}
+      const cached=!!(s.metadata&&s.metadata.fromCache);
+      if(s.exists){const d=s.data();remote(d.n,d.at,d.s)}
+      else if(cached){cloud.st='off';cloud.err='서버 저장을 확인하지 못했습니다.';return redraw()} // 없다고 단정할 수 없으니 덮어쓰지 않음
+      cloud.put=(n,at,str)=>ref.set({v:2,n,at,s:str});
+      cloud.st='on';return redraw();
+    }
+    if(!CF.key){cloud.st='off';return redraw()}
+    cloud.mode='sb';cloud.put=async(n,at,str)=>{const r=await sbRpc('merge_save',{p_n:n,p_data:JSON.parse(str)});return r&&r.at?Date.parse(r.at):at};
+    if(!SE){cloud.st='login';return redraw()}
+    const d=await Promise.race([sbRpc('merge_load'),late]);
+    if(!d){cloud.st='off';cloud.err='서버 저장에 연결하지 못했습니다.';return redraw()}
+    remote(d.n,d.at?Date.parse(d.at):0,d.data?JSON.stringify(d.data):null,d.name);
     cloud.st='on';redraw();
-  }catch(e){cloud.st='off';cloud.err='서버 저장에 연결하지 못했습니다.';redraw()}
+  }catch(e){if(e.message==='LOGIN_REQUIRED'){cloud.st='login';cloud.err=''}else{cloud.st='off';cloud.err='서버 저장에 연결하지 못했습니다.'}redraw()}
+}
+// 번호로 들어오기 (Supabase)
+async function codeLogin(code){
+  codeUI={busy:true,msg:'확인하는 중입니다.'};redraw();
+  try{if(!SE)await sbAuth('signup',{});const d=await sbRpc('merge_login',{p_code:code});
+    cloud.st='on';cloud.err='';cloud.n=-1;cloud.at=0;cloudAsk=null;codeUI=null;
+    const str=d.data?JSON.stringify(d.data):null,other=S.owner&&d.name&&S.owner!==d.name;
+    if(other){ // 이 기기의 진행은 다른 사람 것: 섞이지 않게 그 사람 저장(없으면 새 게임)으로 바꿈
+      let s=null;try{s=str?JSON.parse(str):null}catch(e){}
+      if(okSave(s)){adopt(s);cloud.n=d.n;cloud.at=d.at?Date.parse(d.at):0}else{newGame();S.help=false}
+      cloud.who=d.name;S.owner=d.name;S.toast=okSave(s)?`${d.name}의 서버 저장을 불러왔습니다.`:`${d.name}의 새 게임을 시작합니다.`;save()}
+    else{remote(d.n,d.at?Date.parse(d.at):0,str,d.name);S.owner=d.name||S.owner;S.toast=`${cloud.who||'번호'} 확인됨. 하루가 끝날 때마다 서버에 저장합니다.`;save();if(!cloudAsk)cloudSave(true)}}
+  catch(e){const m=e.message||'';codeUI={busy:false,msg:m==='INVALID_ACCESS_CODE'?'번호가 다릅니다. 다시 넣어 주세요.':m==='DEVICE_ALREADY_LINKED_TO_ANOTHER_PLAYER'?'이 기기는 다른 번호에 연결되어 있습니다. 설정에서 "다른 번호로"를 누른 뒤 다시 넣어 주세요.':'연결하지 못했습니다. 잠시 뒤 다시 해 주세요.'}}
+  redraw();
 }
 async function cloudSave(force){
-  if(cloud.st!=='on'||cloudAsk)return;if(!force&&S.n===cloud.n)return;
+  if(cloud.st!=='on'||cloudAsk||!cloud.put)return;if(!force&&S.n===cloud.n)return;
   if(cloud.busy){cloud.again=true;return}
   cloud.busy=true;const n=S.n,at=Date.now();
-  try{await cloud.ref.set({v:2,n,at,s:snapS()});cloud.n=n;cloud.at=at;cloud.err=''}catch(e){cloud.err='서버에 저장하지 못했습니다. 이 기기에는 저장되어 있습니다.'}
+  try{const t=await cloud.put(n,at,snapS());cloud.n=n;cloud.at=typeof t==='number'&&t?t:at;cloud.err=''}
+  catch(e){if(e.message==='LOGIN_REQUIRED'){cloud.st='login';cloud.err=''}else cloud.err='서버에 저장하지 못했습니다. 이 기기에는 저장되어 있습니다.'}
   cloud.busy=false;if(cloud.again){cloud.again=false;cloudSave()}
   if(S.page==='set')redraw();
 }
-function cloudLine(){return cloud.st==='wait'?'서버 저장을 확인하는 중입니다.':cloud.st==='off'?(cloud.err||'서버 저장을 쓸 수 없는 환경입니다. 이 기기에만 저장됩니다.'):cloud.err||(cloud.at?`서버에 저장됨: ${dayS(cloud.n)} · ${whenS(cloud.at)}`:'아직 서버에 올린 저장이 없습니다. 하루가 끝나면 올라갑니다.')}
+function cloudLine(){return cloud.st==='wait'?'서버 저장을 확인하는 중입니다.':cloud.st==='login'?'4자리 번호를 넣으면 서버에 저장되고, 다른 기기에서 이어 할 수 있습니다.':cloud.st==='off'?(cloud.err||'서버 저장을 쓸 수 없는 환경입니다. 이 기기에만 저장됩니다.'):cloud.err||(cloud.who?cloud.who+' · ':'')+(cloud.at?`서버에 저장됨: ${dayS(cloud.n)} · ${whenS(cloud.at)}`:'아직 서버에 올린 저장이 없습니다. 하루가 끝나면 올라갑니다.')}
 const enc=s=>'HS2.'+btoa(unescape(encodeURIComponent(s))),dec=c=>decodeURIComponent(escape(atob(c.trim().replace(/^HS2\./,'').replace(/\s+/g,''))));
 function after(){S.ask=S.ask||false;const f=S.fx;S.fx=[];save();S.fx=f;render();motion()}
 let busy=false;
@@ -512,8 +551,11 @@ const ACT={
   doPlan:e=>{const k=+e.dataset.k,isR=S.tray[0].t==='r',ind=S.choose&&S.choose.i;S.choose=null;render();return squash(()=>isR?build(k,ind):mergeB(k))},
   discard:()=>{const gs=S.tray.map(x=>x.t==='r'?res(x.id).g:x.g),hi=gs.filter(g=>g>=1).length;if(hi)S.sure={msg:`작업대의 카드 ${S.tray.length}장을 버립니다. ${S.tray[0].t==='r'?'사원':'고급'} 이상이 ${hi}장 들어 있습니다.`,fee:can().fee,go:discard};else discard()},recall,open:()=>{const i=S.sel;openSlot();if(S.slots[i]&&S.slots[i].open){S.sel=null;if(Object.keys(S.bh).some(k=>+k.split('-')[0]===i&&S.bh[k]>0))S.tab='b'}},sound:toggleSound,
   motion:toggleMotion,closeReport:()=>{S.report=null},closeHelp:()=>{S.help=false},help:()=>{S.help=true},askNew:()=>{S.ask=true},
-  cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
+  cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);if(cloud.who)S.owner=cloud.who;S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
   cloudKeep:()=>{cloudAsk=null;S.toast='이 기기의 진행을 유지합니다.'},
+  codeAsk:()=>{codeUI={busy:false,msg:''}},codeClose:()=>{codeUI=null},
+  codeGo:()=>{const v=($('codeIn').value||'').trim();if(!/^[0-9]{4}$/.test(v)){codeUI.msg='숫자 4자리를 넣어 주세요.';return}codeLogin(v);return 'defer'},
+  codeSwap:()=>{(async()=>{await cloudSave(true);SE=null;keepSE();cloud.st='login';cloud.who='';cloud.n=-1;cloud.at=0;cloud.err='';cloudAsk=null;S.toast='지금까지의 진행을 서버에 올리고 연결을 풀었습니다.';redraw()})();return 'defer'},
   cloudNow:()=>{cloudSave(true);S.toast=cloud.st==='on'?'서버에 올리는 중입니다.':'서버 저장을 쓸 수 없습니다.'},
   ioOut:()=>{io={t:'out',code:enc(snapS()),msg:''}},ioIn:()=>{io={t:'in',msg:''}},ioClose:()=>{io=null},
   ioCopy:()=>{const el=$('ioText');el.focus();el.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(io.code).catch(()=>{});io.msg=ok?'복사했습니다.':'글자를 모두 선택해 두었습니다. 길게 눌러 복사하세요.'},
