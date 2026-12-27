@@ -112,6 +112,17 @@ html.still *,html.still *::before,html.still *::after{animation:none!important;t
 #hand{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card{position:relative;border-radius:14px;background:var(--surf);border:2.5px solid var(--gc,#8A93A5);box-shadow:var(--sh);display:flex;flex-direction:column;text-align:left;min-width:0;overflow:hidden}
 #hand.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.gbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:24px;font-size:12px;color:var(--mute)}
+.glink{font-size:12px;font-weight:700;color:var(--acc);padding:4px 2px}
+.ghead{grid-column:1/-1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:var(--surf);box-shadow:var(--sh);text-align:left;min-width:0}
+.ghead.off{background:var(--soft);box-shadow:none}
+.ghead b{font-size:13px;line-height:18px;white-space:nowrap}
+.ghead small{font-size:12px;color:var(--sub);white-space:nowrap}
+.ghead .gdots{display:flex;gap:3px;min-width:0;overflow:hidden}
+.ghead .gdots u{width:8px;height:8px;border-radius:3px;flex:none;text-decoration:none}
+.ghead em{font-style:normal;font-size:12px;color:#B77900}
+.ghead .chev{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+.ghead.gnew{box-shadow:0 0 0 2px var(--acc),var(--sh)}
 #hand.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .oico{display:inline-flex;align-items:center;justify-content:center;border-radius:28%;color:#fff;font-weight:800;flex:none;letter-spacing:-.04em}
 .ocard .art{height:58px}
@@ -917,6 +928,16 @@ const oico0=(o,s)=>`<span class="oico" style="width:${s}px;height:${s}px;font-si
 const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const tbadge=c=>{const t=chTrait(c);return t?`<span class="tb${t.s?' s':''}" title="${tname(t)}">${tname(t)}</span>`:''};
 // 손패·직원 자리에 쓰는 작은 주민 카드
+// 손패를 업종별로 묶어 접고 펼치기. 카드가 적을 때는 묶지 않음
+const GROUP_MIN={r:11,b:7,o:9};
+function grouped(t,items){
+  if(!items.length)return '';
+  if(items.length<GROUP_MIN[t])return items.map(x=>x.h).join('');
+  const F=(S.fold&&S.fold[t])||{},gs=[...new Set(items.map(x=>x.g))].sort((a,b)=>a-b),all=gs.every(i=>F[i]);
+  let out=`<div class="gbar"><span>업종별 ${gs.length}묶음</span><button class="glink" data-a="foldAll" data-t="${t}" data-v="${all?0:1}">${all?'모두 펼치기':'모두 접기'}</button></div>`;
+  for(const i of gs){const l=items.filter(x=>x.g===i),f=!!F[i],star=l.some(x=>/^<button class="[^"]*\bstar\b/.test(x.h)),isNew=l.some(x=>/^<button class="[^"]*\bnew\b/.test(x.h));
+    out+=`<button class="ghead${f?' off':''}${isNew?' gnew':''}" data-a="fold" data-t="${t}" data-g="${i}" aria-expanded="${!f}" aria-label="${IND[i]} ${l.length}${t==='r'?'명':'장'}, ${f?'접힘':'펼쳐짐'}"><b>${IND[i]}</b><small>${l.length}${t==='r'?'명':'장'}</small><i class="gdots">${l.slice(0,12).map(x=>`<u style="background:${GC[x.gr]}"></u>`).join('')}</i>${star?'<em>★</em>':''}<span class="chev">${f?'펼치기 ▸':'접기 ▾'}</span></button>`+(f?'':l.map(x=>x.h).join(''))}
+  return out}
 const LKB='<i class="lkb">'+LOCK+'</i>';
 const rcard=(x,cls,attrs,sub)=>`<button class="card r ${cls}${x.lock?' lk':''}" style="--gc:${GC[x.g]}" ${attrs} aria-label="${chName(x.c)}, ${IND[chApt(x.c)]} 적성 ${RN[x.g]}${chTrait(x.c)?', 특기 '+tname(chTrait(x.c)):''}${x.lock?', 잠김':''}">${x.lock?LKB:''}<span class="art pic" style="background:${tint(x.g,.18)};color:${GF[x.g]}">${pimg(x.c,64,80)||IND[chApt(x.c)]}${tbadge(x.c)}</span><span class="meta"><b>${chName(x.c)}</b><small>${sub}</small></span></button>`;
 const bimg=(i,k,w,h)=>SPR.b[i+'-'+k]?`<img class="px" draggable="false" src="${SPR.b[i+'-'+k]}" width="${w}" height="${h}" alt="">`:'';
@@ -1032,22 +1053,22 @@ function render(){
     for(const k in grp){const [gr,a]=k.split('-').map(Number),l=grp[k];
       if(l.length>=3&&gr<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="r" data-ids="${cheap(l).slice(0,3).join(',')}" title="${IND[a]} ${RN[gr]} 합치기" aria-label="${IND[a]} ${RN[gr]} 합치기">${IND[a]} ${RN[gr]}</button>`}
     const wb=S.sel!=null&&S.slots[S.sel].b;
-    cards=rs.map(x=>rcard(x,(onTray(x.id)?'used':'')+(S.last===x.id?' new':'')+(wb?(canWork(x.c,wb.i)?(wanted(x.c,wb)?' star':''):' cant'):(here().some(b=>wanted(x.c,b))?' star':'')),`data-a="tap" data-t="r" data-id="${x.id}"`,apts(x.c))).join('')||'<p class="muted wide">주민이 없습니다. 아래에서 카드를 뽑으세요.</p>';
+    cards=grouped('r',rs.map(x=>({g:chApt(x.c),gr:x.g,h:rcard(x,(onTray(x.id)?'used':'')+(S.last===x.id?' new':'')+(wb?(canWork(x.c,wb.i)?(wanted(x.c,wb)?' star':''):' cant'):(here().some(b=>wanted(x.c,b))?' star':'')),`data-a="tap" data-t="r" data-id="${x.id}"`,apts(x.c))})))||'<p class="muted wide">주민이 없습니다. 아래에서 카드를 뽑으세요.</p>';
   }else if(S.tab==='o'){
     const ks=Object.keys(S.oh).sort((p,q)=>{const a=oparse(p),b=oparse(q);return a.i-b.i||a.k-b.k||a.j-b.j||b.g-a.g});
     const wb=S.sel!=null&&S.slots[S.sel].b;
     {const grp={};for(const key of ks){const o=oparse(key);if(o.g>=4)continue;const gk=o.i+'-'+o.k+'-'+o.g,a=grp[gk]=grp[gk]||[];for(let x=lockN('o',key);x<S.oh[key];x++)a.push(key+':'+x)}
       for(const gk in grp){const a=grp[gk];if(a.length<3||new Set(a.map(s=>s.split(':')[0])).size<2)continue;const p=gk.split('-').map(Number);ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-ks="${a.slice(0,3).join(',')}" title="${BLD[p[0]][p[1]]} 옵션 합치기" aria-label="${GN[p[2]]} ${BLD[p[0]][p[1]]} 옵션 3장 합치기">${BLD[p[0]][p[1]]}</button>`}}
-    cards=ks.flatMap(key=>{const o=oparse(key),n=S.oh[key],f=wb?fit(o,wb):0;
+    cards=grouped('o',ks.flatMap(key=>{const o=oparse(key),n=S.oh[key],f=wb?fit(o,wb):0;
       if(n-lockN('o',key)>=3&&o.g<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-k="${key}" title="${OPTN[o.i][o.k][o.j]} 합치기" aria-label="${OPTN[o.i][o.k][o.j]} 합치기">${OPTN[o.i][o.k][o.j]}</button>`;
-      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${f>1?' star':''}${x<lockN('o',key)?' lk':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('o',key)?', 잠김':''}">${x<lockN('o',key)?LKB:''}<span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small>${GN[o.g]} · ${BLD[o.i][o.k]}</small></span></button>`)}).join('')||'<p class="muted wide">옵션 카드가 없습니다. 희귀 이상 건물이 주기적으로 만들어 냅니다.</p>';
+      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${f>1?' star':''}${x<lockN('o',key)?' lk':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('o',key)?', 잠김':''}">${x<lockN('o',key)?LKB:''}<span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small>${GN[o.g]} · ${BLD[o.i][o.k]}</small></span></button>`).map(h=>({g:o.i,gr:o.g,h}))}))||'<p class="muted wide">옵션 카드가 없습니다. 희귀 이상 건물이 주기적으로 만들어 냅니다.</p>';
   }else{
     const ks=Object.keys(S.bh).map(k=>k.split('-').map(Number)).sort((p,q)=>p[0]-q[0]||q[2]-p[2]||p[1]-q[1]);
     const seen=new Set();
-    cards=ks.flatMap(([i,k,gr])=>{const key=bk(i,k,gr),n=S.bh[key],has=SPR.b[i+'-'+k];
+    cards=grouped('b',ks.flatMap(([i,k,gr])=>{const key=bk(i,k,gr),n=S.bh[key],has=SPR.b[i+'-'+k];
       const grp=ks.filter(q=>q[0]===i&&q[2]===gr).reduce((s,q)=>s+S.bh[bk(q[0],q[1],q[2])]-lockN('b',bk(q[0],q[1],q[2])),0);
       if(grp>=3&&gr<4&&!seen.has(i+'-'+gr)){seen.add(i+'-'+gr);ready+=`<button class="rchipbtn" data-a="fill" data-t="b" data-i="${i}" data-g="${gr}" title="${GN[gr]} ${IND[i]} 건물 합치기" aria-label="${GN[gr]} ${IND[i]} 건물 합치기">${IND[i]} ${GN[gr]}</button>`}
-      return Array.from({length:n},(_,x)=>`<button class="card${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${x<lockN('b',key)?' lk':''}" style="--gc:${GC[gr]}" data-a="tap" data-t="b" data-k="${key}" data-n="${x}" aria-label="${GN[gr]} ${BLD[i][k]}${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('b',key)?', 잠김':''}">${x<lockN('b',key)?LKB:''}<span class="art${has?' pic bp':''}" style="background:${tint(gr,.18)};color:${GF[gr]}">${bimg(i,k,96,80)||BLD[i][k]}</span><span class="meta"><b style="color:${GF[gr]}">${has?BLD[i][k]:GN[gr]}</b><small>${has?GN[gr]+' · ':''}${IND[i]} · ${TYPE[k]}</small></span></button>`)}).join('')||'<p class="muted wide">건물이 없습니다. 같은 적성 주민 5명을 작업대에 올리면 지을 수 있습니다.</p>';
+      return Array.from({length:n},(_,x)=>`<button class="card${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${x<lockN('b',key)?' lk':''}" style="--gc:${GC[gr]}" data-a="tap" data-t="b" data-k="${key}" data-n="${x}" aria-label="${GN[gr]} ${BLD[i][k]}${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('b',key)?', 잠김':''}">${x<lockN('b',key)?LKB:''}<span class="art${has?' pic bp':''}" style="background:${tint(gr,.18)};color:${GF[gr]}">${bimg(i,k,96,80)||BLD[i][k]}</span><span class="meta"><b style="color:${GF[gr]}">${has?BLD[i][k]:GN[gr]}</b><small>${has?GN[gr]+' · ':''}${IND[i]} · ${TYPE[k]}</small></span></button>`).map(h=>({g:i,gr,h}))}))||'<p class="muted wide">건물이 없습니다. 같은 적성 주민 5명을 작업대에 올리면 지을 수 있습니다.</p>';
   }
   {const R=$('ready'),keep=R.scrollLeft;R.innerHTML=ready;$('readybar').hidden=!ready;R.scrollLeft=keep;arrows()}$('hand').classList.toggle('five',S.tab==='r');$('hand').classList.toggle('four',S.tab==='o');
   $('hand').innerHTML=cards;
@@ -1324,7 +1345,7 @@ function dismiss(){
   if(isCalm()){done();return}
   let left=els.length;
   els.forEach((el,n)=>{
-    const sel=el.dataset.t==='r'?`#hand .card[data-id="${el.dataset.id}"]`:`.card[data-t="${el.dataset.t}"][data-k="${el.dataset.k}"]`,lastOf=()=>{const l=document.querySelectorAll(sel);return l[l.length-1]},target=lastOf()||document.querySelector(`#tabs [data-t="${el.dataset.t}"]`);
+    const sel=el.dataset.t==='r'?`#hand .card[data-id="${el.dataset.id}"]`:`.card[data-t="${el.dataset.t}"][data-k="${el.dataset.k}"]`,lastOf=()=>{const l=document.querySelectorAll(sel);return l[l.length-1]},gi=el.dataset.t==='r'?(res(+el.dataset.id)?chApt(res(+el.dataset.id).c):-1):+String(el.dataset.k).split('-')[0],target=lastOf()||document.querySelector(`#hand .ghead[data-g="${gi}"]`)||document.querySelector(`#tabs [data-t="${el.dataset.t}"]`);
     const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
     const dx=b.left+b.width/2-(a.left+a.width/2),dy=Math.min(b.top+b.height/2,innerHeight-140)-(a.top+a.height/2),sc=Math.max(.2,b.width/a.width);
     el.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.3}],{duration:360,delay:n*70,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{
@@ -1548,6 +1569,8 @@ const ACT={
   achTake:()=>{const q=S.achQ||[];S.achQ=[];achOn=false;if(!q.length)return;
     for(const x of q.slice(0,5)){const r=x.r;fx(r.t==='r'?{t:'card',k:'r',id:r.id,c:r.c,g:r.g,big:1}:{t:'card',k:r.t,key:r.key,big:1})}
     const r0=q[0].r;S.tab=r0.t;S.tray=[];S.last=r0.t==='r'?r0.id:r0.key;S.page='city';S.toast=q.length>5?`보상 카드 ${q.length}장을 받았습니다. 나머지는 손패에서 확인하세요.`:q.length>1?`보상 카드 ${q.length}장을 받았습니다.`:'보상 카드를 받았습니다.'},
+  fold:e=>{const t=e.dataset.t,g=e.dataset.g;S.fold=S.fold||{};const F=S.fold[t]=S.fold[t]||{};if(F[g])delete F[g];else F[g]=1},
+  foldAll:e=>{const t=e.dataset.t;S.fold=S.fold||{};S.fold[t]={};if(e.dataset.v==='1')for(let i=0;i<10;i++)S.fold[t][i]=1},
   cloudCancel:()=>{cloudAsk=null},
   cloudPull:()=>{if(cloud.st!=='on'||!cloud.get||cloud.busy)return;cloud.busy=true;redraw();(async()=>{try{const d=await cloud.get();if(d&&typeof d.s==='string'&&typeof d.n==='number'){cloud.n=d.n;cloud.at=d.at;cloudAsk={n:d.n,at:d.at,s:d.s,manual:true}}else S.toast='서버에 올린 저장이 없습니다.'}catch(e){S.toast='서버 저장을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}cloud.busy=false;redraw()})();return 'defer'},
   cloudKeep:()=>{cloudAsk=null;S.toast='이 기기의 진행을 유지합니다.'},
