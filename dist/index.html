@@ -505,6 +505,7 @@ html.still .coachring{animation:none}
 <h2 class="sech">저장</h2>
 <section class="cardbox">
 <div class="setrow"><span>서버 저장<small id="cloudline" role="status">서버 저장을 확인하는 중입니다.</small></span><button class="chip" id="cloudbtn" data-a="cloudNow" disabled>지금 올리기</button></div>
+<div class="setrow" id="pullrow" hidden><span>서버에서 불러오기<small>서버에 올려 둔 진행을 이 기기로 가져오기</small></span><button class="chip" id="pullbtn" data-a="cloudPull">불러오기</button></div>
 <div class="setrow" id="swaprow" hidden><span>다른 번호로<small>이 기기의 서버 연결을 풀고 다른 번호로 들어가기</small></span><button class="chip" data-a="codeSwap">연결 풀기</button></div>
 <div class="setrow"><span>저장 내보내기<small>글자로 복사해 따로 보관</small></span><button class="chip" data-a="ioOut">내보내기</button></div>
 <div class="setrow"><span>저장 불러오기<small>내보낸 글자를 붙여 넣어 이어 하기</small></span><button class="chip" data-a="ioIn">불러오기</button></div>
@@ -1012,7 +1013,7 @@ function render(){
   $('draw1').disabled=$('draw3').disabled=$('drawPick').disabled=rt>=rmax()||!!S.report;$('drawPick').hidden=!(S.hq>=1);document.querySelector('.draws').classList.toggle('three',S.hq>=1);
   renderPages();
   if(S.page==='home'){const el=$('pg-home'),h0=el.innerHTML,h1=josa(h0);if(h1!==h0)el.innerHTML=h1}
-  $('cloudline').textContent=cloudLine();{const b=$('cloudbtn'),lg=cloud.st==='login';b.textContent=lg?'번호 넣기':'지금 올리기';b.dataset.a=lg?'codeAsk':'cloudNow';b.disabled=lg?false:cloud.st!=='on'||cloud.busy;$('swaprow').hidden=!(cloud.mode==='sb'&&cloud.st==='on')}
+  $('cloudline').textContent=cloudLine();{const b=$('cloudbtn'),lg=cloud.st==='login';b.textContent=lg?'번호 넣기':'지금 올리기';b.dataset.a=lg?'codeAsk':'cloudNow';b.disabled=lg?false:cloud.st!=='on'||cloud.busy;$('swaprow').hidden=!(cloud.mode==='sb'&&cloud.st==='on');$('pullrow').hidden=cloud.st!=='on';$('pullbtn').disabled=!!cloud.busy}
   // 모달
   let m='';
   if(S.report){const r=S.report,net=r.rev-r.draw*DRAW-r.bill-(r.hq||0)-(r.mfee||0)-(r.tax||0)-(r.ptax||0);
@@ -1034,7 +1035,7 @@ function render(){
   }else if(S.sure){
     m=`<h2>정말 버릴까요?</h2><p class="muted">${S.sure.msg}</p><p class="muted">버린 카드는 되돌릴 수 없습니다.</p><div class="row"><button class="btn sec" data-a="sureNo">취소</button><button class="btn pri" data-a="sureYes">버리기 ${won(S.sure.fee)}</button></div>`;
   }else if(cloudAsk){
-    m=`<h2>서버에 더 진행된 저장이 있습니다</h2><div class="rows"><span>서버 저장<b>${dayS(cloudAsk.n)}</b></span><span>올린 때<b>${whenS(cloudAsk.at)}</b></span><span>이 기기<b>${dayS(S.n)}</b></span></div><p class="muted">이 기기 것을 고르면, 다음에 하루가 끝날 때 서버 저장이 이 기기 것으로 바뀝니다.</p><div class="row"><button class="btn sec" data-a="cloudKeep">이 기기 것으로</button><button class="btn pri" data-a="cloudLoad">서버 저장 불러오기</button></div>`;
+    m=cloudAsk.manual?`<h2>서버 저장 불러오기</h2><div class="rows"><span>서버 저장<b>${dayS(cloudAsk.n)}</b></span><span>올린 때<b>${whenS(cloudAsk.at)}</b></span><span>이 기기<b>${dayS(S.n)}</b></span></div><p class="muted">불러오면 이 기기의 진행이 서버 저장으로 바뀝니다. 되돌릴 수 없습니다.</p><div class="row"><button class="btn sec" data-a="cloudCancel">취소</button><button class="btn pri" data-a="cloudLoad">불러오기</button></div>`:`<h2>서버에 더 진행된 저장이 있습니다</h2><div class="rows"><span>서버 저장<b>${dayS(cloudAsk.n)}</b></span><span>올린 때<b>${whenS(cloudAsk.at)}</b></span><span>이 기기<b>${dayS(S.n)}</b></span></div><p class="muted">이 기기 것을 고르면, 다음에 하루가 끝날 때 서버 저장이 이 기기 것으로 바뀝니다.</p><div class="row"><button class="btn sec" data-a="cloudKeep">이 기기 것으로</button><button class="btn pri" data-a="cloudLoad">서버 저장 불러오기</button></div>`;
   }else if(codeUI){
     m=`<h2>번호 넣기</h2><p class="muted">4자리 번호를 넣으면 진행이 서버에 저장되고, 같은 번호로 다른 기기에서 이어 할 수 있습니다.</p><label class="codelab" for="codeIn">번호 4자리</label><input id="codeIn" class="codein" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" ${codeUI.busy?'disabled':''}><p class="muted" role="status" style="min-height:18px">${codeUI.msg||''}</p><div class="row"><button class="btn sec" data-a="codeClose">닫기</button><button class="btn pri" data-a="codeGo" ${codeUI.busy?'disabled':''}>확인</button></div>`;
   }else if(io){
@@ -1393,10 +1394,12 @@ async function cloudInit(){
       if(s.exists){const d=s.data();remote(d.n,d.at,d.s)}
       else if(cached){cloud.st='off';cloud.err='서버 저장을 확인하지 못했습니다.';return redraw()} // 없다고 단정할 수 없으니 덮어쓰지 않음
       cloud.put=(n,at,str)=>ref.set({v:2,n,at,s:str});
+      cloud.get=async()=>{const q=await ref.get();if(!q.exists)return null;const d=q.data();return{n:d.n,at:d.at,s:d.s}};
       cloud.st='on';return redraw();
     }
     if(!CF.key){cloud.st='off';return redraw()}
     cloud.mode='sb';cloud.put=async(n,at,str)=>{const r=await sbRpc('merge_save',{p_n:n,p_data:JSON.parse(str)});return r&&r.at?Date.parse(r.at):at};
+    cloud.get=async()=>{const d=await sbRpc('merge_load');return d&&d.data?{n:d.n,at:d.at?Date.parse(d.at):0,s:JSON.stringify(d.data)}:null};
     if(!SE){cloud.st='login';return redraw()}
     const d=await Promise.race([sbRpc('merge_load'),late]);
     if(!d){cloud.st='off';cloud.err='서버 저장에 연결하지 못했습니다.';return redraw()}
@@ -1461,7 +1464,9 @@ const ACT={
   doPlan:e=>{const k=+e.dataset.k,isR=S.tray[0].t==='r',ind=S.choose&&S.choose.i;S.choose=null;render();return squash(()=>isR?build(k,ind):mergeB(k))},
   discard:()=>{const gs=S.tray.map(x=>x.t==='r'?res(x.id).g:x.g),hi=gs.filter(g=>g>=1).length;if(hi)S.sure={msg:`작업대의 카드 ${S.tray.length}장을 버립니다. ${S.tray[0].t==='r'?'사원':'고급'} 이상이 ${hi}장 들어 있습니다.`,fee:can().fee,go:discard};else discard()},recall,open:()=>{const i=S.sel;openSlot();if(S.slots[i]&&S.slots[i].open){S.sel=null;if(Object.keys(S.bh).some(k=>+k.split('-')[0]===i&&S.bh[k]>0))S.tab='b'}},sound:toggleSound,
   motion:toggleMotion,closeReport:()=>{S.report=null},closeHelp:()=>{S.help=false},helpCode:()=>{S.help=false;codeUI={busy:false,msg:''};setTimeout(()=>{const el=$('codeIn');if(el)el.focus()},60)},help:()=>{S.help=true},askNew:()=>{S.ask=true},
-  cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);if(cloud.who)S.owner=cloud.who;S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
+  cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);cloud.n=cloudAsk.n;if(cloud.who)S.owner=cloud.who;S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
+  cloudCancel:()=>{cloudAsk=null},
+  cloudPull:()=>{if(cloud.st!=='on'||!cloud.get||cloud.busy)return;cloud.busy=true;redraw();(async()=>{try{const d=await cloud.get();if(d&&typeof d.s==='string'&&typeof d.n==='number'){cloud.n=d.n;cloud.at=d.at;cloudAsk={n:d.n,at:d.at,s:d.s,manual:true}}else S.toast='서버에 올린 저장이 없습니다.'}catch(e){S.toast='서버 저장을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}cloud.busy=false;redraw()})();return 'defer'},
   cloudKeep:()=>{cloudAsk=null;S.toast='이 기기의 진행을 유지합니다.'},
   codeAsk:()=>{codeUI={busy:false,msg:''};setTimeout(()=>{const el=$('codeIn');if(el)el.focus()},60)},codeClose:()=>{codeUI=null},
   codeGo:()=>{const v=($('codeIn').value||'').trim();if(!/^[0-9]{4}$/.test(v)){codeUI.msg='숫자 4자리를 넣어 주세요.';return}codeLogin(v);return 'defer'},
