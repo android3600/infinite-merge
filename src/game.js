@@ -13,7 +13,11 @@ const TAX=0.1,YEAR=1008;const yr=()=>S.yr=S.yr||{rev:0,bill:0};const taxDue=()=>
 const PTAX=[100000,500000,2500000,12500000,62500000];
 const propTax=j=>S.cities&&S.cities[j]&&S.cities[j].lm?0:citySlots(j).reduce((s,x)=>s+(x.b?PTAX[x.b.g]:0),0);
 const propTaxAll=()=>(S.cities||[]).reduce((s,_,j)=>s+propTax(j),0);
-const DRAW=1000,RMAX=30,BMAX=20,SAVE='hapseong-seosan-v2';
+const DRAW=1000,RMAX0=30,BMAX0=20,SAVE='hapseong-seosan-v2';
+// 시·군을 넓히는 보상: 목표(10칸 고급 이상)를 달성한 시·군마다 전국 매출 +10%, 열린 시·군마다 주민 손패 +3 · 건물 보관 +2
+const CITY_REV=0.1,CITY_R=3,CITY_B=2;
+const ncity=()=>S&&S.cities?S.cities.length:1,wonN=()=>S&&S.cities?S.cities.filter((c,j)=>j===S.ci?S.won:c.won).length:(S&&S.won?1:0);
+const rmax=()=>RMAX0+CITY_R*(ncity()-1),bmax=()=>BMAX0+CITY_B*(ncity()-1);
 const rnd=n=>Math.floor(Math.random()*n);
 // ===== 시·군 (충청남도 15곳, 서산에서 가까운 순서로 열림) =====
 // S.slots / S.opened / S.won 은 지금 보고 있는 도시의 것이고, 전체는 S.cities 에 있습니다
@@ -37,7 +41,7 @@ const cityGoal=c=>c.slots.filter(s=>s.b&&s.b.g>=1).length;
 const HQ=[{name:'본사 없음',title:'알 거지',cost:0,open:''},{name:'옥탑 사무실',title:'구멍가게 사장',cost:5e5,open:'인사팀'},{name:'상가 사무실',title:'동네 사장',cost:5e6,open:'연수원'},{name:'소형 사옥',title:'대표',cost:5e7,open:'기획실'},{name:'본사 빌딩',title:'회장',cost:5e8,open:'영업본부'},{name:'그룹 타워',title:'재벌 회장',cost:1e10,open:'전국 매출 +10%'},{name:'초고층 본사',title:'조만장자 회장',cost:1e12,open:'전국 매출 +30%'}];
 const PICK=5000,TRAIN=[0,5e4,3e5,2e6,1.5e7],PLAN=[3e4,2e5,1.5e6,1e7,1e8],SALES_MAX=10;
 const salesCost=lv=>1e8*Math.pow(3,lv);
-const gmul=()=>(1+0.03*(S.sales||0))*((S.hq||0)>=6?1.3:(S.hq||0)>=5?1.1:1);
+const gmul=()=>(1+CITY_REV*wonN())*(1+0.03*(S.sales||0))*((S.hq||0)>=6?1.3:(S.hq||0)>=5?1.1:1);
 // ===== 주민 캐릭터 150명 (업종마다 15명) =====
 // 번호 c = 업종×15 + 순번. 순번 0~4는 특기 없음(월급 저렴), 5~14는 특기 다섯 가지 × (보통, 고액)
 // 이름은 임시입니다. 명단이 채워지면 chName만 바꾸면 됩니다.
@@ -141,8 +145,8 @@ function upgradeSales(){if(S.hq<4||S.sales>=SALES_MAX)return;if(!pay(salesCost(S
 // apt를 주면 인사팀의 지정 채용(그 업종에서 뽑기)
 function draw(apt){
   if(S.report)return false;
-  if(apt!=null&&(S.hq<1||resTotal()>=RMAX||!pay(PICK-DRAW)))return false;
-  if(resTotal()>=RMAX){fx({t:'deny'});note('주민 보관함이 가득 찼습니다. 합치거나 건물을 짓거나 버려야 뽑을 수 있습니다.');return false}
+  if(apt!=null&&(S.hq<1||resTotal()>=rmax()||!pay(PICK-DRAW)))return false;
+  if(resTotal()>=rmax()){fx({t:'deny'});note('주민 보관함이 가득 찼습니다. 합치거나 건물을 짓거나 버려야 뽑을 수 있습니다.');return false}
   const x=addRes((apt!=null?apt:wpick(IND.map((_,i)=>placed().reduce((s,b)=>s*(b.i===i?optMul(b,2):1),1))))*15+rnd(15),0);S.cash-=DRAW;S.n++;S.week.draw++;S.last=x.id;S.tab='r';S.sel=null; // 뽑으면 주민 탭으로 가고 건물 정보는 닫음
   S.toast=`${who(x)}이(가) 나왔습니다.`;fx({t:'card',k:'r',id:x.id,c:x.c,g:x.g});
   if(S.n%3===0){const r=dayRev();S.cash+=r;S.week.rev+=r;yr().rev+=r;if(r){fx({t:'cash',v:r});fx({t:'rev',list:S.slots.map((s,i)=>s.b?[i,bRev(s.b)]:null).filter(x=>x&&x[1]>0)})}}
@@ -224,7 +228,7 @@ function trainMerge(id){
 // kind를 주면 기획실의 지정 건축(건물 종류를 고름)
 function build(kind,ind){
   const o=can();if(!o.build)return;if(ind==null)ind=o.inds[0];if(!o.inds.includes(ind))return;
-  if(bldTotal()>=BMAX){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
+  if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
   const g=o.bg;if(kind!=null&&(S.hq<3||!pay(PLAN[g])))return;
   const R=takeTray(),i=ind,k=kind!=null?kind:rnd(5);add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.build++;S.tab='b';S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
   note(`${RN[g]} 5명으로 ${GN[g]} ${BLD[i][k]}(${TYPE[k]}) 한 채를 지었습니다.`);
@@ -244,11 +248,11 @@ function placeB(key){
     for(const x of old.staff.slice().sort((a,b)=>b.g-a.g)){if(x.g<=nb.g&&nb.staff.length<STAFF[nb.g])nb.staff.push(x);else{S.rs.push(x);back++}}
     add(S.bh,bk(old.i,old.k,old.g),1);for(const o of old.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1); // 꽂혀 있던 옵션 카드는 보관함으로
   }
-  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 손패로':''} 돌아왔습니다.`:'')+(resTotal()>RMAX?` 주민이 ${RMAX}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
+  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 손패로':''} 돌아왔습니다.`:'')+(resTotal()>rmax()?` 주민이 ${rmax()}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
 }
 function recall(){
   const s=S.slots[S.sel];if(!s||!s.b)return;
-  if(bldTotal()>=BMAX){fx({t:'deny'});note('건물 보관함이 가득 차서 회수할 수 없습니다.');return}
+  if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 차서 회수할 수 없습니다.');return}
   for(const x of s.b.staff)S.rs.push(x);for(const o of s.b.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1);add(S.bh,bk(s.b.i,s.b.k,s.b.g),1);
   note(`${BLD[s.b.i][s.b.k]}을(를) 보관함으로 회수했습니다. 일하던 주민도 손패로 돌아왔습니다.`);s.b=null;
 }
@@ -278,6 +282,6 @@ function openSlot(){
   if(S.cash<0||S.cash<c){fx({t:'deny'});note('돈이 모자라 칸을 열 수 없습니다.');return}
   S.cash-=c;s.open=true;S.opened++;fx({t:'slot',i:S.sel});if(c)fx({t:'cash',v:-c});note(`${IND[S.sel]} 칸을 열었습니다.`+(c?` 비용 ${won(c)}.`:''));
 }
-function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
+function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 손패가 ${CITY_R}장, 건물 보관이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
-if(typeof module!=='undefined')module.exports={MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+if(typeof module!=='undefined')module.exports={rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

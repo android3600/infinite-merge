@@ -34,14 +34,14 @@ function manageCity(){refocus();
     for(let i=0;i<10;i++)for(let g=0;g<4;g++){
       const keys=[];for(let k=0;k<5;k++)for(let n=0;n<(S.bh[bk(i,k,g)]||0);n++)keys.push(bk(i,k,g));
       const s=S.slots[i];
-      if(keys.length===2&&s.b&&s.b.g===g&&bldTotal()<BMAX){S.sel=i;recall();S.sel=null;keys.push(bk(i,s.b?0:0,g));did=true;continue}
+      if(keys.length===2&&s.b&&s.b.g===g&&bldTotal()<bmax()){S.sel=i;recall();S.sel=null;keys.push(bk(i,s.b?0:0,g));did=true;continue}
       if(keys.length>=3){const cnt={};keys.forEach(k=>cnt[k]=(cnt[k]||0)+1);const same=Object.keys(cnt).find(k=>cnt[k]>=3);const pick=same?[same,same,same]:keys.slice(0,3);
         S.tray=[];pick.forEach(k=>tap('b',k));
         const plan=OPT.hq&&S.hq>=3&&!same&&S.cash>PLAN[g+1]*15;
         if(M(()=>plan?mergeB(4):mergeB()))did=true}
     }
     // 보관함이 차 가면 업종을 섞어서라도 합침 (집중 업종이 아닌 것부터)
-    if(bldTotal()>=BMAX-3){for(let g=0;g<4;g++){const ks=[];for(const k of Object.keys(S.bh)){if(+k.split('-')[2]===g)for(let n=0;n<S.bh[k];n++)ks.push(k)}
+    if(bldTotal()>=bmax()-3){for(let g=0;g<4;g++){const ks=[];for(const k of Object.keys(S.bh)){if(+k.split('-')[2]===g)for(let n=0;n<S.bh[k];n++)ks.push(k)}
       ks.sort((a,b)=>(inF(+a.split('-')[0])?1:0)-(inF(+b.split('-')[0])?1:0));
       if(ks.length>=3){S.tray=[];ks.slice(0,3).forEach(k=>tap('b',k));if(M(()=>mergeB())){MIXB++;did=true}break}}}
     // 직원 배치와 교체
@@ -52,7 +52,7 @@ function manageCity(){refocus();
         if(c&&val(c,bb)>val(cur,bb)*1.15){S.sel=i;unassign(j);S.sel=null;assignTo(c.id,i);did=true;break}}
     }
     // 건물 짓기
-    for(let i=0;i<10&&bldTotal()<BMAX;i++){const xs=handOf(x=>x.g===0&&chApt(x.c)===i).sort((p,q)=>chTier(p.c)-chTier(q.c));
+    for(let i=0;i<10&&bldTotal()<bmax();i++){const xs=handOf(x=>x.g===0&&chApt(x.c)===i).sort((p,q)=>chTier(p.c)-chTier(q.c));
       const h0=[0,1,2,3,4].reduce((s,k)=>s+(S.bh[bk(i,k,0)]||0),0)+(S.slots[i].b&&S.slots[i].b.g===0?1:0);
       if(xs.length>=5){
         setTrayR(xs.slice(0,5));const plan=OPT.hq&&S.hq>=3&&S.cash>PLAN[0]*15;if(plan)build(4,i);else build(undefined,i);did=true}
@@ -71,7 +71,7 @@ function manageCity(){refocus();
       const pick=by(x=>x.k)||by(x=>x.o.i+'-'+x.o.k)||by(x=>x.o.i)||(optTotal()>=OMAX-3?inst:null);
       if(pick){S.tray=[];pick.slice(0,3).forEach(x=>tap('o',x.k,x.z));if(can().mergeO&&M(()=>mergeO())){OMERGE++;did=true}S.tray=[];break}}
     // 같은 직급 5명으로 짓기: 열린 칸의 건물보다 높은 등급이 나오면 바로 지음
-    for(let g=4;g>=1&&bldTotal()<BMAX;g--)for(let i=0;i<10;i++){if(!S.slots[i].open||pg(i)>=g)continue;
+    for(let g=4;g>=1&&bldTotal()<bmax();g--)for(let i=0;i<10;i++){if(!S.slots[i].open||pg(i)>=g)continue;
       const xs=handOf(x=>x.g===g&&canWork(x.c,i)).sort((p,q)=>(chApt(q.c)===i)-(chApt(p.c)===i)||chTier(p.c)-chTier(q.c));
       if(xs.length>=5){setTrayR(xs.slice(0,5));const m=S.week.build;build(undefined,i);S.tray=[];if(S.week.build>m){RANKB++;did=true}}}
     // 주민 합치기: 그 직급이 일할 건물이 있을 때
@@ -85,8 +85,8 @@ function manageCity(){refocus();
       const any=handOf(x=>x.g===g);if(g>0&&any.length>=3){setTrayR(any.slice(0,3));if(M(()=>mergeRes()))did=true}
     }
     // 보관함이 차면
-    if(resTotal()>=RMAX-1){let done=false;
-      for(let g=4;g>=1&&!done&&bldTotal()<BMAX;g--)for(let i=0;i<10&&!done;i++){const xs=handOf(x=>x.g===g&&canWork(x.c,i));
+    if(resTotal()>=rmax()-1){let done=false;
+      for(let g=4;g>=1&&!done&&bldTotal()<bmax();g--)for(let i=0;i<10&&!done;i++){const xs=handOf(x=>x.g===g&&canWork(x.c,i));
         if(xs.length>=5){setTrayR(xs.slice(0,5));const m=S.week.build;build(undefined,i);S.tray=[];if(S.week.build>m){RANKB++;done=did=true}}}
       for(let g=0;g<4&&!done;g++){const xs=handOf(x=>x.g===g);if(xs.length>=3){const cnt={};xs.forEach(x=>cnt[chApt(x.c)]=(cnt[chApt(x.c)]||0)+1);xs.sort((p,q)=>cnt[chApt(p.c)]-cnt[chApt(q.c)]);setTrayR(xs.slice(0,3));if(M(()=>mergeRes()))done=did=true}}
       if(!done){DISCR++;const x=S.rs.slice().sort((p,q)=>p.g-q.g)[0];discardCard('r',x.id);did=true}}

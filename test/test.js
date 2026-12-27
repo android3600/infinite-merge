@@ -80,7 +80,7 @@ G.newGame();S=G.S;ok(S.cities.length===1&&S.ci===0&&S.cities[0].slots===S.slots,
 S.slots.forEach((s,i)=>{s.open=true;s.b={i,k:0,g:1,staff:[]}});S.opened=10;G.checkWin();ok(S.won&&S.cities.length===2&&S.cities[0].won,'goal unlocks next city');
 const rA=G.dayRev();G.goCity(1);ok(S.ci===1&&S.opened===0&&!S.won&&S.slots.every(s=>!s.open)&&G.goal()===0,'new city is empty');ok(G.slotCost()===0,'first slot free');
 S.sel=2;const cA=S.cash;G.openSlot();ok(S.opened===1&&S.cash===cA&&G.slotCost()===10000,'second slot 5000x2');S.sel=3;G.openSlot();ok(S.cash===cA-10000&&G.slotCost()===10000,'third slot 5000x2');
-S.bh={'2-0-0':1};G.placeB('2-0-0');S.rs=[{id:7001,c:30,g:0}];G.assignTo(7001,2);ok(G.dayRev()>rA||rA===0,'revenue counts all cities');ok(near(G.dayRev(),rA+3000*0.6),'second city adds its revenue');
+S.bh={'2-0-0':1};G.placeB('2-0-0');S.rs=[{id:7001,c:30,g:0}];G.assignTo(7001,2);ok(G.dayRev()>rA||rA===0,'revenue counts all cities');ok(near(G.dayRev(),rA+3000*0.6*(1+G.CITY_REV*G.wonN())),'second city adds its revenue');
 G.goCity(0);ok(S.ci===0&&S.won&&S.opened===10&&G.goal()===10,'back to first city intact');G.goCity(1);ok(S.slots[2].b&&S.slots[2].b.staff.length===1&&S.opened===2,'second city kept');
 {const j=JSON.parse(JSON.stringify((G.syncCity(),S)));G.S=j;S=G.S;G.initCities();ok(S.slots===S.cities[1].slots&&S.opened===2&&S.cities.length===2,'reload relinks city')}
 {G.newGame();S=G.S;delete S.cities;delete S.ci;G.initCities();ok(S.cities.length===1&&S.ci===0&&S.cities[0].slots===S.slots,'old save gets one city')}
@@ -145,4 +145,9 @@ mk(1);ok(G.can().build&&G.can().bg===1,'five of one rank can build');G.build(und
 mk(4);G.build(undefined,0);ok(Object.keys(S.bh)[0].endsWith('-4'),'five 사장 make a 전설 building');
 mk(0);G.build(undefined,0);ok(Object.keys(S.bh)[0].endsWith('-0'),'five 인턴 make a 일반 building');
 mk(1,true);ok(!G.can().build&&!G.can().sameG,'mixed ranks cannot build');G.build(undefined,0);ok(Object.keys(S.bh).length===0&&S.rs.length===5,'nothing happens with mixed ranks')}
+// 시·군을 넓히는 보상
+{G.newGame(0);const S=G.S;const sb=S.slots.find(s=>s.b).b;ok(G.rmax()===30&&G.bmax()===20&&G.wonN()===0,'limits start at 30 and 20');const r0=G.bRev(sb);
+S.slots.forEach((s,i)=>{s.open=true;s.b=s.b||{i,k:0,g:1,staff:[],opts:[]};s.b.g=Math.max(1,s.b.g)});S.opened=10;const r1=G.bRev(sb);G.checkWin();
+ok(S.won&&S.cities.length===2&&G.wonN()===1,'reaching the goal opens the next city');ok(G.rmax()===33&&G.bmax()===22,'each opened city adds 3 hand and 2 building slots');
+ok(Math.abs(G.bRev(sb)/r1-1.1)<1e-9,'each achieved city adds 10% revenue everywhere');G.goCity(1);ok(G.wonN()===1&&G.rmax()===33,'bonus holds while in another city')}
 console.log(fails?fails+' FAILED':'ALL PASS');

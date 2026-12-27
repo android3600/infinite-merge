@@ -513,7 +513,11 @@ const TAX=0.1,YEAR=1008;const yr=()=>S.yr=S.yr||{rev:0,bill:0};const taxDue=()=>
 const PTAX=[100000,500000,2500000,12500000,62500000];
 const propTax=j=>S.cities&&S.cities[j]&&S.cities[j].lm?0:citySlots(j).reduce((s,x)=>s+(x.b?PTAX[x.b.g]:0),0);
 const propTaxAll=()=>(S.cities||[]).reduce((s,_,j)=>s+propTax(j),0);
-const DRAW=1000,RMAX=30,BMAX=20,SAVE='hapseong-seosan-v2';
+const DRAW=1000,RMAX0=30,BMAX0=20,SAVE='hapseong-seosan-v2';
+// 시·군을 넓히는 보상: 목표(10칸 고급 이상)를 달성한 시·군마다 전국 매출 +10%, 열린 시·군마다 주민 손패 +3 · 건물 보관 +2
+const CITY_REV=0.1,CITY_R=3,CITY_B=2;
+const ncity=()=>S&&S.cities?S.cities.length:1,wonN=()=>S&&S.cities?S.cities.filter((c,j)=>j===S.ci?S.won:c.won).length:(S&&S.won?1:0);
+const rmax=()=>RMAX0+CITY_R*(ncity()-1),bmax=()=>BMAX0+CITY_B*(ncity()-1);
 const rnd=n=>Math.floor(Math.random()*n);
 // ===== 시·군 (충청남도 15곳, 서산에서 가까운 순서로 열림) =====
 // S.slots / S.opened / S.won 은 지금 보고 있는 도시의 것이고, 전체는 S.cities 에 있습니다
@@ -537,7 +541,7 @@ const cityGoal=c=>c.slots.filter(s=>s.b&&s.b.g>=1).length;
 const HQ=[{name:'본사 없음',title:'알 거지',cost:0,open:''},{name:'옥탑 사무실',title:'구멍가게 사장',cost:5e5,open:'인사팀'},{name:'상가 사무실',title:'동네 사장',cost:5e6,open:'연수원'},{name:'소형 사옥',title:'대표',cost:5e7,open:'기획실'},{name:'본사 빌딩',title:'회장',cost:5e8,open:'영업본부'},{name:'그룹 타워',title:'재벌 회장',cost:1e10,open:'전국 매출 +10%'},{name:'초고층 본사',title:'조만장자 회장',cost:1e12,open:'전국 매출 +30%'}];
 const PICK=5000,TRAIN=[0,5e4,3e5,2e6,1.5e7],PLAN=[3e4,2e5,1.5e6,1e7,1e8],SALES_MAX=10;
 const salesCost=lv=>1e8*Math.pow(3,lv);
-const gmul=()=>(1+0.03*(S.sales||0))*((S.hq||0)>=6?1.3:(S.hq||0)>=5?1.1:1);
+const gmul=()=>(1+CITY_REV*wonN())*(1+0.03*(S.sales||0))*((S.hq||0)>=6?1.3:(S.hq||0)>=5?1.1:1);
 // ===== 주민 캐릭터 150명 (업종마다 15명) =====
 // 번호 c = 업종×15 + 순번. 순번 0~4는 특기 없음(월급 저렴), 5~14는 특기 다섯 가지 × (보통, 고액)
 // 이름은 임시입니다. 명단이 채워지면 chName만 바꾸면 됩니다.
@@ -641,8 +645,8 @@ function upgradeSales(){if(S.hq<4||S.sales>=SALES_MAX)return;if(!pay(salesCost(S
 // apt를 주면 인사팀의 지정 채용(그 업종에서 뽑기)
 function draw(apt){
   if(S.report)return false;
-  if(apt!=null&&(S.hq<1||resTotal()>=RMAX||!pay(PICK-DRAW)))return false;
-  if(resTotal()>=RMAX){fx({t:'deny'});note('주민 보관함이 가득 찼습니다. 합치거나 건물을 짓거나 버려야 뽑을 수 있습니다.');return false}
+  if(apt!=null&&(S.hq<1||resTotal()>=rmax()||!pay(PICK-DRAW)))return false;
+  if(resTotal()>=rmax()){fx({t:'deny'});note('주민 보관함이 가득 찼습니다. 합치거나 건물을 짓거나 버려야 뽑을 수 있습니다.');return false}
   const x=addRes((apt!=null?apt:wpick(IND.map((_,i)=>placed().reduce((s,b)=>s*(b.i===i?optMul(b,2):1),1))))*15+rnd(15),0);S.cash-=DRAW;S.n++;S.week.draw++;S.last=x.id;S.tab='r';S.sel=null; // 뽑으면 주민 탭으로 가고 건물 정보는 닫음
   S.toast=`${who(x)}이(가) 나왔습니다.`;fx({t:'card',k:'r',id:x.id,c:x.c,g:x.g});
   if(S.n%3===0){const r=dayRev();S.cash+=r;S.week.rev+=r;yr().rev+=r;if(r){fx({t:'cash',v:r});fx({t:'rev',list:S.slots.map((s,i)=>s.b?[i,bRev(s.b)]:null).filter(x=>x&&x[1]>0)})}}
@@ -724,7 +728,7 @@ function trainMerge(id){
 // kind를 주면 기획실의 지정 건축(건물 종류를 고름)
 function build(kind,ind){
   const o=can();if(!o.build)return;if(ind==null)ind=o.inds[0];if(!o.inds.includes(ind))return;
-  if(bldTotal()>=BMAX){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
+  if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
   const g=o.bg;if(kind!=null&&(S.hq<3||!pay(PLAN[g])))return;
   const R=takeTray(),i=ind,k=kind!=null?kind:rnd(5);add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.build++;S.tab='b';S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
   note(`${RN[g]} 5명으로 ${GN[g]} ${BLD[i][k]}(${TYPE[k]}) 한 채를 지었습니다.`);
@@ -744,11 +748,11 @@ function placeB(key){
     for(const x of old.staff.slice().sort((a,b)=>b.g-a.g)){if(x.g<=nb.g&&nb.staff.length<STAFF[nb.g])nb.staff.push(x);else{S.rs.push(x);back++}}
     add(S.bh,bk(old.i,old.k,old.g),1);for(const o of old.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1); // 꽂혀 있던 옵션 카드는 보관함으로
   }
-  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 손패로':''} 돌아왔습니다.`:'')+(resTotal()>RMAX?` 주민이 ${RMAX}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
+  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 손패로':''} 돌아왔습니다.`:'')+(resTotal()>rmax()?` 주민이 ${rmax()}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
 }
 function recall(){
   const s=S.slots[S.sel];if(!s||!s.b)return;
-  if(bldTotal()>=BMAX){fx({t:'deny'});note('건물 보관함이 가득 차서 회수할 수 없습니다.');return}
+  if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 차서 회수할 수 없습니다.');return}
   for(const x of s.b.staff)S.rs.push(x);for(const o of s.b.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1);add(S.bh,bk(s.b.i,s.b.k,s.b.g),1);
   note(`${BLD[s.b.i][s.b.k]}을(를) 보관함으로 회수했습니다. 일하던 주민도 손패로 돌아왔습니다.`);s.b=null;
 }
@@ -778,7 +782,7 @@ function openSlot(){
   if(S.cash<0||S.cash<c){fx({t:'deny'});note('돈이 모자라 칸을 열 수 없습니다.');return}
   S.cash-=c;s.open=true;S.opened++;fx({t:'slot',i:S.sel});if(c)fx({t:'cash',v:-c});note(`${IND[S.sel]} 칸을 열었습니다.`+(c?` 비용 ${won(c)}.`:''));
 }
-function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
+function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 손패가 ${CITY_R}장, 건물 보관이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 </script>
 <script>
@@ -881,7 +885,7 @@ function render(){
   $('panel').innerHTML=h?'<button class="pclose" data-a="closePanel" aria-label="건물 정보 닫기">×</button>'+h:'';$('panel').hidden=!h;$('pg-city').classList.toggle('peek',!!h);
   // 손패
   const rt=resTotal(),bt=bldTotal(),showO=!!S.gotOpt||optTotal()>0||placed().some(b=>(b.opts||[]).length||b.g>=1);if(!showO&&S.tab==='o')S.tab='r';
-  $('tabs').innerHTML=`<button data-a="tab" data-t="r" class="${S.tab==='r'?'on':''}">주민 <small${rt>RMAX?' style="color:#D03A3A;font-weight:700"':''}>${rt}/${RMAX}</small></button><button data-a="tab" data-t="b" class="${S.tab==='b'?'on':''}">건물 <small>${bt}/${BMAX}</small></button>${showO?`<button data-a="tab" data-t="o" class="${S.tab==='o'?'on':''}">옵션 <small>${optTotal()}/${OMAX}</small></button>`:''}`;$('tabs').style.gridTemplateColumns=`repeat(${showO?3:2},minmax(0,1fr))`;
+  $('tabs').innerHTML=`<button data-a="tab" data-t="r" class="${S.tab==='r'?'on':''}">주민 <small${rt>rmax()?' style="color:#D03A3A;font-weight:700"':''}>${rt}/${rmax()}</small></button><button data-a="tab" data-t="b" class="${S.tab==='b'?'on':''}">건물 <small>${bt}/${bmax()}</small></button>${showO?`<button data-a="tab" data-t="o" class="${S.tab==='o'?'on':''}">옵션 <small>${optTotal()}/${OMAX}</small></button>`:''}`;$('tabs').style.gridTemplateColumns=`repeat(${showO?3:2},minmax(0,1fr))`;
   $('sortbtn').hidden=S.tab!=='r'||rt<2;$('sortbtn').textContent=['직급순','업종순','특기순'][S.sort||0];$('sortbtn').setAttribute('aria-label','주민 정렬 바꾸기, 지금 '+['직급순','업종순','특기순'][S.sort||0]);
   let cards='',ready='';
   const inTray=(k,x)=>S.tray.some(t=>t.key===k&&t.n===x),onTray=id=>S.tray.some(t=>t.id===id);
@@ -934,7 +938,7 @@ function render(){
   }
   $('tray').innerHTML=t;$('tray').hidden=!T.length;
   $('toast').textContent=josa(S.toast||'');
-  $('draw1').disabled=$('draw3').disabled=$('drawPick').disabled=rt>=RMAX||!!S.report;$('drawPick').hidden=!(S.hq>=1);document.querySelector('.draws').classList.toggle('three',S.hq>=1);
+  $('draw1').disabled=$('draw3').disabled=$('drawPick').disabled=rt>=rmax()||!!S.report;$('drawPick').hidden=!(S.hq>=1);document.querySelector('.draws').classList.toggle('three',S.hq>=1);
   renderPages();
   if(S.page==='home'){const el=$('pg-home'),h0=el.innerHTML,h1=josa(h0);if(h1!==h0)el.innerHTML=h1}
   $('cloudline').textContent=cloudLine();{const b=$('cloudbtn'),lg=cloud.st==='login';b.textContent=lg?'번호 넣기':'지금 올리기';b.dataset.a=lg?'codeAsk':'cloudNow';b.disabled=lg?false:cloud.st!=='on'||cloud.busy;$('swaprow').hidden=!(cloud.mode==='sb'&&cloud.st==='on')}
@@ -946,7 +950,7 @@ function render(){
     <button class="btn pri" data-a="closeReport">다음 주 시작</button>`;
   }else if(S.help){
     m=`<h2>알 거지에서 조만장자 회장까지</h2><p class="muted">서산시의 가게 한 칸에서 시작해 전국으로 넓혀 가는 카드 경영 게임입니다. 주민 이름과 그림은 임시입니다.</p>
-    <ol class="help"><li><b>카드 뽑기</b> 한 장에 1,000원. 인턴 한 명이 나오고 시간이 한 칸 흐릅니다. 세 번 뽑으면 하루가 끝나고 매출이 들어옵니다.</li><li><b>옵션 카드</b> 희귀 이상 건물이 주기적으로 만듭니다. 건물의 옵션 칸에 꽂으면 효과가 붙고, 제 건물에 꽂으면 2배입니다. 같은 등급 3장을 합치면 한 등급 오릅니다.</li><li><b>시·군과 랜드마크</b> 열 칸이 모두 고급 이상이면 다음 시·군이 열립니다. 열 칸이 모두 전설이면 랜드마크를 지을 수 있습니다.</li><li><b>합치기 비용</b> 합칠 때 결과물 등급에 따라 돈이 듭니다. 주민과 옵션은 1,000 · 5,000 · 2만 5천 · 12만 5천 원, 건물은 5,000 · 2만 5천 · 12만 5천 · 62만 5천 원입니다. 돈이 모자라면 합칠 수 없습니다. 건물 짓기는 무료입니다.</li><li><b>세금</b> 한 해(336일)가 끝나면 두 가지를 냅니다. 소득세는 그 해에 번 돈(건물 매출 − 월급·유지비)의 10%이고, 적자인 해는 없습니다. 재산세는 시청에 내는 돈으로, 건물 한 채마다 일반 10만 · 고급 50만 · 희귀 250만 · 영웅 1,250만 · 전설 6,250만 원입니다. 직원이 없어도 내고, 랜드마크를 지은 시·군은 면제입니다. 본사 화면에서 예정 금액을 볼 수 있습니다.</li><li><b>카드 보기</b> 카드를 누르면 크게 보입니다.</li><li><b>작업대</b> 카드를 아래 작업대로 끌어다 놓거나, 카드를 눌러 "작업대에 올리기"를 고릅니다. 손패 위의 빠른 버튼도 쓸 수 있습니다.</li><li><b>합치기</b> 같은 직급 주민 3장 → 한 직급 위 1장. 적성이 모두 같으면 그 적성이 유지됩니다.</li><li><b>건물 짓기</b> 직급이 같고 한 업종에서 일할 수 있는 주민 5장 → 그 업종 건물 1장(종류는 무작위). 건물 등급은 재료의 직급을 따릅니다. 인턴 5명은 일반, 사원 5명은 고급, 사장 5명은 전설입니다. 주 적성이든 부 적성이든 그 업종이면 재료가 됩니다. 두 업종이 다 되면 고를 수 있습니다.</li><li><b>배치</b> 카드를 끌어다 도시 칸에 놓습니다. 건물은 그 업종 칸에, 주민은 건물에. 되돌릴 때는 직원이나 건물을 아래로 끌어내립니다. 건물 등급보다 높은 직급은 못 들어갑니다.</li><li><b>주 적성과 부 적성</b> 주민은 주 적성 업종(능력 그대로)과 부 적성 업종(능력 0.7배)의 건물에만 들어갑니다. 그 밖의 업종에는 배치할 수 없습니다.</li><li><b>건물 합치기</b> 같은 등급 3장 → 한 등급 위 1장. 같은 업종끼리면 그 업종으로, 업종이 섞이면 무작위 업종으로 나옵니다.</li><li><b>건물이 찾는 인재</b> 건물마다 반기는 특기가 하나씩 있습니다. 주 적성이 그 업종이고 그 특기를 가진 주민을 넣으면 능력이 30% 오르고 월급이 절반이 됩니다. 주민 카드를 크게 보면 잘 맞는 건물이 적혀 있습니다. 건물 정보를 열면 손패에서 맞는 주민에 ★이 붙고, 들어갈 수 없는 주민은 흐려집니다.</li><li><b>특기와 월급</b> 주민마다 특기와 월급이 다릅니다. 장사꾼은 매출을 올리고, 살림꾼은 유지비를 줄이고, 선배는 직급이 낮은 동료를 강하게 하고, 단짝은 동료가 있으면 강해지고, 한 우물은 부 적성이 없는 대신 주 적성에서 강합니다. 특기가 없는 주민은 월급이 쌉니다.</li><li><b>옵션 카드</b> 건물의 옵션 칸에 꽂는 카드입니다. 희귀 이상 건물이 주기적으로(희귀 6주, 영웅 4주, 전설 2주) 만들어 냅니다. 그 카드를 만든 건물에 꽂으면 효과가 2배, 같은 업종이면 1.5배입니다. 옵션 칸은 고급·희귀 1칸, 영웅 2칸, 전설 3칸입니다.</li><li><b>월말</b> 84장마다 월급과 유지비를 냅니다.</li><li><b>본사</b> 돈을 모아 본사를 키우면 직함이 오르고, 업종을 골라 뽑기·주민을 골라 승급·건물 종류 고르기 같은 기능이 열립니다.</li><li><b>목표</b> 10칸 모두 고급 이상 건물로 채우기.</li></ol>
+    <ol class="help"><li><b>카드 뽑기</b> 한 장에 1,000원. 인턴 한 명이 나오고 시간이 한 칸 흐릅니다. 세 번 뽑으면 하루가 끝나고 매출이 들어옵니다.</li><li><b>옵션 카드</b> 희귀 이상 건물이 주기적으로 만듭니다. 건물의 옵션 칸에 꽂으면 효과가 붙고, 제 건물에 꽂으면 2배입니다. 같은 등급 3장을 합치면 한 등급 오릅니다.</li><li><b>시·군과 랜드마크</b> 열 칸이 모두 고급 이상이면 다음 시·군이 열리고 전국 매출이 10% 오릅니다. 시·군이 열릴 때마다 주민 손패 3장, 건물 보관 2장이 늘어납니다. 열 칸이 모두 전설이면 랜드마크를 지을 수 있습니다.</li><li><b>합치기 비용</b> 합칠 때 결과물 등급에 따라 돈이 듭니다. 주민과 옵션은 1,000 · 5,000 · 2만 5천 · 12만 5천 원, 건물은 5,000 · 2만 5천 · 12만 5천 · 62만 5천 원입니다. 돈이 모자라면 합칠 수 없습니다. 건물 짓기는 무료입니다.</li><li><b>세금</b> 한 해(336일)가 끝나면 두 가지를 냅니다. 소득세는 그 해에 번 돈(건물 매출 − 월급·유지비)의 10%이고, 적자인 해는 없습니다. 재산세는 시청에 내는 돈으로, 건물 한 채마다 일반 10만 · 고급 50만 · 희귀 250만 · 영웅 1,250만 · 전설 6,250만 원입니다. 직원이 없어도 내고, 랜드마크를 지은 시·군은 면제입니다. 본사 화면에서 예정 금액을 볼 수 있습니다.</li><li><b>카드 보기</b> 카드를 누르면 크게 보입니다.</li><li><b>작업대</b> 카드를 아래 작업대로 끌어다 놓거나, 카드를 눌러 "작업대에 올리기"를 고릅니다. 손패 위의 빠른 버튼도 쓸 수 있습니다.</li><li><b>합치기</b> 같은 직급 주민 3장 → 한 직급 위 1장. 적성이 모두 같으면 그 적성이 유지됩니다.</li><li><b>건물 짓기</b> 직급이 같고 한 업종에서 일할 수 있는 주민 5장 → 그 업종 건물 1장(종류는 무작위). 건물 등급은 재료의 직급을 따릅니다. 인턴 5명은 일반, 사원 5명은 고급, 사장 5명은 전설입니다. 주 적성이든 부 적성이든 그 업종이면 재료가 됩니다. 두 업종이 다 되면 고를 수 있습니다.</li><li><b>배치</b> 카드를 끌어다 도시 칸에 놓습니다. 건물은 그 업종 칸에, 주민은 건물에. 되돌릴 때는 직원이나 건물을 아래로 끌어내립니다. 건물 등급보다 높은 직급은 못 들어갑니다.</li><li><b>주 적성과 부 적성</b> 주민은 주 적성 업종(능력 그대로)과 부 적성 업종(능력 0.7배)의 건물에만 들어갑니다. 그 밖의 업종에는 배치할 수 없습니다.</li><li><b>건물 합치기</b> 같은 등급 3장 → 한 등급 위 1장. 같은 업종끼리면 그 업종으로, 업종이 섞이면 무작위 업종으로 나옵니다.</li><li><b>건물이 찾는 인재</b> 건물마다 반기는 특기가 하나씩 있습니다. 주 적성이 그 업종이고 그 특기를 가진 주민을 넣으면 능력이 30% 오르고 월급이 절반이 됩니다. 주민 카드를 크게 보면 잘 맞는 건물이 적혀 있습니다. 건물 정보를 열면 손패에서 맞는 주민에 ★이 붙고, 들어갈 수 없는 주민은 흐려집니다.</li><li><b>특기와 월급</b> 주민마다 특기와 월급이 다릅니다. 장사꾼은 매출을 올리고, 살림꾼은 유지비를 줄이고, 선배는 직급이 낮은 동료를 강하게 하고, 단짝은 동료가 있으면 강해지고, 한 우물은 부 적성이 없는 대신 주 적성에서 강합니다. 특기가 없는 주민은 월급이 쌉니다.</li><li><b>옵션 카드</b> 건물의 옵션 칸에 꽂는 카드입니다. 희귀 이상 건물이 주기적으로(희귀 6주, 영웅 4주, 전설 2주) 만들어 냅니다. 그 카드를 만든 건물에 꽂으면 효과가 2배, 같은 업종이면 1.5배입니다. 옵션 칸은 고급·희귀 1칸, 영웅 2칸, 전설 3칸입니다.</li><li><b>월말</b> 84장마다 월급과 유지비를 냅니다.</li><li><b>본사</b> 돈을 모아 본사를 키우면 직함이 오르고, 업종을 골라 뽑기·주민을 골라 승급·건물 종류 고르기 같은 기능이 열립니다.</li><li><b>목표</b> 10칸 모두 고급 이상 건물로 채우기.</li></ol>
     <p class="muted">진행은 이 기기에 바로 저장됩니다. ${cloud.st==='login'?'4자리 번호를 넣으면 서버에도 저장되어 다른 기기에서 이어 할 수 있습니다.':cloud.st==='on'?'서버에도 하루가 끝날 때마다 저장됩니다.':'설정에서 저장을 내보내고 불러올 수 있습니다.'}</p>${cloud.st==='login'?'<div class="row"><button class="btn sec" data-a="helpCode">번호 넣기</button><button class="btn pri" data-a="closeHelp">시작하기</button></div>':'<button class="btn pri" data-a="closeHelp">시작하기</button>'}`;
   }else if(S.choose&&S.choose.k==='pick'){
     m=`<h2>지정 채용</h2><p class="muted">뽑을 업종을 고르세요. 한 장에 ${won(PICK)}이고, 보통 뽑기처럼 시간이 한 칸 흐릅니다.</p><div class="igrid">${IND.map((n,i)=>`<button class="ibtn" data-a="doPick" data-i="${i}" ${S.cash>=PICK?'':'disabled'}>${n}</button>`).join('')}</div>${S.cash>=PICK?'':'<p class="muted warn">돈이 모자랍니다.</p>'}<button class="btn sec" data-a="cancelChoose">취소</button>`;
@@ -998,9 +1002,9 @@ function renderPages(){
     <section class="cardbox"><h2>보유금</h2><div class="hero${S.cash<0?' neg':''}">${won(S.cash)}</div>
       <div class="stats"><span>하루 매출<b>${won(rev)}</b></span><span>월말 지출 예정<b>${won(bill)}</b></span><span>월말까지<b>${84-S.n%84}장</b></span></div><div class="list" style="margin-top:8px"><span>올해 번 돈 (매출 − 월급·유지비)<b>${won(Math.max(0,yr().rev-yr().bill))}</b></span><span>연말 소득세 예정 (10%)<b>−${won(taxDue())}</b></span><span>연말 재산세 예정 (건물 등급별)<b>−${won(propTaxAll())}</b></span><span>연말까지<b>${Math.ceil((YEAR-S.n%YEAR)/3)}일</b></span></div></section>
     <section class="cardbox"><h2>이번 주</h2><div class="list"><span>건물 매출<b>+${won(S.week.rev)}</b></span><span>카드 뽑기 ${S.week.draw}장<b>−${won(S.week.draw*DRAW)}</b></span>${S.week.hq?`<span>본사 지출<b>−${won(S.week.hq)}</b></span>`:''}${S.week.mfee?`<span>합치기 비용<b>−${won(S.week.mfee)}</b></span>`:''}<span>손익<b style="color:${wk<0?'var(--red)':'var(--green)'}">${wk<0?'−':'+'}${won(Math.abs(wk))}</b></span><span>주간 보고까지<b>${21-S.n%21}장</b></span></div></section>
-    <section class="cardbox"><h2>내 도시 ${S.cities.length} / ${CITY.length}</h2><p class="muted">한 도시의 10칸을 모두 고급 이상 건물로 채우면 다음 시·군이 열립니다. 주민과 건물 카드는 모든 도시가 함께 씁니다. 칸 여는 값은 도시마다 2배입니다.</p>
+    <section class="cardbox"><h2>내 도시 ${S.cities.length} / ${CITY.length}</h2><p class="muted">한 도시의 10칸을 모두 고급 이상 건물로 채우면 다음 시·군이 열리고 전국 매출이 10% 오릅니다. 시·군이 열릴 때마다 주민 손패가 3장, 건물 보관이 2장 늘어납니다. 카드는 모든 도시가 함께 쓰고, 칸 여는 값은 도시마다 2배입니다.</p><div class="list"><span>목표를 달성한 시·군<b>${wonN()}곳</b></span><span>달성 보너스<b style="color:var(--green)">전국 매출 +${wonN()*10}%</b></span></div>
       <div class="citylist">${S.cities.map((c,j)=>{const cg=cityGoal(j===S.ci?{slots:S.slots}:c),cs=(j===S.ci?S.slots:c.slots),rv=cs.reduce((s,x)=>s+(x.b?bRev(x.b):0),0);return `<button data-a="city" data-i="${j}" class="${j===S.ci?'on':''}"><span>${CITY[j]} <small>고급 ${cg}/10${cg===10?' · 달성':''}</small></span><small>하루 ${won(rv)}</small></button>`}).join('')}</div>
-      <div class="stats"><span>일하는 직원<b>${staff}명</b></span><span>주민 손패<b>${resTotal()} / ${RMAX}</b></span><span>건물 보관<b>${bldTotal()} / ${BMAX}</b></span><span>뽑은 카드<b>${S.n}장</b></span></div></section>
+      <div class="stats"><span>일하는 직원<b>${staff}명</b></span><span>주민 손패<b>${resTotal()} / ${rmax()}</b></span><span>건물 보관<b>${bldTotal()} / ${bmax()}</b></span><span>뽑은 카드<b>${S.n}장</b></span></div></section>
     <section class="cardbox"><h2>잘 버는 건물</h2><div class="list">${top.map(([b,v])=>`<span>${GN[b.g]} ${BLD[b.i][b.k]} · 직원 ${b.staff.length}명<b>${won(v)}</b></span>`).join('')||'<span>아직 건물이 없습니다</span>'}</div></section>
     <section class="cardbox"><h2>최근 기록</h2><ol class="loglist">${S.log.slice(0,8).map(x=>`<li>${x}</li>`).join('')}</ol></section>
     <button class="btn pri" data-a="page" data-p="city">도시로 가기</button>`;
