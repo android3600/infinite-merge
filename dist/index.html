@@ -342,7 +342,10 @@ body{overflow:hidden}
 .citylist small{font-weight:500;color:var(--sub)}
 .title h1{font-size:22px;line-height:28px}
 .goal{margin-top:4px}
-.citybox{position:static;padding:8px}
+.citybox{position:relative;padding:8px 8px 12px;margin-bottom:16px}
+.cmpbtn{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);height:22px;padding:0 12px;border-radius:11px;background:var(--surf);box-shadow:0 1px 4px rgba(21,26,45,.18);font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;z-index:2}
+#slots.cmp .slot{height:70px}
+#slots.cmp .sart{display:none}
 .cardbox{margin-top:8px}
 .slot{height:112px;gap:1px;padding:3px 0}
 .slot em.o{height:13px;gap:4px;margin-top:1px}
@@ -518,7 +521,7 @@ html.still .coachring{animation:none}
 <header class="hud"><div id="hudcity" hidden><button class="cstep" data-a="cityStep" data-d="-1" id="cprev" aria-label="이전 도시" hidden>‹</button><h1 id="cname">충남 서산시</h1><button class="cstep" data-a="cityStep" data-d="1" id="cnext" aria-label="다음 도시" hidden>›</button><span id="date2"></span></div><span id="date"></span><span id="cash"></span></header>
 <main id="pg-city" class="page">
 <div class="goal"><div id="segs"></div><div id="goaltxt"></div></div>
-<section class="cardbox citybox" aria-label="도시 칸"><div id="slots"></div><div id="lm" class="lm"></div><div id="est"></div></section>
+<section class="cardbox citybox" aria-label="도시 칸"><div id="slots"></div><div id="lm" class="lm"></div><div id="est"></div><button id="cmpbtn" class="cmpbtn" data-a="compact" aria-pressed="false">작게 보기 ▴</button></section>
 <section class="cardbox" id="panel" aria-label="선택한 칸" hidden></section>
 <div class="tabrow"><nav id="tabs" aria-label="손패 종류"></nav><button id="sortbtn" data-a="sort" hidden>직급순</button></div>
 <div id="readybar" hidden><button class="rarrow" id="rprev" aria-label="왼쪽으로 넘기기">‹</button><div id="ready" aria-label="지금 할 수 있는 일"></div><button class="rarrow" id="rnext" aria-label="오른쪽으로 넘기기">›</button></div>
@@ -1006,6 +1009,7 @@ function render(){
   $('segs').innerHTML=S.slots.map((s,i)=>`<span title="${IND[i]}${s.b?' · '+GN[s.b.g]:''}"${s.b?` style="background:${GC[s.b.g]}"`:''}></span>`).join('');
   $('est').innerHTML=`<span>${S.cities.length>1?'전체 일매출':'일매출'} <b>${won(dayRev())}</b></span><span>${S.cities.length>1?'전체 월지출':'월지출'} <b>${won(monthBill())}</b></span>${S.opened<10?`<span>다음 칸 <b>${slotCost()?won(slotCost()):'무료'}</b></span>`:''}<button class="linkbtn" data-a="lmToggle" aria-label="랜드마크 칸 ${S.lmShow?'숨기기':'보기'}" aria-expanded="${S.lmShow?'true':'false'}">랜드마크${S.cities[S.ci].lm?' 완공':''} ${S.lmShow?'▴':'▾'}</button>`;
   // 도시 칸
+  {const c=!!S.compact,b=$('cmpbtn');$('slots').classList.toggle('cmp',c);b.textContent=c?'그림 보기 ▾':'작게 보기 ▴';b.setAttribute('aria-pressed',c);b.setAttribute('aria-label',c?'건물 그림 다시 보기':'건물 그림을 숨겨 도시 칸을 작게 보기')}
   $('slots').innerHTML=S.slots.map((s,i)=>{
     const sel=S.sel===i?' sel':'';
     if(!s.open)return `<button class="slot lock${sel}" data-a="sel" data-i="${i}" aria-label="${IND[i]} 칸, 잠김">${LOCK}<span>${IND[i]}</span></button>`;
@@ -1564,7 +1568,7 @@ const ACT={
     else{const i=+e.dataset.i,gr=+e.dataset.g,ks=[0,1,2,3,4].map(k=>bk(i,k,gr)).filter(k=>S.bh[k]).sort((p,q)=>S.bh[q]-S.bh[p]);
       for(const k of ks)for(let x=lockN('b',k);x<S.bh[k]&&S.tray.length<3;x++)tap('b',k,x)}},untray:e=>untray(+e.dataset.j),
   merge:()=>squash(mergeRes),build:e=>squash(()=>build(null,e.dataset.i!=null?+e.dataset.i:null)),mergeB:()=>squash(()=>mergeB()),
-  hqUp:upgradeHQ,lm:buildLM,lmToggle:()=>{S.lmShow=!S.lmShow},tip:()=>{S.tip=!S.tip},salesUp:upgradeSales,askPick:()=>{S.choose={k:'pick'}},askTrain:()=>{S.choose={k:'train'}},askPlan:e=>{S.choose={k:'plan',i:e.dataset.i!=null?+e.dataset.i:null}},cancelChoose:()=>{S.choose=null},
+  hqUp:upgradeHQ,lm:buildLM,lmToggle:()=>{S.lmShow=!S.lmShow},compact:()=>{S.compact=!S.compact},tip:()=>{S.tip=!S.tip},salesUp:upgradeSales,askPick:()=>{S.choose={k:'pick'}},askTrain:()=>{S.choose={k:'train'}},askPlan:e=>{S.choose={k:'plan',i:e.dataset.i!=null?+e.dataset.i:null}},cancelChoose:()=>{S.choose=null},
   doPick:e=>{S.choose=null;draw(+e.dataset.i)},
   doTrain:e=>{const id=+e.dataset.id;S.choose=null;render();return squash(()=>trainMerge(id))},
   doPlan:e=>{const isR=S.tray[0].t==='r',k=+e.dataset.k,pi=+e.dataset.i,ind=S.choose&&S.choose.i;S.choose=null;render();return squash(()=>isR?build(k,ind):mergeB(pi))},

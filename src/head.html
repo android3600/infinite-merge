@@ -342,7 +342,10 @@ body{overflow:hidden}
 .citylist small{font-weight:500;color:var(--sub)}
 .title h1{font-size:22px;line-height:28px}
 .goal{margin-top:4px}
-.citybox{position:static;padding:8px}
+.citybox{position:relative;padding:8px 8px 12px;margin-bottom:16px}
+.cmpbtn{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);height:22px;padding:0 12px;border-radius:11px;background:var(--surf);box-shadow:0 1px 4px rgba(21,26,45,.18);font-size:11px;font-weight:700;color:var(--sub);white-space:nowrap;z-index:2}
+#slots.cmp .slot{height:70px}
+#slots.cmp .sart{display:none}
 .cardbox{margin-top:8px}
 .slot{height:112px;gap:1px;padding:3px 0}
 .slot em.o{height:13px;gap:4px;margin-top:1px}
@@ -518,7 +521,7 @@ html.still .coachring{animation:none}
 <header class="hud"><div id="hudcity" hidden><button class="cstep" data-a="cityStep" data-d="-1" id="cprev" aria-label="이전 도시" hidden>‹</button><h1 id="cname">충남 서산시</h1><button class="cstep" data-a="cityStep" data-d="1" id="cnext" aria-label="다음 도시" hidden>›</button><span id="date2"></span></div><span id="date"></span><span id="cash"></span></header>
 <main id="pg-city" class="page">
 <div class="goal"><div id="segs"></div><div id="goaltxt"></div></div>
-<section class="cardbox citybox" aria-label="도시 칸"><div id="slots"></div><div id="lm" class="lm"></div><div id="est"></div></section>
+<section class="cardbox citybox" aria-label="도시 칸"><div id="slots"></div><div id="lm" class="lm"></div><div id="est"></div><button id="cmpbtn" class="cmpbtn" data-a="compact" aria-pressed="false">작게 보기 ▴</button></section>
 <section class="cardbox" id="panel" aria-label="선택한 칸" hidden></section>
 <div class="tabrow"><nav id="tabs" aria-label="손패 종류"></nav><button id="sortbtn" data-a="sort" hidden>직급순</button></div>
 <div id="readybar" hidden><button class="rarrow" id="rprev" aria-label="왼쪽으로 넘기기">‹</button><div id="ready" aria-label="지금 할 수 있는 일"></div><button class="rarrow" id="rnext" aria-label="오른쪽으로 넘기기">›</button></div>

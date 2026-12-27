@@ -107,6 +107,7 @@ function render(){
   $('segs').innerHTML=S.slots.map((s,i)=>`<span title="${IND[i]}${s.b?' · '+GN[s.b.g]:''}"${s.b?` style="background:${GC[s.b.g]}"`:''}></span>`).join('');
   $('est').innerHTML=`<span>${S.cities.length>1?'전체 일매출':'일매출'} <b>${won(dayRev())}</b></span><span>${S.cities.length>1?'전체 월지출':'월지출'} <b>${won(monthBill())}</b></span>${S.opened<10?`<span>다음 칸 <b>${slotCost()?won(slotCost()):'무료'}</b></span>`:''}<button class="linkbtn" data-a="lmToggle" aria-label="랜드마크 칸 ${S.lmShow?'숨기기':'보기'}" aria-expanded="${S.lmShow?'true':'false'}">랜드마크${S.cities[S.ci].lm?' 완공':''} ${S.lmShow?'▴':'▾'}</button>`;
   // 도시 칸
+  {const c=!!S.compact,b=$('cmpbtn');$('slots').classList.toggle('cmp',c);b.textContent=c?'그림 보기 ▾':'작게 보기 ▴';b.setAttribute('aria-pressed',c);b.setAttribute('aria-label',c?'건물 그림 다시 보기':'건물 그림을 숨겨 도시 칸을 작게 보기')}
   $('slots').innerHTML=S.slots.map((s,i)=>{
     const sel=S.sel===i?' sel':'';
     if(!s.open)return `<button class="slot lock${sel}" data-a="sel" data-i="${i}" aria-label="${IND[i]} 칸, 잠김">${LOCK}<span>${IND[i]}</span></button>`;
@@ -665,7 +666,7 @@ const ACT={
     else{const i=+e.dataset.i,gr=+e.dataset.g,ks=[0,1,2,3,4].map(k=>bk(i,k,gr)).filter(k=>S.bh[k]).sort((p,q)=>S.bh[q]-S.bh[p]);
       for(const k of ks)for(let x=lockN('b',k);x<S.bh[k]&&S.tray.length<3;x++)tap('b',k,x)}},untray:e=>untray(+e.dataset.j),
   merge:()=>squash(mergeRes),build:e=>squash(()=>build(null,e.dataset.i!=null?+e.dataset.i:null)),mergeB:()=>squash(()=>mergeB()),
-  hqUp:upgradeHQ,lm:buildLM,lmToggle:()=>{S.lmShow=!S.lmShow},tip:()=>{S.tip=!S.tip},salesUp:upgradeSales,askPick:()=>{S.choose={k:'pick'}},askTrain:()=>{S.choose={k:'train'}},askPlan:e=>{S.choose={k:'plan',i:e.dataset.i!=null?+e.dataset.i:null}},cancelChoose:()=>{S.choose=null},
+  hqUp:upgradeHQ,lm:buildLM,lmToggle:()=>{S.lmShow=!S.lmShow},compact:()=>{S.compact=!S.compact},tip:()=>{S.tip=!S.tip},salesUp:upgradeSales,askPick:()=>{S.choose={k:'pick'}},askTrain:()=>{S.choose={k:'train'}},askPlan:e=>{S.choose={k:'plan',i:e.dataset.i!=null?+e.dataset.i:null}},cancelChoose:()=>{S.choose=null},
   doPick:e=>{S.choose=null;draw(+e.dataset.i)},
   doTrain:e=>{const id=+e.dataset.id;S.choose=null;render();return squash(()=>trainMerge(id))},
   doPlan:e=>{const isR=S.tray[0].t==='r',k=+e.dataset.k,pi=+e.dataset.i,ind=S.choose&&S.choose.i;S.choose=null;render();return squash(()=>isR?build(k,ind):mergeB(pi))},
