@@ -18,7 +18,8 @@ const apts=c=>{const s=chSub(c);return IS[chApt(c)]+(s==null?'':' · '+IS[s])};
 const wonS=n=>n>=1e12?+(n/1e12).toFixed(1)+'조 원':n>=1e8?+(n/1e8).toFixed(1)+'억 원':n>=1e4?Math.round(n/1e4).toLocaleString('ko-KR')+'만 원':won(n);
 // 그 주민의 특기를 찾는 건물: 주 적성 업종에서 하나, 부 적성 업종에서 하나
 const bestOf=c=>{const t=chTrait(c);if(!t)return null;const i=chApt(c);return{main:[i,[0,1,2,3,4].find(k=>wantOf(i,k)===t.t)]}};
-const have=(i,k)=>placed().some(b=>b.i===i&&b.k===k)?'배치됨':[0,1,2,3,4].some(g=>S.bh[bk(i,k,g)])?'보관 중':'아직 없음';
+const here=()=>S.slots.filter(s=>s.b).map(s=>s.b); // 지금 보고 있는 도시의 건물
+const have=(i,k)=>here().some(b=>b.i===i&&b.k===k)?'배치됨':placed().some(b=>b.i===i&&b.k===k)?'다른 도시에 있음':[0,1,2,3,4].some(g=>S.bh[bk(i,k,g)])?'보관 중':'아직 없음';
 // 옵션 카드 효과를 글로: 궁합 배율 f를 주면 그 건물에 꽂았을 때의 값
 const pct=v=>(Math.round(v*1000)/10)+'%';
 function oeff(o,f){f=f||1;const e=OPTE[o.i][o.k][o.j],v=OV[e][o.g];
@@ -144,7 +145,7 @@ function render(){
     for(const k in grp){const [gr,a]=k.split('-').map(Number),l=grp[k];
       if(l.length>=3&&gr<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="r" data-ids="${cheap(l).slice(0,3).join(',')}" title="${IND[a]} ${RN[gr]} 합치기" aria-label="${IND[a]} ${RN[gr]} 합치기">${IND[a]} ${RN[gr]}</button>`}
     const wb=S.sel!=null&&S.slots[S.sel].b;
-    cards=rs.map(x=>rcard(x,(onTray(x.id)?'used':'')+(S.last===x.id?' new':'')+(wb?(canWork(x.c,wb.i)?(wanted(x.c,wb)?' star':''):' cant'):(placed().some(b=>wanted(x.c,b))?' star':'')),`data-a="tap" data-t="r" data-id="${x.id}"`,apts(x.c))).join('')||'<p class="muted wide">주민이 없습니다. 아래에서 카드를 뽑으세요.</p>';
+    cards=rs.map(x=>rcard(x,(onTray(x.id)?'used':'')+(S.last===x.id?' new':'')+(wb?(canWork(x.c,wb.i)?(wanted(x.c,wb)?' star':''):' cant'):(here().some(b=>wanted(x.c,b))?' star':'')),`data-a="tap" data-t="r" data-id="${x.id}"`,apts(x.c))).join('')||'<p class="muted wide">주민이 없습니다. 아래에서 카드를 뽑으세요.</p>';
   }else if(S.tab==='o'){
     const ks=Object.keys(S.oh).sort((p,q)=>{const a=oparse(p),b=oparse(q);return a.i-b.i||a.k-b.k||a.j-b.j||b.g-a.g});
     const wb=S.sel!=null&&S.slots[S.sel].b;
