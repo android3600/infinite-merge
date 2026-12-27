@@ -8,5 +8,6 @@ game=rd('src/game.js').split("if(typeof module!=='undefined')")[0]   # node ê²€ì
 os.makedirs(os.path.join(R,'dist'),exist_ok=True)
 open(os.path.join(R,'dist/index.html'),'w',encoding='utf-8').write(
     head+'<script src="sprites.js"></script>\n<script>\n'+game+'</script>\n<script>\n'+ui+'</script>\n</body>\n</html>\n')
-shutil.copy(os.path.join(R,'assets/sprites.js'),os.path.join(R,'dist/sprites.js'))
+for f in ('sprites.js','favicon.png','apple-touch-icon.png','icon-192.png','icon-512.png','manifest.webmanifest'):
+    shutil.copy(os.path.join(R,'assets',f),os.path.join(R,'dist',f))
 print('dist/index.html', os.path.getsize(os.path.join(R,'dist/index.html')),'bytes')
