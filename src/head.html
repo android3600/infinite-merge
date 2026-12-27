@@ -306,7 +306,16 @@ body{overflow:hidden}
 .goal{margin-top:4px}
 .citybox{position:static;padding:8px}
 .cardbox{margin-top:8px}
-.slot{height:98px;gap:1px;padding:3px 0}
+.slot{height:112px;gap:1px;padding:3px 0}
+.slot em.o{height:13px;gap:4px;margin-top:1px}
+.slot em i.q{width:12px;height:12px;border-radius:6px;border:0;background:var(--c);color:#fff;font-style:normal;font-size:8px;line-height:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.slot em i.q.g4{color:#3B2A00}
+.slot em i.q.e{background:none;border:1.5px dashed var(--c)}
+.card .lkb{position:absolute;left:4px;top:4px;z-index:2;width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(21,26,45,.3)}
+.card .lkb svg{width:12px;height:12px}
+.lkbtn{display:flex;align-items:center;justify-content:center;gap:6px}
+.lkbtn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.lknote{margin:0;font-size:12px;line-height:17px;color:#fff;text-align:center;word-break:keep-all}
 #slots{gap:4px}
 .slot span:not(.sart){font-size:10px;line-height:11px}
 .slot.lock,.slot.empty{gap:3px}

@@ -151,4 +151,14 @@ S.slots.forEach((s,i)=>{s.open=true;s.b=s.b||{i,k:0,g:1,staff:[],opts:[]};s.b.g=
 ok(S.won&&S.cities.length===2&&G.wonN()===1,'reaching the goal opens the next city');ok(G.rmax()===33&&G.bmax()===22,'each opened city adds 3 hand and 2 building slots');
 ok(Math.abs(G.bRev(sb)/r1-1.1)<1e-9,'each achieved city adds 10% revenue everywhere');G.goCity(1);ok(G.wonN()===1&&G.rmax()===33,'bonus holds while in another city')}
 ok(G.josa('민박집(숙박업 인턴)이(가) 나왔고 공부해(교육 인턴)을(를) 배치')==='민박집(숙박업 인턴)이 나왔고 공부해(교육 인턴)를 배치','particles look past a bracket');
+// 카드 잠금
+{G.newGame(0);const S=G.S;S.rs=[0,1,2,3].map(j=>({id:800+j,c:j,g:0}));S.tray=[];S.cash=1e6;
+ok(G.toggleLock('r',800)===true&&G.isLocked('r',800),'a resident can be locked');G.tap('r',800);ok(S.tray.length===0,'a locked resident does not go on the tray');
+[801,802,803].forEach(id=>G.tap('r',id));ok(G.can().merge,'three unlocked residents can merge');G.toggleLock('r',801);ok(S.tray.length===2,'locking takes the card off the tray');
+G.discardCard('r',800);ok(S.rs.some(x=>x.id===800),'a locked resident cannot be discarded');G.toggleLock('r',800);ok(!G.isLocked('r',800),'unlock works');
+S.tray=[];S.bh={'0-1-0':4};ok(G.toggleLock('b','0-1-0',2)===true&&G.lockN('b','0-1-0')===1&&G.isLocked('b','0-1-0',0)&&!G.isLocked('b','0-1-0',1),'one of four buildings is locked');
+G.tap('b','0-1-0',0);ok(S.tray.length===0,'the locked copy does not go on the tray');for(let x=0;x<4;x++)G.tap('b','0-1-0');ok(S.tray.length===3&&S.tray.every(x=>x.n>=1),'only the unlocked three go on the tray');
+G.mergeB();ok(S.bh['0-1-0']===1&&G.lockN('b','0-1-0')===1,'the locked copy survives the merge');G.discardCard('b','0-1-0',0);ok(S.bh['0-1-0']===1,'a locked building cannot be discarded');
+S.tray=[];S.slots[0]={open:true,b:null};G.placeB('0-1-0');ok(!S.bh['0-1-0']&&G.lockN('b','0-1-0')===0&&!(S.lk.b['0-1-0']),'placing a locked building is allowed and clears its lock');
+S.oh={'0-0-0-1':3};G.toggleLock('o','0-0-0-1',0);S.tray=[];for(let x=0;x<3;x++)G.tap('o','0-0-0-1');ok(S.tray.length===2&&!G.can().mergeO,'a locked option is kept out of a merge')}
 console.log(fails?fails+' FAILED':'ALL PASS');

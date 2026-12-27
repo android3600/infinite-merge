@@ -120,7 +120,17 @@ const josa=t=>String(t).replace(/([가-힣])(\([^()]*\))?(이\(가\)|을\(를\)|
 function note(t){t=josa(t);S.log.unshift(t);if(S.log.length>30)S.log.length=30;S.toast=t}
 const bk=(i,k,g)=>i+'-'+k+'-'+g;
 const resTotal=()=>S.rs.length,bldTotal=()=>Object.values(S.bh).reduce((x,y)=>x+y,0);
-function add(o,k,d){o[k]=(o[k]||0)+d;if(o[k]<=0)delete o[k]}
+function add(o,k,d){o[k]=(o[k]||0)+d;if(o[k]<=0)delete o[k];
+  if(S&&S.lk){const L=o===S.bh?S.lk.b:o===S.oh?S.lk.o:null;if(L&&L[k]>(o[k]||0)){if(o[k])L[k]=o[k];else delete L[k]}}} // 장수가 줄면 잠금 수도 맞춤
+// ===== 카드 잠금: 잠긴 카드는 합치기·짓기 재료와 버리기에서 빠짐. 배치와 옵션 끼우기는 됨 =====
+// 주민은 카드마다 lock, 건물·옵션은 같은 카드 중 앞에서 몇 장이 잠겼는지를 S.lk 에 적음
+const lockN=(t,key)=>t==='r'?0:Math.min((S.lk&&S.lk[t]&&S.lk[t][key])||0,(t==='o'?S.oh:S.bh)[key]||0);
+const isLocked=(t,ref,n)=>t==='r'?!!(res(ref)&&res(ref).lock):(n||0)<lockN(t,ref);
+const LOCKMSG='잠긴 카드입니다. 카드를 눌러 잠금을 풀 수 있습니다.';
+function toggleLock(t,ref,n){
+  if(t==='r'){const x=res(ref);if(!x)return false;x.lock=!x.lock;if(!x.lock)delete x.lock;else untrayCard('r',ref);return !!x.lock}
+  if(!((t==='o'?S.oh:S.bh)[ref]>0))return false;S.lk=S.lk||{b:{},o:{}};const L=S.lk[t],c=lockN(t,ref),on=(n||0)>=c;
+  L[ref]=c+(on?1:-1);if(!L[ref])delete L[ref];fixTray();return on}
 const res=id=>S.rs.find(x=>x.id===id);
 function addRes(c,g){const x={id:S.nid++,c,g};S.rs.push(x);seenC(c,g);return x}
 function takeRes(id){const i=S.rs.findIndex(x=>x.id===id);return i<0?null:S.rs.splice(i,1)[0]}
@@ -175,20 +185,23 @@ function tap(type,ref,n){
   if(S.tray.length&&S.tray[0].t!==type)S.tray=[];
   if(type==='r'){
     if(!res(ref)||S.tray.some(x=>x.id===ref))return;
+    if(res(ref).lock){fx({t:'deny'});S.toast=LOCKMSG;return}
     if(S.tray.length>=5){S.toast='작업대가 가득 찼습니다.';return}
     S.tray.push({t:'r',id:ref});return;
   }
-  const have=(type==='o'?S.oh:S.bh)[ref]||0;if(trayCount(ref)>=have)return;
+  const have=(type==='o'?S.oh:S.bh)[ref]||0,lk=lockN(type,ref);
+  if(n!=null&&n<lk){fx({t:'deny'});S.toast=LOCKMSG;return}
+  if(trayCount(ref)>=have-lk)return;
   if(S.tray.length>=3){S.toast='작업대가 가득 찼습니다.';return}
   const used=new Set(S.tray.filter(t=>t.key===ref).map(t=>t.n));
-  if(n==null||used.has(n)||n>=have){n=0;while(used.has(n))n++}
+  if(n==null||used.has(n)||n>=have){n=lk;while(used.has(n))n++}
   const p=ref.split('-').map(Number);S.tray.push(type==='o'?{t:'o',key:ref,n,i:p[0],k:p[1],j:p[2],g:p[3]}:{t:'b',key:ref,n,i:p[0],k:p[1],g:p[2]});
 }
 function fixTray(){
   const seen={},cnt={};
-  S.tray=S.tray.filter(x=>{if(x.t==='r')return !!res(x.id);cnt[x.key]=(cnt[x.key]||0)+1;return cnt[x.key]<=((x.t==='o'?S.oh:S.bh)[x.key]||0)});
+  S.tray=S.tray.filter(x=>{if(x.t==='r')return !!res(x.id)&&!res(x.id).lock;cnt[x.key]=(cnt[x.key]||0)+1;return cnt[x.key]<=((x.t==='o'?S.oh:S.bh)[x.key]||0)-lockN(x.t,x.key)});
   for(const x of S.tray){if(x.t==='r')continue;const have=(x.t==='o'?S.oh:S.bh)[x.key]||0,u=seen[x.key]=seen[x.key]||new Set();
-    if(x.n==null||x.n>=have||u.has(x.n)){let n=0;while(u.has(n))n++;x.n=n}u.add(x.n)}
+    if(x.n==null||x.n>=have||x.n<lockN(x.t,x.key)||u.has(x.n)){let n=lockN(x.t,x.key);while(u.has(n))n++;x.n=n}u.add(x.n)}
 }
 function untrayCard(type,ref,n){const i=S.tray.findIndex(x=>type==='r'?x.id===ref:(x.key===ref&&x.n===n));if(i>=0)S.tray.splice(i,1)}
 function untray(idx){S.tray.splice(idx,1)}
@@ -272,7 +285,8 @@ function unassign(j){const b=S.slots[S.sel].b;if(!b||!b.staff[j])return null;con
 function dropSlot(type,ref,i){return type==='r'?assignTo(ref,i):type==='o'?equip(ref,i):(+ref.split('-')[0]===i&&placeB(ref))}
 function discard(){const o=can();if(!S.tray.length)return;const n=S.tray.length;takeTray();S.cash-=o.fee;fx({t:'cash',v:-o.fee});note(`카드 ${n}장을 버렸습니다. 비용 ${won(o.fee)}.`)}
 // 카드 한 장만 바로 버리기 (카드를 크게 본 화면에서)
-function discardCard(type,ref){
+function discardCard(type,ref,n){
+  if(type==='r'?(res(ref)&&res(ref).lock):(n!=null?n<lockN(type,ref):((type==='o'?S.oh:S.bh)[ref]||0)-lockN(type,ref)<=0)){fx({t:'deny'});S.toast=LOCKMSG;return}
   let g;
   if(type==='r'){const x=takeRes(ref);if(!x)return;g=x.g}else if(type==='o'){if(!(S.oh[ref]>0))return;g=+ref.split('-')[3];add(S.oh,ref,-1)}else{if(!(S.bh[ref]>0))return;g=+ref.split('-')[2];add(S.bh,ref,-1)}
   const fee=DISC[g];S.cash-=fee;fx({t:'cash',v:-fee});fixTray();note(`카드 1장을 버렸습니다. 비용 ${won(fee)}.`);
@@ -284,4 +298,4 @@ function openSlot(){
 }
 function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 손패가 ${CITY_R}장, 건물 보관이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
-if(typeof module!=='undefined')module.exports={rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+if(typeof module!=='undefined')module.exports={lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

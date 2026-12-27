@@ -32,7 +32,8 @@ const oico0=(o,s)=>`<span class="oico" style="width:${s}px;height:${s}px;font-si
 const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const tbadge=c=>{const t=chTrait(c);return t?`<span class="tb${t.s?' s':''}" title="${tname(t)}">${tname(t)}</span>`:''};
 // 손패·직원 자리에 쓰는 작은 주민 카드
-const rcard=(x,cls,attrs,sub)=>`<button class="card r ${cls}" style="--gc:${GC[x.g]}" ${attrs} aria-label="${chName(x.c)}, ${IND[chApt(x.c)]} 적성 ${RN[x.g]}${chTrait(x.c)?', 특기 '+tname(chTrait(x.c)):''}"><span class="art pic" style="background:${tint(x.g,.18)};color:${GF[x.g]}">${pimg(x.c,64,80)||IND[chApt(x.c)]}${tbadge(x.c)}</span><span class="meta"><b>${chName(x.c)}</b><small>${sub}</small></span></button>`;
+const LKB='<i class="lkb">'+LOCK+'</i>';
+const rcard=(x,cls,attrs,sub)=>`<button class="card r ${cls}${x.lock?' lk':''}" style="--gc:${GC[x.g]}" ${attrs} aria-label="${chName(x.c)}, ${IND[chApt(x.c)]} 적성 ${RN[x.g]}${chTrait(x.c)?', 특기 '+tname(chTrait(x.c)):''}${x.lock?', 잠김':''}">${x.lock?LKB:''}<span class="art pic" style="background:${tint(x.g,.18)};color:${GF[x.g]}">${pimg(x.c,64,80)||IND[chApt(x.c)]}${tbadge(x.c)}</span><span class="meta"><b>${chName(x.c)}</b><small>${sub}</small></span></button>`;
 const bimg=(i,k,w,h)=>SPR.b[i+'-'+k]?`<img class="px" draggable="false" src="${SPR.b[i+'-'+k]}" width="${w}" height="${h}" alt="">`:'';
 let cashNow=null,cashRaf=0;
 function setCash(v){
@@ -100,8 +101,9 @@ function render(){
     if(!s.b)return `<button class="slot empty${sel}" data-a="sel" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음"><span>${IND[i]}</span><b>+</b></button>`;
     const b=s.b,kind=x=>chApt(x.c)===i?['m','주','주 적성']:chSub(x.c)===i?['s','부','부 적성']:['a','×','일할 수 없음'];
     const p=Array.from({length:STAFF[b.g]},(_,j)=>{if(j>=b.staff.length)return `<i class="p e" style="--c:${GF[b.g]}"></i>`;const k=kind(b.staff[j]);return `<i class="p ${k[0]}${wanted(b.staff[j].c,b)?' w':''} g${b.staff[j].g}" style="--c:${GC[b.staff[j].g]}">${wanted(b.staff[j].c,b)?'★':k[1]}</i>`}).join('');
-    const who=b.staff.map(x=>kind(x)[2]).join(', ');
-    return `<button class="slot${sel}" data-a="sel" data-i="${i}" style="background:${tint(b.g,.16)};border:2.5px solid ${GC[b.g]}" aria-label="${IND[i]} 칸, ${GN[b.g]} ${BLD[i][b.k]}, 직원 ${b.staff.length}명${who?' ('+who+')':''}"><span style="color:${GF[b.g]}">${IND[i]}</span><span class="sart">${bimg(i,b.k,48,40)||HOUSE(GF[b.g])}</span><b>${BLD[i][b.k]}</b><em>${p}</em></button>`;
+    const who=b.staff.map(x=>kind(x)[2]).join(', '),os=b.opts||[];
+    const q=Array.from({length:OSLOT[b.g]},(_,j)=>os[j]?`<i class="q g${os[j].g}" style="--c:${GC[os[j].g]}">${fit(os[j],b)===2?'★':''}</i>`:`<i class="q e" style="--c:${GF[b.g]}"></i>`).join('');
+    return `<button class="slot${sel}" data-a="sel" data-i="${i}" style="background:${tint(b.g,.16)};border:2.5px solid ${GC[b.g]}" aria-label="${IND[i]} 칸, ${GN[b.g]} ${BLD[i][b.k]}, 직원 ${b.staff.length}명${who?' ('+who+')':''}${OSLOT[b.g]?', 옵션 '+os.length+'/'+OSLOT[b.g]:''}"><span style="color:${GF[b.g]}">${IND[i]}</span><span class="sart">${bimg(i,b.k,48,40)||HOUSE(GF[b.g])}</span><b>${BLD[i][b.k]}</b><em>${p}</em>${q?`<em class="o">${q}</em>`:''}</button>`;
   }).join('');
   {const c=S.cities[S.ci],n=legends(),nm=LM[S.ci];
     const lmShow=S.lmShow||n===10&&!c.lm;$('lm').hidden=!lmShow;
@@ -136,11 +138,11 @@ function render(){
   if(S.tab==='r'){
     const so=S.sort||0,tk=x=>{const t=chTrait(x.c);return t?t.t:9},base=(p,q)=>q.g-p.g||chApt(p.c)-chApt(q.c)||p.c-q.c||p.id-q.id;
     const rs=S.rs.slice().sort(so===1?(p,q)=>chApt(p.c)-chApt(q.c)||base(p,q):so===2?(p,q)=>tk(p)-tk(q)||base(p,q):base),grp={};
-    for(const x of rs){const k=x.g+'-'+chApt(x.c);(grp[k]=grp[k]||[]).push(x)}
+    for(const x of rs){if(x.lock)continue;const k=x.g+'-'+chApt(x.c);(grp[k]=grp[k]||[]).push(x)}
     // 빠른 버튼은 특기 없는 싼 주민부터 재료로 고릅니다
     const cheap=l=>l.slice().sort((p,q)=>chTier(p.c)-chTier(q.c)).map(x=>x.id);
     // 건물 짓기: 주 적성이든 부 적성이든 그 업종에서 일할 수 있는 인턴 5명 (주 적성, 싼 주민부터)
-    for(let gr=0;gr<5;gr++)for(let a=0;a<10;a++){const l=rs.filter(x=>x.g===gr&&canWork(x.c,a)).sort((p,q)=>(chApt(q.c)===a)-(chApt(p.c)===a)||chTier(p.c)-chTier(q.c));
+    for(let gr=0;gr<5;gr++)for(let a=0;a<10;a++){const l=rs.filter(x=>!x.lock&&x.g===gr&&canWork(x.c,a)).sort((p,q)=>(chApt(q.c)===a)-(chApt(p.c)===a)||chTier(p.c)-chTier(q.c));
       if(l.length>=5)ready+=`<button class="rchipbtn" data-a="fill" data-t="r" data-ids="${l.slice(0,5).map(x=>x.id).join(',')}" title="${RN[gr]} 5명으로 ${GN[gr]} ${IND[a]} 건물 짓기" aria-label="${RN[gr]} 5명으로 ${GN[gr]} ${IND[a]} 건물 짓기">${gr?GN[gr]+' ':''}${IND[a]} 건물</button>`}
     for(const k in grp){const [gr,a]=k.split('-').map(Number),l=grp[k];
       if(l.length>=3&&gr<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="r" data-ids="${cheap(l).slice(0,3).join(',')}" title="${IND[a]} ${RN[gr]} 합치기" aria-label="${IND[a]} ${RN[gr]} 합치기">${IND[a]} ${RN[gr]}</button>`}
@@ -149,18 +151,18 @@ function render(){
   }else if(S.tab==='o'){
     const ks=Object.keys(S.oh).sort((p,q)=>{const a=oparse(p),b=oparse(q);return a.i-b.i||a.k-b.k||a.j-b.j||b.g-a.g});
     const wb=S.sel!=null&&S.slots[S.sel].b;
-    {const grp={};for(const key of ks){const o=oparse(key);if(o.g>=4)continue;const gk=o.i+'-'+o.k+'-'+o.g,a=grp[gk]=grp[gk]||[];for(let x=0;x<S.oh[key];x++)a.push(key+':'+x)}
+    {const grp={};for(const key of ks){const o=oparse(key);if(o.g>=4)continue;const gk=o.i+'-'+o.k+'-'+o.g,a=grp[gk]=grp[gk]||[];for(let x=lockN('o',key);x<S.oh[key];x++)a.push(key+':'+x)}
       for(const gk in grp){const a=grp[gk];if(a.length<3||new Set(a.map(s=>s.split(':')[0])).size<2)continue;const p=gk.split('-').map(Number);ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-ks="${a.slice(0,3).join(',')}" title="${BLD[p[0]][p[1]]} 옵션 합치기" aria-label="${GN[p[2]]} ${BLD[p[0]][p[1]]} 옵션 3장 합치기">${BLD[p[0]][p[1]]}</button>`}}
     cards=ks.flatMap(key=>{const o=oparse(key),n=S.oh[key],f=wb?fit(o,wb):0;
-      if(n>=3&&o.g<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-k="${key}" title="${OPTN[o.i][o.k][o.j]} 합치기" aria-label="${OPTN[o.i][o.k][o.j]} 합치기">${OPTN[o.i][o.k][o.j]}</button>`;
-      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${f>1?' star':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}"><span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small>${GN[o.g]} · ${BLD[o.i][o.k]}</small></span></button>`)}).join('')||'<p class="muted wide">옵션 카드가 없습니다. 희귀 이상 건물이 주기적으로 만들어 냅니다.</p>';
+      if(n-lockN('o',key)>=3&&o.g<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-k="${key}" title="${OPTN[o.i][o.k][o.j]} 합치기" aria-label="${OPTN[o.i][o.k][o.j]} 합치기">${OPTN[o.i][o.k][o.j]}</button>`;
+      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${f>1?' star':''}${x<lockN('o',key)?' lk':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('o',key)?', 잠김':''}">${x<lockN('o',key)?LKB:''}<span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small>${GN[o.g]} · ${BLD[o.i][o.k]}</small></span></button>`)}).join('')||'<p class="muted wide">옵션 카드가 없습니다. 희귀 이상 건물이 주기적으로 만들어 냅니다.</p>';
   }else{
     const ks=Object.keys(S.bh).map(k=>k.split('-').map(Number)).sort((p,q)=>p[0]-q[0]||q[2]-p[2]||p[1]-q[1]);
     const seen=new Set();
     cards=ks.flatMap(([i,k,gr])=>{const key=bk(i,k,gr),n=S.bh[key],has=SPR.b[i+'-'+k];
-      const grp=ks.filter(q=>q[0]===i&&q[2]===gr).reduce((s,q)=>s+S.bh[bk(q[0],q[1],q[2])],0);
+      const grp=ks.filter(q=>q[0]===i&&q[2]===gr).reduce((s,q)=>s+S.bh[bk(q[0],q[1],q[2])]-lockN('b',bk(q[0],q[1],q[2])),0);
       if(grp>=3&&gr<4&&!seen.has(i+'-'+gr)){seen.add(i+'-'+gr);ready+=`<button class="rchipbtn" data-a="fill" data-t="b" data-i="${i}" data-g="${gr}" title="${GN[gr]} ${IND[i]} 건물 합치기" aria-label="${GN[gr]} ${IND[i]} 건물 합치기">${IND[i]} ${GN[gr]}</button>`}
-      return Array.from({length:n},(_,x)=>`<button class="card${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}" style="--gc:${GC[gr]}" data-a="tap" data-t="b" data-k="${key}" data-n="${x}" aria-label="${GN[gr]} ${BLD[i][k]}${inTray(key,x)?', 작업대에 올라감':''}"><span class="art${has?' pic bp':''}" style="background:${tint(gr,.18)};color:${GF[gr]}">${bimg(i,k,96,80)||BLD[i][k]}</span><span class="meta"><b style="color:${GF[gr]}">${has?BLD[i][k]:GN[gr]}</b><small>${has?GN[gr]+' · ':''}${IND[i]} · ${TYPE[k]}</small></span></button>`)}).join('')||'<p class="muted wide">건물이 없습니다. 같은 적성 주민 5명을 작업대에 올리면 지을 수 있습니다.</p>';
+      return Array.from({length:n},(_,x)=>`<button class="card${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${x<lockN('b',key)?' lk':''}" style="--gc:${GC[gr]}" data-a="tap" data-t="b" data-k="${key}" data-n="${x}" aria-label="${GN[gr]} ${BLD[i][k]}${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('b',key)?', 잠김':''}">${x<lockN('b',key)?LKB:''}<span class="art${has?' pic bp':''}" style="background:${tint(gr,.18)};color:${GF[gr]}">${bimg(i,k,96,80)||BLD[i][k]}</span><span class="meta"><b style="color:${GF[gr]}">${has?BLD[i][k]:GN[gr]}</b><small>${has?GN[gr]+' · ':''}${IND[i]} · ${TYPE[k]}</small></span></button>`)}).join('')||'<p class="muted wide">건물이 없습니다. 같은 적성 주민 5명을 작업대에 올리면 지을 수 있습니다.</p>';
   }
   {const R=$('ready'),keep=R.scrollLeft;R.innerHTML=ready;$('readybar').hidden=!ready;R.scrollLeft=keep;arrows()}$('hand').classList.toggle('five',S.tab==='r');$('hand').classList.toggle('four',S.tab==='o');
   $('hand').innerHTML=cards;
@@ -220,9 +222,9 @@ function render(){
   let dv='';
   if(S.view){const v=S.view,isR=v.t==='r',o=isR?(v.dex!=null?{id:0,c:v.dex,g:S.dexC[v.dex]}:v.staff!=null?S.slots[S.sel].b.staff[v.staff]:res(v.id)):null;
     const on=isR?(v.staff==null&&S.tray.some(x=>x.id===v.id)):S.tray.some(x=>x.key===v.key&&x.n===v.n),isO=v.t==='o',gr=isR?o.g:+v.key.split('-')[isO?3:2],eb=isO&&S.sel!=null&&S.slots[S.sel].b,canEq=eb&&(eb.opts||[]).length<OSLOT[eb.g];
-    const full=!on&&S.tray.length&&S.tray[0].t===v.t&&S.tray.length>=(isR?5:3);
+    const full=!on&&S.tray.length&&S.tray[0].t===v.t&&S.tray.length>=(isR?5:3),lkd=v.dex==null&&!v.dexo&&v.staff==null&&isLocked(v.t,isR?v.id:v.key,v.n);
     const acts=v.dex!=null||v.dexo?'':v.staff!=null?`<button class="btn pri" data-a="dBack">손패로 돌려보내기</button>`
-      :(on?`<button class="btn pri" data-a="dRemove">작업대에서 내리기</button>`:`<button class="btn pri" data-a="dAdd" ${full?'disabled':''}>${full?'작업대가 가득 찼습니다':'작업대에 올리기'}</button>`)+(canEq&&!on?`<button class="btn pri" data-a="dEquip">${BLD[eb.i][eb.k]}에 꽂기</button>`:'')+`<button class="btn sec" data-a="dDiscard">버리기 ${won(DISC[gr])}</button>`;
+      :(lkd?'<p class="lknote">잠긴 카드는 합치기, 짓기, 버리기에서 빠집니다.</p>':on?`<button class="btn pri" data-a="dRemove">작업대에서 내리기</button>`:`<button class="btn pri" data-a="dAdd" ${full?'disabled':''}>${full?'작업대가 가득 찼습니다':'작업대에 올리기'}</button>`)+(canEq&&!on?`<button class="btn pri" data-a="dEquip">${BLD[eb.i][eb.k]}에 꽂기</button>`:'')+`<button class="btn sec lkbtn" data-a="dLock" aria-pressed="${lkd}">${LOCK}${lkd?'잠금 풀기':'잠그기'}</button>`+(lkd?'':`<button class="btn sec" data-a="dDiscard">버리기 ${won(DISC[gr])}</button>`);
     dv=cardHtml(isR?{k:'r',id:o.id,c:o.c,g:o.g}:{k:isO?'o':'b',key:v.key},false)+`<div class="dacts">${acts}<button class="btn ghostbtn" data-a="dClose">닫기</button></div>`}
   $('detail').innerHTML=dv;$('detail').hidden=!dv;
   $('modal').innerHTML=m?`<div class="sheet" role="dialog" aria-modal="true">${josa(m)}</div>`:'';$('modal').hidden=!m;
@@ -619,13 +621,14 @@ const ACT={
   tab:e=>{S.tab=e.dataset.t;S.tray=[]},tap:e=>{S.view=e.dataset.t==='r'?{t:'r',id:+e.dataset.id}:{t:e.dataset.t,key:e.dataset.k,n:+e.dataset.n}},
   viewStaff:e=>{S.view={t:'r',staff:+e.dataset.j}},
   dAdd:()=>{const v=S.view;v.t==='r'?tap('r',v.id):tap(v.t,v.key,v.n);S.view=null},dEquip:()=>{const v=S.view;S.view=null;equip(v.key,S.sel)},unequip:e=>{unequip(+e.dataset.j)},mergeO:()=>squash(mergeO),dRemove:()=>{const v=S.view;untrayCard(v.t,v.t==='r'?v.id:v.key,v.n);S.view=null},
+  dLock:()=>{const v=S.view,on=toggleLock(v.t,v.t==='r'?v.id:v.key,v.n);if(v.t!=='r')v.n=lockN(v.t,v.key)-(on?1:0);snd(on?'drop':'back')},
   dDiscard:()=>{const v=S.view,g=v.t==='r'?res(v.id).g:+v.key.split('-')[v.t==='o'?3:2],nm=v.t==='r'?`${RN[g]} ${chName(res(v.id).c)}`:v.t==='o'?`${GN[g]} 옵션 ${OPTN[oparse(v.key).i][oparse(v.key).k][oparse(v.key).j]}`:`${GN[g]} ${BLD[+v.key.split('-')[0]][+v.key.split('-')[1]]}`;
-    const go=()=>{discardCard(v.t,v.t==='r'?v.id:v.key)};S.view=null;if(g>=1)S.sure={msg:`${nm} 카드를 버립니다.`,fee:DISC[g],go};else go()},
+    const go=()=>{discardCard(v.t,v.t==='r'?v.id:v.key,v.n)};S.view=null;if(g>=1)S.sure={msg:`${nm} 카드를 버립니다.`,fee:DISC[g],go};else go()},
   sort:()=>{S.sort=((S.sort||0)+1)%3},sureNo:()=>{S.sure=null},sureYes:()=>{const s=S.sure;S.sure=null;s.go()},dBack:()=>{unassign(S.view.staff);S.view=null},dClose:()=>{S.view=null},
   fill:e=>{S.tray=[];if(e.dataset.t==='r'){for(const id of e.dataset.ids.split(','))tap('r',+id)}
-    else if(e.dataset.t==='o'){if(e.dataset.ks)for(const s of e.dataset.ks.split(',')){const q=s.split(':');tap('o',q[0],+q[1])}else for(let x=0;x<3;x++)tap('o',e.dataset.k,x)}
+    else if(e.dataset.t==='o'){if(e.dataset.ks)for(const s of e.dataset.ks.split(',')){const q=s.split(':');tap('o',q[0],+q[1])}else for(let x=0;x<3;x++)tap('o',e.dataset.k)}
     else{const i=+e.dataset.i,gr=+e.dataset.g,ks=[0,1,2,3,4].map(k=>bk(i,k,gr)).filter(k=>S.bh[k]).sort((p,q)=>S.bh[q]-S.bh[p]);
-      for(const k of ks)for(let x=0;x<S.bh[k]&&S.tray.length<3;x++)tap('b',k,x)}},untray:e=>untray(+e.dataset.j),
+      for(const k of ks)for(let x=lockN('b',k);x<S.bh[k]&&S.tray.length<3;x++)tap('b',k,x)}},untray:e=>untray(+e.dataset.j),
   merge:()=>squash(mergeRes),build:e=>squash(()=>build(null,e.dataset.i!=null?+e.dataset.i:null)),mergeB:()=>squash(()=>mergeB()),
   hqUp:upgradeHQ,lm:buildLM,lmToggle:()=>{S.lmShow=!S.lmShow},tip:()=>{S.tip=!S.tip},salesUp:upgradeSales,askPick:()=>{S.choose={k:'pick'}},askTrain:()=>{S.choose={k:'train'}},askPlan:e=>{S.choose={k:'plan',i:e.dataset.i!=null?+e.dataset.i:null}},cancelChoose:()=>{S.choose=null},
   doPick:e=>{S.choose=null;draw(+e.dataset.i)},
