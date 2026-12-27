@@ -139,4 +139,10 @@ ok(G.can().mfee===G.MFEE_R[1],'merge fee follows the result grade');G.mergeRes()
 S.rs=[{id:911,c:0,g:1},{id:912,c:1,g:1},{id:913,c:2,g:1}];S.tray=[];[911,912,913].forEach(i=>G.tap('r',i));S.cash=4999;G.mergeRes();ok(S.rs.length===3&&S.cash===4999,'no merge without enough money');
 S.bh={'2-1-0':3};S.tray=[];for(let z=0;z<3;z++)G.tap('b','2-1-0');S.cash=5000;G.mergeB();ok(S.cash===0&&S.bh['2-1-1']===1,'building merge charges the fee');
 const kk=G.okey(0,1,0,0);S.oh={[kk]:3};S.tray=[];for(let z=0;z<3;z++)G.tap('o',kk,z);S.cash=999;G.mergeO();ok(S.oh[kk]===3,'option merge needs the fee');S.cash=1000;G.mergeO();ok(S.cash===0&&S.oh[G.okey(0,1,0,1)]===1,'option merge charges the fee')}
+// 같은 직급 5명으로 짓기: 건물 등급은 재료 직급을 따름
+{G.newGame(0);const S=G.S;const mk=(g,mix)=>{S.rs=[0,1,2,3,4].map(j=>({id:950+j,c:j,g:mix&&j===4?g-1:g}));S.tray=[];S.rs.forEach(x=>G.tap('r',x.id));S.bh={}};
+mk(1);ok(G.can().build&&G.can().bg===1,'five of one rank can build');G.build(undefined,0);ok(Object.keys(S.bh).length===1&&Object.keys(S.bh)[0].endsWith('-1')&&Object.keys(S.bh)[0].startsWith('0-')&&S.rs.length===0,'five 사원 make a 고급 building');
+mk(4);G.build(undefined,0);ok(Object.keys(S.bh)[0].endsWith('-4'),'five 사장 make a 전설 building');
+mk(0);G.build(undefined,0);ok(Object.keys(S.bh)[0].endsWith('-0'),'five 인턴 make a 일반 building');
+mk(1,true);ok(!G.can().build&&!G.can().sameG,'mixed ranks cannot build');G.build(undefined,0);ok(Object.keys(S.bh).length===0&&S.rs.length===5,'nothing happens with mixed ranks')}
 console.log(fails?fails+' FAILED':'ALL PASS');

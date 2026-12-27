@@ -194,8 +194,10 @@ function can(){
   if(T[0].t==='r'){
     const R=trayRes();
     o.merge=R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4;if(o.merge)o.mfee=MFEE_R[R[0].g+1];
-    // 건물 짓기: 5명 모두가 일할 수 있는(주 적성 또는 부 적성) 업종이 있으면 그 업종 건물을 지을 수 있음. 주 적성이 많은 업종이 앞
-    o.inds=R.length===5?[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i))).sort((a,b)=>R.filter(x=>chApt(x.c)===b).length-R.filter(x=>chApt(x.c)===a).length):[];
+    // 건물 짓기: 직급이 같은 5명 모두가 일할 수 있는(주 적성 또는 부 적성) 업종이 있으면 그 업종 건물을 지을 수 있음. 주 적성이 많은 업종이 앞
+    // 건물 등급은 재료의 직급을 따름: 인턴 5명 = 일반, 사원 5명 = 고급 ... 사장 5명 = 전설
+    o.sameG=R.length===5&&R.every(x=>x.g===R[0].g);o.bg=R.length?R[0].g:0;
+    o.inds=o.sameG?[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i))).sort((a,b)=>R.filter(x=>chApt(x.c)===b).length-R.filter(x=>chApt(x.c)===a).length):[];
     o.build=o.inds.length>0;
     o.fee=R.reduce((s,x)=>s+DISC[x.g],0);
   }else if(T[0].t==='o'){
@@ -223,9 +225,9 @@ function trainMerge(id){
 function build(kind,ind){
   const o=can();if(!o.build)return;if(ind==null)ind=o.inds[0];if(!o.inds.includes(ind))return;
   if(bldTotal()>=BMAX){fx({t:'deny'});note('건물 보관함이 가득 찼습니다. 건물을 합치거나 버려야 지을 수 있습니다.');return}
-  if(kind!=null&&(S.hq<3||!pay(PLAN[0])))return;
-  const R=takeTray(),i=ind,k=kind!=null?kind:rnd(5);add(S.bh,bk(i,k,0),1);seenB(i,k,0);S.week.build++;S.tab='b';S.last=bk(i,k,0);fx({t:'card',k:'b',key:bk(i,k,0),big:1});
-  note(`${IND[i]} 주민 5명으로 ${BLD[i][k]}(${TYPE[k]})을 지었습니다.`);
+  const g=o.bg;if(kind!=null&&(S.hq<3||!pay(PLAN[g])))return;
+  const R=takeTray(),i=ind,k=kind!=null?kind:rnd(5);add(S.bh,bk(i,k,g),1);seenB(i,k,g);S.week.build++;S.tab='b';S.last=bk(i,k,g);fx({t:'card',k:'b',key:bk(i,k,g),big:1});
+  note(`${RN[g]} 5명으로 ${GN[g]} ${BLD[i][k]}(${TYPE[k]}) 한 채를 지었습니다.`);
 }
 function mergeB(kind){
   const c0=can();if(!c0.mergeB)return;if(kind!=null?(S.hq<3||!pay(PLAN[S.tray[0].g+1])):!payM(c0.mfee))return;
