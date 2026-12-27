@@ -244,6 +244,55 @@ function renderPages(){
     <section class="cardbox">${body}</section><p class="muted" style="margin-top:10px">${tb==='b'?'색은 그 건물로 도달한 가장 높은 등급입니다.':tb==='o'?'얻은 옵션 카드를 누르면 카드를 볼 수 있습니다. 옵션 카드는 희귀 이상 건물에서 나옵니다.':'만난 주민을 누르면 카드를 볼 수 있습니다. 테두리 색은 도달한 가장 높은 직급입니다.'}</p>`;
   }
 }
+// ===== 따라 하는 첫 안내 =====
+// 글 대신, 지금 누를 곳 하나만 짚어 줍니다. 게임 상태를 보고 다음 단계로 넘어가므로 순서를 건너뛰어도 따라옵니다.
+// 안내에 쓸 건물: 가지고 있는 건물 중 제 업종 칸이 비어 있는 것
+const tutBld=()=>{const k=Object.keys(S.bh).find(k=>S.bh[k]>0&&!S.slots[+k.split('-')[0]].b);return k?+k.split('-')[0]:null},tutPlaced=()=>S.slots.filter(s=>s.b).length;
+const tutCan=()=>[...Array(10).keys()].some(a=>S.rs.filter(x=>x.g===0&&canWork(x.c,a)).length>=5);
+function tutStep(){
+  // 진행 상황에 맞춰 단계를 앞으로만 옮김
+  for(let g=0;g<12;g++){const t=S.tut,bi=tutBld(),built=S.week.build>0||bldTotal()>0||tutPlaced()>1;
+    if(t===0&&S.n>=1)S.tut=1;
+    else if(t===1&&(tutCan()||built))S.tut=2;
+    else if(t===2&&((S.tray.length===5&&S.tray[0].t==='r')||built))S.tut=3;
+    else if(t===3&&built)S.tut=4;
+    else if(t===4&&bi==null)S.tut=tutPlaced()>1?6:7; // 놓을 빈 칸이 없는 건물뿐이면 마무리로
+    else if(t===4&&S.slots[bi].open)S.tut=5;
+    else if(t===5&&bi==null)S.tut=tutPlaced()>1?6:7;
+    else if(t===6&&(tutPlaced()<=1||S.slots.filter(s=>s.b&&s.b.staff.length).length>1))S.tut=7;
+    else break}
+  const t=S.tut,bi=tutBld();
+  if(t===0)return{sel:'#draw1',txt:'<b>카드 뽑기</b>를 눌러 주민을 뽑으세요. 한 장에 1,000원이고, 세 번 뽑으면 하루가 끝나 매출이 들어옵니다.',code:cloud.st==='login'};
+  if(t===1)return{sel:'#draw1',txt:'주민이 손패에 들어왔습니다. <b>같은 업종 일을 할 수 있는 인턴 5명</b>이 모이면 건물을 지을 수 있습니다. 계속 뽑아 보세요.'};
+  if(t===2)return S.tab!=='r'?{sel:'#tabs [data-t="r"]',txt:'<b>주민</b> 탭을 누르세요.'}:{sel:'#ready .rchipbtn',txt:'5명이 모였습니다. <b>이 버튼</b>을 누르면 재료 5명이 작업대에 올라갑니다.'};
+  if(t===3)return{sel:'#tray [data-a="build"]',txt:'<b>건물 짓기</b>를 누르세요. 인턴 5명이 일반 건물 한 채가 됩니다.'};
+  if(t===4)return{sel:`.slot[data-i="${bi}"]`,txt:`건물은 제 업종 칸에만 놓습니다. <b>${IND[bi]} 칸</b>을 눌러 여세요.`,alt:{sel:'#panel [data-a="open"]',txt:'<b>칸 열기</b>를 누르세요.'}};
+  if(t===5)return S.tab!=='b'?{sel:'#tabs [data-t="b"]',txt:'<b>건물</b> 탭을 누르세요.'}:{sel:'#hand .card[data-t="b"]',txt:`건물 카드를 위의 <b>${IND[bi]} 칸</b>으로 끌어다 놓으세요.`};
+  if(t===6)return S.tab!=='r'?{sel:'#tabs [data-t="r"]',txt:'<b>주민</b> 탭을 누르세요.'}:{sel:'#hand .card[data-t="r"]',txt:'이제 <b>주민 카드를 새 건물로</b> 끌어다 놓아 직원으로 넣으세요. 주 적성이 맞는 주민이 가장 잘 법니다.'};
+  if(t===7)return{sel:null,txt:'잘하셨습니다. 같은 등급 카드 3장은 <b>합쳐서</b> 한 등급 올릴 수 있습니다. 첫 목표는 <b>10칸을 모두 고급 이상</b>으로 채우는 것입니다. 자세한 규칙은 설정의 도움말에 있습니다.',done:true};
+  return null;
+}
+let coachEl=null;
+function coach(){
+  const c=$('coach');document.querySelectorAll('.coachring').forEach(e=>e.classList.remove('coachring'));
+  const hide=()=>{c.hidden=true};
+  if(!S||S.tut==null||S.tut>=99||S.page!=='city'||shown||drag||S.view||!$('modal').hidden)return hide();
+  let st=tutStep();if(!st)return hide();
+  let el=st.sel?document.querySelector(st.sel):null;
+  if(!el&&st.alt){el=document.querySelector(st.alt.sel);if(el)st=st.alt} // 칸을 눌러 정보 창이 열린 경우
+  if(st.sel&&!el&&st.alt){const a=document.querySelector(st.alt.sel);if(a){el=a;st=st.alt}}
+  if(st.sel&&!el)return hide();
+  if(el&&$('panel')&&!$('panel').hidden&&st.sel&&st.sel.startsWith('.slot')){const a=document.querySelector('#panel [data-a="open"]');if(a){el=a;st={sel:'x',txt:'<b>칸 열기</b>를 누르세요.'}}}
+  c.innerHTML=`<p>${st.txt}</p><div class="coachacts">${st.code?'<button data-a="tutCode">이어 하던 게임이 있으면 번호 넣기</button>':''}<button data-a="tutSkip">${st.done?'시작하기':'안내 끄기'}</button></div>`;
+  c.hidden=false;c.className=st.done?'center':'';
+  if(!el){c.style.left='50%';c.style.top='40%';c.style.transform='translate(-50%,-50%)';c.style.setProperty('--ax','50%');return}
+  el.classList.add('coachring');
+  const r=el.getBoundingClientRect(),w=Math.min(300,innerWidth-24);c.style.width=w+'px';c.style.transform='none';
+  const h=c.offsetHeight,cx=r.left+r.width/2,left=Math.max(12,Math.min(innerWidth-w-12,cx-w/2)),above=r.top-h-14>8;
+  c.style.left=left+'px';c.style.top=(above?r.top-h-12:Math.min(innerHeight-h-8,r.bottom+12))+'px';c.classList.toggle('below',!above);
+  c.style.setProperty('--ax',Math.max(18,Math.min(w-18,cx-left))+'px');
+}
+addEventListener('resize',()=>coach());document.addEventListener('scroll',()=>coach(),true);
 // ===== 움직임 =====
 const sysCalm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mpref=null;try{mpref=localStorage.getItem('hapseong-motion')}catch(e){}
@@ -271,6 +320,7 @@ function motion(){
   prev={tray:S.tray.length,modal:open,tab:S.tab,toast:S.toast||'',goal:gl,rt,bt,date:dt,view:vw};
   const cards=list.filter(f=>f.t==='card'),rest=list.filter(f=>f.t!=='card');
   if(cards.length){later=rest;reveal(cards)}else playFx(rest);
+  coach();
 }
 // 새 카드를 보여 주는 동안에는 매출 표시 같은 나머지 움직임을 미뤘다가, 카드가 들어간 뒤에 보여 줍니다
 let later=null;
@@ -330,7 +380,7 @@ function reveal(cards){
 }
 function dismiss(){
   if(!shown)return;const els=[...$('reveal').querySelectorAll('.rc')];shown=null;snd('whoosh');
-  const done=()=>{$('reveal').getAnimations().forEach(x=>x.cancel());$('reveal').hidden=true;$('reveal').innerHTML='';if(later){const l=later;later=null;playFx(l)}};
+  const done=()=>{$('reveal').getAnimations().forEach(x=>x.cancel());$('reveal').hidden=true;$('reveal').innerHTML='';if(later){const l=later;later=null;playFx(l)}coach()};
   if(isCalm()){done();return}
   let left=els.length;
   els.forEach((el,n)=>{
@@ -559,7 +609,7 @@ const ACT={
   cloudNow:()=>{cloudSave(true);S.toast=cloud.st==='on'?'서버에 올리는 중입니다.':'서버 저장을 쓸 수 없습니다.'},
   ioOut:()=>{io={t:'out',code:enc(snapS()),msg:''}},ioIn:()=>{io={t:'in',msg:''}},ioClose:()=>{io=null},
   ioCopy:()=>{const el=$('ioText');el.focus();el.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(io.code).catch(()=>{});io.msg=ok?'복사했습니다.':'글자를 모두 선택해 두었습니다. 길게 눌러 복사하세요.'},
-  ioLoad:()=>{let s=null;try{s=JSON.parse(dec($('ioText').value))}catch(e){}if(!okSave(s)){io.msg='읽을 수 없는 글자입니다. 처음부터 끝까지 모두 붙여 넣었는지 확인하세요.';return}adopt(s);io=null;S.toast='저장을 불러왔습니다.'},cancelNew:()=>{S.ask=false},doNew:()=>{newGame();S.help=false}
+  ioLoad:()=>{let s=null;try{s=JSON.parse(dec($('ioText').value))}catch(e){}if(!okSave(s)){io.msg='읽을 수 없는 글자입니다. 처음부터 끝까지 모두 붙여 넣었는지 확인하세요.';return}adopt(s);io=null;S.toast='저장을 불러왔습니다.'},cancelNew:()=>{S.ask=false},doNew:()=>{newGame();S.help=false;S.tut=0},tutSkip:()=>{S.tut=99},tutCode:()=>{codeUI={busy:false,msg:''};setTimeout(()=>{const el=$('codeIn');if(el)el.focus()},60)}
 };
 document.addEventListener('click',ev=>{if(skipClick){skipClick=false;return}if(shown||busy)return;const e=ev.target.closest('[data-a]');if(!e||e.disabled)return;const f=ACT[e.dataset.a];if(f){S.last=null;if(f(e)!=='defer')after()}});
 function one(){if(shown||busy)return false;S.last=null;const ok=draw();after();return ok}
@@ -570,7 +620,8 @@ function start(d){
   if(started)return;started=true; // 화면 크기가 바뀌어 다시 불려도 진행 중인 판을 덮어쓰지 않습니다
   if(d&&d.v===2&&d.slots)S=d;
   else{try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2&&s.slots)S=s}catch(e){}}
-  if(!S)newGame();
+  if(!S){newGame();S.help=false;S.tut=0}
+  if(S.tut==null)S.tut=S.n>0?99:0; // 예전 저장: 이미 하던 판이면 안내를 건너뜀
   adopt(S);
   window.claude?.hot?.snapshot?.(()=>{syncCity();return{...S,fx:[],view:null}});S.view=null;S.fx=[];applyMotion();applySound();if(sysCalm&&!mpref)S.toast='기기에 움직임 줄이기가 켜져 있어 움직임을 껐습니다. 위의 움직임 버튼으로 켤 수 있습니다.';render();motion();cloudInit();
 }

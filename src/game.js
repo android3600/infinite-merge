@@ -116,7 +116,7 @@ function seenO(o){S.dexO=S.dexO||{};const key=o.i+'-'+o.k+'-'+o.j;S.dexO[key]=Ma
 function seenB(i,k,g){const key=i+'-'+k;S.dexB[key]=Math.max(S.dexB[key]??-1,g)}
 function fx(o){(S.fx=S.fx||[]).push(o)}
 // 받침에 맞춰 조사를 고름: 이(가), 을(를), 은(는), 와(과)
-const josa=t=>String(t).replace(/([가-힣])(이\(가\)|을\(를\)|은\(는\))/g,(m,ch,p)=>ch+((ch.charCodeAt(0)-0xAC00)%28?p[0]:p[2])).replace(/([가-힣])\(으\)로/g,(m,ch)=>{const b=(ch.charCodeAt(0)-0xAC00)%28;return ch+(b&&b!==8?'으로':'로')});
+const josa=t=>String(t).replace(/([가-힣])(\([^()]*\))?(이\(가\)|을\(를\)|은\(는\))/g,(m,ch,par,p)=>ch+(par||'')+((ch.charCodeAt(0)-0xAC00)%28?p[0]:p[2])).replace(/([가-힣])\(으\)로/g,(m,ch)=>{const b=(ch.charCodeAt(0)-0xAC00)%28;return ch+(b&&b!==8?'으로':'로')});
 function note(t){t=josa(t);S.log.unshift(t);if(S.log.length>30)S.log.length=30;S.toast=t}
 const bk=(i,k,g)=>i+'-'+k+'-'+g;
 const resTotal=()=>S.rs.length,bldTotal=()=>Object.values(S.bh).reduce((x,y)=>x+y,0);

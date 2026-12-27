@@ -150,4 +150,5 @@ mk(1,true);ok(!G.can().build&&!G.can().sameG,'mixed ranks cannot build');G.build
 S.slots.forEach((s,i)=>{s.open=true;s.b=s.b||{i,k:0,g:1,staff:[],opts:[]};s.b.g=Math.max(1,s.b.g)});S.opened=10;const r1=G.bRev(sb);G.checkWin();
 ok(S.won&&S.cities.length===2&&G.wonN()===1,'reaching the goal opens the next city');ok(G.rmax()===33&&G.bmax()===22,'each opened city adds 3 hand and 2 building slots');
 ok(Math.abs(G.bRev(sb)/r1-1.1)<1e-9,'each achieved city adds 10% revenue everywhere');G.goCity(1);ok(G.wonN()===1&&G.rmax()===33,'bonus holds while in another city')}
+ok(G.josa('민박집(숙박업 인턴)이(가) 나왔고 공부해(교육 인턴)을(를) 배치')==='민박집(숙박업 인턴)이 나왔고 공부해(교육 인턴)를 배치','particles look past a bracket');
 console.log(fails?fails+' FAILED':'ALL PASS');
