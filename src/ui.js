@@ -177,7 +177,7 @@ function render(){
   }else if(cloudAsk){
     m=`<h2>서버에 더 진행된 저장이 있습니다</h2><div class="rows"><span>서버 저장<b>${dayS(cloudAsk.n)}</b></span><span>올린 때<b>${whenS(cloudAsk.at)}</b></span><span>이 기기<b>${dayS(S.n)}</b></span></div><p class="muted">이 기기 것을 고르면, 다음에 하루가 끝날 때 서버 저장이 이 기기 것으로 바뀝니다.</p><div class="row"><button class="btn sec" data-a="cloudKeep">이 기기 것으로</button><button class="btn pri" data-a="cloudLoad">서버 저장 불러오기</button></div>`;
   }else if(codeUI){
-    m=`<h2>번호 넣기</h2><p class="muted">4자리 번호를 넣으면 진행이 서버에 저장되고, 같은 번호로 다른 기기에서 이어 할 수 있습니다.</p><input id="codeIn" class="codein" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4자리 번호" ${codeUI.busy?'disabled':''}><p class="muted" role="status" style="min-height:18px">${codeUI.msg||''}</p><div class="row"><button class="btn sec" data-a="codeClose">닫기</button><button class="btn pri" data-a="codeGo" ${codeUI.busy?'disabled':''}>확인</button></div>`;
+    m=`<h2>번호 넣기</h2><p class="muted">4자리 번호를 넣으면 진행이 서버에 저장되고, 같은 번호로 다른 기기에서 이어 할 수 있습니다.</p><label class="codelab" for="codeIn">번호 4자리</label><input id="codeIn" class="codein" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" ${codeUI.busy?'disabled':''}><p class="muted" role="status" style="min-height:18px">${codeUI.msg||''}</p><div class="row"><button class="btn sec" data-a="codeClose">닫기</button><button class="btn pri" data-a="codeGo" ${codeUI.busy?'disabled':''}>확인</button></div>`;
   }else if(io){
     m=io.t==='out'?`<h2>저장 내보내기</h2><p class="muted">아래 글자를 모두 복사해 안전한 곳에 보관하세요. 다른 기기의 "저장 불러오기"에 붙여 넣으면 이어서 할 수 있습니다.</p><textarea id="ioText" class="iotext" readonly aria-label="저장 코드">${io.code}</textarea><p class="muted" role="status">${io.msg||''}</p><div class="row"><button class="btn sec" data-a="ioClose">닫기</button><button class="btn pri" data-a="ioCopy">복사</button></div>`
      :`<h2>저장 불러오기</h2><p class="muted">내보낸 글자를 붙여 넣으세요. 지금 이 기기의 진행은 지워집니다.</p><textarea id="ioText" class="iotext" aria-label="저장 코드 붙여 넣기" placeholder="HS2.로 시작하는 글자"></textarea><p class="muted" role="alert" style="color:#D03A3A">${io.msg||''}</p><div class="row"><button class="btn sec" data-a="ioClose">취소</button><button class="btn pri" data-a="ioLoad">불러오기</button></div>`;
@@ -553,7 +553,7 @@ const ACT={
   motion:toggleMotion,closeReport:()=>{S.report=null},closeHelp:()=>{S.help=false},help:()=>{S.help=true},askNew:()=>{S.ask=true},
   cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);if(cloud.who)S.owner=cloud.who;S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
   cloudKeep:()=>{cloudAsk=null;S.toast='이 기기의 진행을 유지합니다.'},
-  codeAsk:()=>{codeUI={busy:false,msg:''}},codeClose:()=>{codeUI=null},
+  codeAsk:()=>{codeUI={busy:false,msg:''};setTimeout(()=>{const el=$('codeIn');if(el)el.focus()},60)},codeClose:()=>{codeUI=null},
   codeGo:()=>{const v=($('codeIn').value||'').trim();if(!/^[0-9]{4}$/.test(v)){codeUI.msg='숫자 4자리를 넣어 주세요.';return}codeLogin(v);return 'defer'},
   codeSwap:()=>{(async()=>{await cloudSave(true);SE=null;keepSE();cloud.st='login';cloud.who='';cloud.n=-1;cloud.at=0;cloud.err='';cloudAsk=null;S.toast='지금까지의 진행을 서버에 올리고 연결을 풀었습니다.';redraw()})();return 'defer'},
   cloudNow:()=>{cloudSave(true);S.toast=cloud.st==='on'?'서버에 올리는 중입니다.':'서버 저장을 쓸 수 없습니다.'},
