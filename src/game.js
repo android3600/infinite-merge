@@ -300,4 +300,36 @@ function openSlot(){
 }
 function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 손패가 ${CITY_R}장, 건물 보관이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
-if(typeof module!=='undefined')module.exports={lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+// ===== 달성 기록: 고비를 처음 넘으면 축하와 함께 무작위 카드 한 장 =====
+const ACH=[
+  {id:'rev',name:'일매출',unit:'원',steps:[1e4,1e5,1e6,1e7,1e8,1e9],val:()=>dayRev()},
+  {id:'emp',name:'임직원',unit:'명',steps:[3,5,10,15,20,30,50],val:()=>placed().reduce((s,b)=>s+b.staff.length,0)},
+  {id:'biz',name:'사업장',unit:'곳',steps:[3,5,10,15,20,30],val:()=>placed().length},
+  {id:'cash',name:'자산',unit:'원',steps:[1e8,1e9,1e10,1e11,1e12],val:()=>S.cash}];
+const ACH1=[ // 한 번뿐인 일. g는 보상 카드 등급
+  {id:'opt',name:'첫 옵션 카드',g:0,ok:()=>optTotal()>0||placed().some(b=>(b.opts||[]).length)},
+  {id:'b2',name:'첫 희귀 건물',g:1,ok:()=>placed().some(b=>b.g>=2)},
+  {id:'city2',name:'두 번째 도시 진출',g:1,ok:()=>S.cities.length>=2},
+  {id:'b3',name:'첫 영웅 건물',g:2,ok:()=>placed().some(b=>b.g>=3)},
+  {id:'b4',name:'첫 전설 건물',g:3,ok:()=>placed().some(b=>b.g>=4)},
+  {id:'boss',name:'첫 사장 탄생',g:3,ok:()=>S.rs.some(x=>x.g>=4)||placed().some(b=>b.staff.some(x=>x.g>=4))},
+  {id:'lm',name:'첫 랜드마크',g:3,ok:()=>S.cities.some(c=>c.lm)}];
+const achG=k=>k<2?0:k<4?1:k<5?2:3; // 단계가 오를수록 보상 등급이 오름
+const bigN=n=>n>=1e12?n/1e12+'조':n>=1e8?n/1e8+'억':n>=1e4?n/1e4+'만':String(n);
+const achLabel=(a,k)=>a.unit==='원'?`${a.name} ${bigN(a.steps[k])} 원`:`${a.name} ${a.steps[k]}${a.unit}`;
+const ACH_FROM=['이웃 상인 일동','단골손님 일동','옆 가게 사장님','동네 주민 일동','거래처 일동','옆 도시 사장님 모임','임직원 일동','주거래 은행 지점장'];
+const ACH_MSG=['귀사의 무궁한 발전을 기원합니다','날로 번창하시길 기원합니다','더 큰 성공을 기원합니다','앞날에 좋은 일만 가득하시길 빕니다','대박 나세요'];
+// 보상 카드 한 장: 주민·건물 중 무작위, 옵션 카드를 직접 얻어 본 뒤로는 옵션도. 보관함이 가득 차도 받음
+function achReward(g){
+  const ts=['r','b'];if(S.ach&&S.ach.opt!=null)ts.push('o');const t=ts[rnd(ts.length)];
+  if(t==='r'){const x=addRes(rnd(150),g);return{t,id:x.id,c:x.c,g}}
+  const i=rnd(10),k=rnd(5);if(t==='b'){add(S.bh,bk(i,k,g),1);seenB(i,k,g);return{t,key:bk(i,k,g)}}
+  const j=rnd(3);add(S.oh,okey(i,k,j,g),1);S.gotOpt=true;seenO({i,k,j,g});return{t,key:okey(i,k,j,g)}}
+// 새로 넘은 고비를 찾아 기록하고, 보상을 넣고, 축하할 목록(S.achQ)에 올림. 새로 넘은 수를 돌려줌
+function checkAch(){
+  S.ach=S.ach||{};S.achQ=S.achQ||[];let n=0;
+  const hit=(key,title,g)=>{if(S.ach[key]!=null)return;const z=Object.keys(S.ach).length;S.ach[key]=S.n;S.achQ.push({key,title,from:ACH_FROM[z%ACH_FROM.length],msg:ACH_MSG[z%ACH_MSG.length],r:achReward(g)});n++};
+  for(const a of ACH){const v=a.val();a.steps.forEach((s,k)=>{if(v>=s)hit(a.id+k,achLabel(a,k)+' 달성',achG(k))})}
+  for(const a of ACH1)if(a.ok())hit(a.id,a.name,a.g);
+  return n}
+if(typeof module!=='undefined')module.exports={ACH,ACH1,checkAch,achG,achLabel,bigN,lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

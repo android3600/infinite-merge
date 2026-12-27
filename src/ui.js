@@ -246,7 +246,10 @@ function renderPages(){
     const hqHtml=`<section class="cardbox hqbox"><div class="hqtop"><span><small>내 직함</small><b>${HQ[S.hq].title}</b></span><span class="hqname">${HQ[S.hq].name}<small>${S.hq} / 6단계</small></span></div>
       ${nx?`<button class="btn gold" data-a="hqUp" ${S.cash>=nx.cost?'':'disabled'}>${nx.name}(으)로 키우기 · ${wonS(nx.cost)}</button><p class="muted">${nx.title}이(가) 되고 ${nx.open}${S.hq+1<5?'이(가) 열립니다':'가 붙습니다'}.</p>`:'<p class="muted">본사는 끝까지 키웠습니다. 전국의 도시는 아직 많이 남아 있습니다.</p>'}
       <div class="depts">${dept(1,'인사팀','지정 채용: 업종을 골라 뽑기. 장당 '+won(PICK)+'. 도시 화면의 "지정" 버튼')}${dept(2,'연수원','지정 합치기: 재료 3명 중 고른 주민이 그대로 승급. 작업대의 "연수 합치기"')}${dept(3,'기획실','지정 건축: 지을 건물 종류를 고르거나, 합칠 때 나올 업종을 고르기. 작업대의 "지정 건축"')}${dept(4,'영업본부',`전국 매출 +${S.sales*3}% (${S.sales} / ${SALES_MAX}단계)`,S.sales<SALES_MAX?`<button class="chip goldchip" data-a="salesUp" ${S.cash>=salesCost(S.sales)?'':'disabled'}>+3% · ${wonS(salesCost(S.sales))}</button>`:'<i>최대</i>')}</div></section>`;
-    $('pg-home').innerHTML=`<h1>본사</h1>${hqHtml}
+    const A=S.ach||{},achHtml=`<section class="cardbox"><h2>회사 연혁 <small class="achn">${Object.keys(A).length} / ${ACH.reduce((s,a)=>s+a.steps.length,0)+ACH1.length}</small></h2><div class="achrows">${ACH.map(a=>{const d=a.steps.filter((_,k)=>A[a.id+k]!=null).length,nx=d<a.steps.length?achLabel(a,d).slice(a.name.length+1):null,v=a.val();
+        return `<div class="achrow"><span><b>${a.name}</b><small>${nx?'다음: '+nx:'모두 달성'}</small></span><i class="achbar" role="img" aria-label="${a.name} ${d} / ${a.steps.length}단계">${a.steps.map((_,k)=>`<u class="${k<d?'on':''}"></u>`).join('')}</i><em>${a.unit==='원'?wonS(Math.max(0,v)):Math.round(v)+a.unit}</em></div>`}).join('')}</div>
+      <div class="achfirst">${ACH1.map(a=>`<span class="${A[a.id]!=null?'on':''}">${A[a.id]!=null?'✓ ':''}${a.name}</span>`).join('')}</div><p class="muted">고비를 처음 넘으면 축하 화환과 함께 무작위 카드 한 장을 받습니다.</p></section>`;
+    $('pg-home').innerHTML=`<h1>본사</h1>${hqHtml}${achHtml}
     <section class="cardbox"><h2>보유금</h2><div class="hero${S.cash<0?' neg':''}">${won(S.cash)}</div>
       <div class="stats"><span>하루 매출<b>${won(rev)}</b></span><span>월말 지출 예정<b>${won(bill)}</b></span><span>월말까지<b>${84-S.n%84}장</b></span></div><div class="list" style="margin-top:8px"><span>올해 번 돈 (매출 − 월급·유지비)<b>${won(Math.max(0,yr().rev-yr().bill))}</b></span><span>연말 소득세 예정 (10%)<b>−${won(taxDue())}</b></span><span>연말 재산세 예정 (건물 등급별)<b>−${won(propTaxAll())}</b></span><span>연말까지<b>${Math.ceil((YEAR-S.n%YEAR)/3)}일</b></span></div></section>
     <section class="cardbox"><h2>이번 주</h2><div class="list"><span>건물 매출<b>+${won(S.week.rev)}</b></span><span>카드 뽑기 ${S.week.draw}장<b>−${won(S.week.draw*DRAW)}</b></span>${S.week.hq?`<span>본사 지출<b>−${won(S.week.hq)}</b></span>`:''}${S.week.mfee?`<span>합치기 비용<b>−${won(S.week.mfee)}</b></span>`:''}<span>손익<b style="color:${wk<0?'var(--red)':'var(--green)'}">${wk<0?'−':'+'}${won(Math.abs(wk))}</b></span><span>주간 보고까지<b>${21-S.n%21}장</b></span></div></section>
@@ -312,7 +315,7 @@ let coachEl=null;
 function coach(){
   const c=$('coach');document.querySelectorAll('.coachring').forEach(e=>e.classList.remove('coachring'));
   const hide=()=>{c.hidden=true};
-  if(!S||S.tut==null||S.tut>=99||S.page!=='city'||shown||drag||S.view||!$('modal').hidden)return hide();
+  if(!S||S.tut==null||S.tut>=99||S.page!=='city'||shown||drag||S.view||!$('modal').hidden||(S.achQ&&S.achQ.length))return hide();
   const was=S.tut;let st=tutStep();if(S.tut!==was)snd('step');if(!st)return hide();
   let el=st.sel?document.querySelector(st.sel):null;
   if(!el&&st.alt){el=document.querySelector(st.alt.sel);if(el)st=st.alt} // 칸을 눌러 정보 창이 열린 경우
@@ -356,7 +359,23 @@ function motion(){
   prev={tray:S.tray.length,modal:open,tab:S.tab,toast:S.toast||'',goal:gl,rt,bt,date:dt,view:vw};
   const cards=list.filter(f=>f.t==='card'),rest=list.filter(f=>f.t!=='card');
   if(cards.length){later=rest;reveal(cards)}else playFx(rest);
-  coach();
+  coach();achUI();
+}
+// 달성 축하: 화환과 폭죽. 카드 등장 연출이 끝난 뒤에 뜸
+const WREATH=(()=>{const cols=['#F0673A','#F5B400','#E88FA8','#fff','#F0673A','#F5B400','#E88FA8','#fff','#F0673A','#F5B400','#E88FA8','#fff'];let s='';
+  for(let i=0;i<24;i++){const a=i*Math.PI/12,x=60+44*Math.cos(a),y=60+44*Math.sin(a);s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="5" fill="${i%2?'#22A565':'#15803D'}" transform="rotate(${(i*15+90)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+  for(let i=0;i<12;i++){const a=i*Math.PI/6+.13,x=60+44*Math.cos(a),y=60+44*Math.sin(a);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="${cols[i]}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#A16207"/>`}
+  return `<svg class="wreath" aria-hidden="true" viewBox="0 0 120 120" width="120" height="120">${s}<circle cx="60" cy="60" r="27" fill="#fff"/><text x="60" y="72" text-anchor="middle" font-size="34" font-weight="800" fill="#C2410C">祝</text></svg>`})();
+let achOn=false;
+function achUI(){
+  const el=$('ach'),q=(S&&S.achQ)||[],show=q.length>0&&!shown&&!drag&&!S.view;
+  if(!show){el.hidden=true;achOn=false;return}
+  const one=q.length===1,a=q[0];
+  el.innerHTML=`<div class="achcard">${WREATH}${one?`<h2>${a.title}</h2><div class="ribbon"><b>${a.msg}</b><small>${a.from}</small></div>`
+    :`<h2>${q.length<=3?'겹경사':'밀린 축하'} ${q.length}건</h2><ul class="achlist">${q.slice(0,6).map(x=>`<li>${x.title}</li>`).join('')}${q.length>6?`<li class="more">외 ${q.length-6}건</li>`:''}</ul><div class="ribbon"><b>${a.msg}</b><small>${a.from} 외</small></div>`}
+    <button class="btn pri" data-a="achTake">${one?'보상 카드 받기':`보상 카드 ${q.length}장 받기`}</button></div>`;
+  el.hidden=false;
+  if(!achOn){achOn=true;playFx([{t:'win'}]);if(!isCalm())el.querySelector('.achcard').animate([{transform:'translateY(24px) scale(.8)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:360,easing:'ease-out'})}
 }
 // 새 카드를 보여 주는 동안에는 매출 표시 같은 나머지 움직임을 미뤘다가, 카드가 들어간 뒤에 보여 줍니다
 let later=null;
@@ -416,7 +435,7 @@ function reveal(cards){
 }
 function dismiss(){
   if(!shown)return;const els=[...$('reveal').querySelectorAll('.rc')];shown=null;snd('whoosh');
-  const done=()=>{$('reveal').getAnimations().forEach(x=>x.cancel());$('reveal').hidden=true;$('reveal').innerHTML='';if(later){const l=later;later=null;playFx(l)}coach()};
+  const done=()=>{$('reveal').getAnimations().forEach(x=>x.cancel());$('reveal').hidden=true;$('reveal').innerHTML='';if(later){const l=later;later=null;playFx(l)}coach();achUI()};
   if(isCalm()){done();return}
   let left=els.length;
   els.forEach((el,n)=>{
@@ -608,7 +627,7 @@ async function cloudSave(force){
 }
 function cloudLine(){return cloud.st==='wait'?'서버 저장을 확인하는 중입니다.':cloud.st==='login'?'4자리 번호를 넣으면 서버에 저장되고, 다른 기기에서 이어 할 수 있습니다.':cloud.st==='off'?(cloud.err||'서버 저장을 쓸 수 없는 환경입니다. 이 기기에만 저장됩니다.'):cloud.err||(cloud.who?cloud.who+' · ':'')+(cloud.at?`서버에 저장됨: ${dayS(cloud.n)} · ${whenS(cloud.at)}`:'아직 서버에 올린 저장이 없습니다. 하루가 끝나면 올라갑니다.')}
 const enc=s=>'HS2.'+btoa(unescape(encodeURIComponent(s))),dec=c=>decodeURIComponent(escape(atob(c.trim().replace(/^HS2\./,'').replace(/\s+/g,''))));
-function after(){S.ask=S.ask||false;const f=S.fx;S.fx=[];save();S.fx=f;render();motion()}
+function after(){S.ask=S.ask||false;checkAch();const f=S.fx;S.fx=[];save();S.fx=f;render();motion()}
 let busy=false;
 function squash(fn){
   const chips=[...document.querySelectorAll('.tchip')];
@@ -641,6 +660,9 @@ const ACT={
   discard:()=>{const gs=S.tray.map(x=>x.t==='r'?res(x.id).g:x.g),hi=gs.filter(g=>g>=1).length;if(hi)S.sure={msg:`작업대의 카드 ${S.tray.length}장을 버립니다. ${S.tray[0].t==='r'?'사원':'고급'} 이상이 ${hi}장 들어 있습니다.`,fee:can().fee,go:discard};else discard()},recall,open:()=>{const i=S.sel;openSlot();if(S.slots[i]&&S.slots[i].open){S.sel=null;if(Object.keys(S.bh).some(k=>+k.split('-')[0]===i&&S.bh[k]>0))S.tab='b'}},sound:toggleSound,
   motion:toggleMotion,closeReport:()=>{S.report=null},closeHelp:()=>{S.help=false},helpCode:()=>{S.help=false;codeUI={busy:false,msg:''};setTimeout(()=>{const el=$('codeIn');if(el)el.focus()},60)},help:()=>{S.help=true},askNew:()=>{S.ask=true},
   cloudLoad:()=>{try{const s=JSON.parse(cloudAsk.s);if(okSave(s)){adopt(s);cloud.n=cloudAsk.n;if(cloud.who)S.owner=cloud.who;S.toast='서버 저장을 불러왔습니다.'}else S.toast='서버 저장을 읽지 못했습니다.'}catch(e){S.toast='서버 저장을 읽지 못했습니다.'}cloudAsk=null},
+  achTake:()=>{const q=S.achQ||[];S.achQ=[];achOn=false;if(!q.length)return;
+    for(const x of q.slice(0,5)){const r=x.r;fx(r.t==='r'?{t:'card',k:'r',id:r.id,c:r.c,g:r.g,big:1}:{t:'card',k:r.t,key:r.key,big:1})}
+    const r0=q[0].r;S.tab=r0.t;S.tray=[];S.last=r0.t==='r'?r0.id:r0.key;S.page='city';S.toast=q.length>5?`보상 카드 ${q.length}장을 받았습니다. 나머지는 손패에서 확인하세요.`:q.length>1?`보상 카드 ${q.length}장을 받았습니다.`:'보상 카드를 받았습니다.'},
   cloudCancel:()=>{cloudAsk=null},
   cloudPull:()=>{if(cloud.st!=='on'||!cloud.get||cloud.busy)return;cloud.busy=true;redraw();(async()=>{try{const d=await cloud.get();if(d&&typeof d.s==='string'&&typeof d.n==='number'){cloud.n=d.n;cloud.at=d.at;cloudAsk={n:d.n,at:d.at,s:d.s,manual:true}}else S.toast='서버에 올린 저장이 없습니다.'}catch(e){S.toast='서버 저장을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}cloud.busy=false;redraw()})();return 'defer'},
   cloudKeep:()=>{cloudAsk=null;S.toast='이 기기의 진행을 유지합니다.'},
@@ -663,7 +685,7 @@ function start(d){
   else{try{const s=JSON.parse(localStorage.getItem(SAVE)||'null');if(s&&s.v===2&&s.slots)S=s}catch(e){}}
   if(!S){newGame();S.help=false;S.tut=0}
   if(S.tut==null)S.tut=S.n>0?99:0; // 예전 저장: 이미 하던 판이면 안내를 건너뜀
-  adopt(S);
+  adopt(S);checkAch();
   window.claude?.hot?.snapshot?.(()=>{syncCity();return{...S,fx:[],view:null}});S.view=null;S.fx=[];applyMotion();applySound();if(sysCalm&&!mpref)S.toast='기기에 움직임 줄이기가 켜져 있어 움직임을 껐습니다. 위의 움직임 버튼으로 켤 수 있습니다.';render();motion();cloudInit();
 }
 // 바로 채우기 줄: 양옆 화살표로 넘기기 (넘칠 때만 보임)

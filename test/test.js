@@ -163,4 +163,12 @@ G.tap('b','0-1-0',0);ok(S.tray.length===0,'the locked copy does not go on the tr
 G.mergeB();ok(S.bh['0-1-0']===1&&G.lockN('b','0-1-0')===1,'the locked copy survives the merge');G.discardCard('b','0-1-0',0);ok(S.bh['0-1-0']===1,'a locked building cannot be discarded');
 S.tray=[];S.slots[0]={open:true,b:null};G.placeB('0-1-0');ok(!S.bh['0-1-0']&&G.lockN('b','0-1-0')===0&&!(S.lk.b['0-1-0']),'placing a locked building is allowed and clears its lock');
 S.oh={'0-0-0-1':3};G.toggleLock('o','0-0-0-1',0);S.tray=[];for(let x=0;x<3;x++)G.tap('o','0-0-0-1');ok(S.tray.length===2&&!G.can().mergeO,'a locked option is kept out of a merge')}
+// 달성 기록
+{G.newGame(0);const S=G.S;ok(G.checkAch()===0&&S.achQ.length===0,'a new game has nothing to celebrate');
+const before=S.rs.length+Object.values(S.bh).reduce((x,y)=>x+y,0);S.cash=1.5e9;ok(G.checkAch()===2&&S.ach.cash0!=null&&S.ach.cash1!=null&&S.ach.cash2==null,'passing two asset steps at once records both');
+ok(S.rs.length+Object.values(S.bh).reduce((x,y)=>x+y,0)===before+2,'each step gives one reward card');ok(S.achQ[0].title==='자산 1억 원 달성'&&S.achQ[1].title==='자산 10억 원 달성','titles read naturally');
+ok(S.achQ.every(q=>(q.r.t==='r'?q.r.g:+q.r.key.split('-').pop())===0),'the first two steps give common cards');S.cash=0;ok(G.checkAch()===0&&S.ach.cash0!=null,'a step stays achieved after the value drops');
+S.slots.forEach((s,i)=>{s.open=true;s.b=s.b||{i,k:0,g:0,staff:[],opts:[]}});const n=G.checkAch();ok(S.ach.biz0!=null&&S.ach.biz1!=null&&S.ach.biz2!=null&&S.ach.biz3==null&&n>=3,'ten buildings pass three business steps');
+S.slots[0].b.g=4;G.checkAch();const q=S.achQ.find(x=>x.key==='b4');ok(S.ach.b2!=null&&S.ach.b3!=null&&q&&(q.r.t==='r'?q.r.g:+q.r.key.split('-').pop())===3,'the first legendary building gives a heroic card');
+ok(G.achG(0)===0&&G.achG(3)===1&&G.achG(4)===2&&G.achG(6)===3&&G.bigN(1e12)==='1조'&&G.bigN(1e9)==='10억'&&G.bigN(1e6)==='100만','reward grades and number labels')}
 console.log(fails?fails+' FAILED':'ALL PASS');

@@ -261,6 +261,30 @@ body.dragging{cursor:grabbing}
 .dacts .btn{width:100%}
 .btn.ghostbtn{background:rgba(255,255,255,.16);color:#fff;height:44px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+#ach{position:fixed;inset:0;z-index:18;background:rgba(21,26,45,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#ach[hidden]{display:none}
+.achcard{width:100%;max-width:320px;background:var(--surf);border-radius:24px;padding:20px 20px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;box-shadow:0 18px 40px rgba(21,26,45,.35)}
+.achcard h2{margin:0;font-size:20px;line-height:26px;word-break:keep-all}
+.achcard .btn{width:100%;margin-top:4px}
+.wreath{margin-top:-4px}
+.ribbon{width:100%;background:#FFF4D6;border:1.5px solid #F5B400;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.ribbon b{font-size:15px;line-height:21px;color:#7A4B00;word-break:keep-all}
+.ribbon small{font-size:12px;line-height:16px;color:#A16207}
+.achlist{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:19px;color:var(--sub)}
+.achlist .more{color:var(--mute)}
+.achn{font-size:13px;font-weight:600;color:var(--sub);margin-left:6px}
+.achrows{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.achrow{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;align-items:center;gap:10px}
+.achrow span{display:flex;flex-direction:column;min-width:0}
+.achrow b{font-size:14px;line-height:19px}
+.achrow small{font-size:12px;line-height:16px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.achrow em{font-style:normal;font-size:12px;font-weight:700;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.achbar{display:flex;gap:3px}
+.achbar u{width:9px;height:9px;border-radius:5px;background:var(--soft);text-decoration:none}
+.achbar u.on{background:#F5B400}
+.achfirst{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+.achfirst span{font-size:12px;line-height:16px;padding:5px 10px;border-radius:13px;background:var(--soft);color:var(--mute);font-weight:600}
+.achfirst span.on{background:#FFF4D6;color:#7A4B00}
 .fly{position:absolute;left:50%;top:40%;width:128px;border-radius:18px;background:var(--surf);box-shadow:0 18px 40px rgba(21,26,45,.28);display:flex;flex-direction:column;overflow:hidden;opacity:0}
 .fly span{height:92px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:24px;font-weight:800;padding:0 8px}
 .fly b{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
@@ -519,4 +543,5 @@ html.still .coachring{animation:none}
 <div id="detail" role="dialog" aria-modal="true" aria-label="카드 크게 보기" hidden></div>
 <div id="reveal" role="button" tabindex="0" aria-label="새 카드, 누르면 손패로 들어갑니다" hidden></div>
 <div id="prev" hidden></div>
+<div id="ach" role="dialog" aria-modal="true" aria-label="달성 축하" hidden></div>
 <div id="fx" aria-hidden="true"></div>
