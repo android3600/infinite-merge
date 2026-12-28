@@ -1,0 +1,167 @@
+// ===== 대전 모드 규칙 (화면 코드 없음. game.js 의 주민·건물 데이터를 그대로 씁니다) =====
+// 한 도시 10칸을 컴퓨터 경쟁사와 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.
+// 숫자는 BT.C 한곳에 모여 있습니다. 무한 모드의 수치(game.js)는 건드리지 않습니다.
+const BT=(()=>{
+const C={
+  perDay:3,     // 하루 = 시장 3번
+  cap:12,       // 주민 보관 한도
+  maxSlots:5,   // 한 회사가 차지할 수 있는 칸
+  start:5,      // 시작할 때 받는 인턴
+  base:1000,    // 일반 건물 · 표준형 · 주 적성 인턴 한 명의 하루 매출
+  GM:[1,1.5,2.25,3.375,5.0625],   // 건물 등급 한 단계 1.5배
+  RK:[1,1.2,1.44,1.728,2.0736],   // 직급 한 단계 1.2배
+  TR:[.9,.95,1,1.05,1.1],         // 건물 유형 매출 (알뜰형~대박형)
+  UP:[50,100,150,200,250],        // 건물 유형 하루 유지비 (등급 배율을 곱함)
+  SUB:.9,       // 부 적성
+  STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
+  STARPAY:.5,   // ★ 급여 절반
+  SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
+  SALR:1.5      // 직급 한 단계마다 급여 1.5배
+};
+const AI_NAME='옆 동네 상사'; // 임시 이름
+let B=null;
+const other=w=>w==='me'?'ai':'me';
+const P=w=>B.P[w];
+const mine=w=>B.slots.filter(s=>s&&s.o===w);
+const fail=t=>{B.msg=josa(t);return false};
+const say=(w,t)=>{if(w==='ai')B.news.push(josa(t))};
+const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
+// ----- 돈 계산 -----
+const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]:chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
+const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
+const bRev=b=>C.base*C.GM[b.g]*C.TR[b.k]*b.staff.reduce((s,x)=>s+abil(x,b),0);
+const bCost=b=>C.UP[b.k]*C.GM[b.g]+b.staff.reduce((s,x)=>s+pay(x,b),0);
+const dayOf=w=>{const m=mine(w);return{rev:m.reduce((s,b)=>s+bRev(b),0),cost:m.reduce((s,b)=>s+bCost(b),0)}};
+// 점수: 'profit' = 매출 − 급여·유지비, 'rev' = 매출만
+const score=(w,mode)=>{const p=P(w);return (mode||B.opt.score)==='rev'?p.rev:p.rev-p.cost};
+const dayScore=w=>{const d=dayOf(w);return B.opt.score==='rev'?d.rev:d.rev-d.cost};
+// 그 업종 건물을 지을 수 있는 같은 직급 주민이 가장 많은 묶음의 인원수 (상대에게 숫자만 공개)
+const cnt=(w,i)=>Math.max(0,...[0,1,2,3,4].map(g=>P(w).rs.filter(x=>x.g===g&&canWork(x.c,i)).length));
+// ----- 판 -----
+const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
+const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
+function newBattle(opt){
+  opt=Object.assign({days:20,score:'profit',level:1,first:'me',rebuild:5},opt||{});
+  B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
+  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,rnd(150),0);
+  openMarket();return B}
+function openMarket(){
+  const cs=[];while(cs.length<3){const c=rnd(150);if(!cs.includes(c))cs.push(c)}
+  B.market={first:B.first,cards:cs.map(c=>({c,by:null}))};B.picked=false;B.offers={};
+  if(B.first==='ai')aiTurn('ai')}
+// 시장에서 한 명 데려오기 (플레이어)
+function pick(j){
+  const cd=B.market&&B.market.cards[j];if(B.over||!cd)return false;
+  if(B.picked)return fail('이번 시장에서는 이미 한 명을 데려왔습니다.');
+  if(cd.by)return fail('이미 데려간 주민입니다.');
+  if(P('me').rs.length>=C.cap)return fail(`주민이 ${C.cap}명입니다. 합치거나, 건물을 짓거나, 내보낸 뒤에 데려올 수 있습니다.`);
+  cd.by='me';B.last=give('me',cd.c,0).id;B.picked=true;return true}
+// 차례 넘기기: 내가 먼저였으면 상대가 고르고 행동한 뒤 시장이 닫힙니다
+function endTurn(){
+  if(B.over)return false;
+  if(!B.picked&&P('me').rs.length<C.cap&&B.market.cards.some(c=>!c.by))return fail('시장에서 한 명을 먼저 데려오세요.');
+  B.news=[];B.last=null;
+  if(B.market.first==='me')aiTurn('ai');
+  closeMarket();return true}
+function closeMarket(){
+  B.n++;B.dayNote=null;
+  if(B.n%C.perDay===0){const d={day:B.n/C.perDay};for(const w of['me','ai']){const r=dayOf(w);P(w).rev+=r.rev;P(w).cost+=r.cost;d[w]=r}B.dayNote=d;B.hist.push([score('me'),score('ai')])}
+  if(B.n>=B.opt.days*C.perDay){B.over=true;B.market=null;return}
+  B.first=other(B.first);openMarket()}
+// ----- 행동 (w = 'me' 또는 'ai') -----
+const sel=(w,ids)=>ids.map(id=>P(w).rs.find(x=>x.id===id)).filter(Boolean);
+function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4}
+// 같은 직급 3명 → 한 직급 위 1명. 적성이 모두 같으면 그 적성에서, 아니면 150명 중 무작위
+function merge(w,ids){
+  if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
+  const x=give(w,same?a*15+rnd(15):rnd(150),R[0].g+1);if(w==='me')B.last=x.id;return x}
+// 그 칸에 등급 g 건물을 놓을 수 있는가: 빈 칸이면 5칸 미만일 때, 내 칸이면 더 높은 등급일 때(다시 짓기)
+const slotOk=(w,i,g)=>{const s=B.slots[i];return s?s.o===w&&s.g<g:mine(w).length<C.maxSlots};
+// 그 칸에 지을 때 필요한 인원: 새로 지으면 5명, 내 칸을 다시 지으면 B.opt.rebuild 명 (정한 규칙은 5명, 3명은 실험용)
+const need=(w,i)=>{const s=B.slots[i];return s&&s.o===w?(B.opt.rebuild||5):5};
+function buildInds(w,ids){
+  const R=sel(w,ids);if(R.length!==ids.length||!R.length||!R.every(x=>x.g===R[0].g))return[];
+  return[...Array(10).keys()].filter(i=>need(w,i)===R.length&&R.every(x=>canWork(x.c,i))&&slotOk(w,i,R[0].g))}
+// 지을 때 나오는 건물 2장. 같은 차례 안에서는 다시 열어도 바뀌지 않습니다
+function offer(w,i,g){const key=w+i+'-'+g;if(!B.offers[key]){const a=rnd(5);let b=rnd(4);if(b>=a)b++;B.offers[key]=[a,b].sort((x,y)=>x-y)}return B.offers[key]}
+function build(w,ids,i,k){
+  if(!buildInds(w,ids).includes(i))return null;const g=sel(w,ids)[0].g;if(!offer(w,i,g).includes(k))return null;
+  ids.forEach(id=>take(w,id));const old=B.slots[i],b={o:w,i,k,g,staff:old?old.staff:[]};B.slots[i]=b;delete B.offers[w+i+'-'+g];return b}
+const seatOk=(w,x,i)=>{const b=B.slots[i];return !!b&&!!x&&b.o===w&&b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,i)};
+function assign(w,id,i){const x=P(w).rs.find(y=>y.id===id);if(!seatOk(w,x,i))return false;take(w,id);B.slots[i].staff.push(x);return true}
+function unassign(w,i,j){const b=B.slots[i];if(!b||b.o!==w||!b.staff[j])return false;P(w).rs.push(b.staff.splice(j,1)[0]);return true}
+function dismiss(w,id){return !!take(w,id)}
+// ----- 컴퓨터 경쟁사 (level 0 쉬움: 절반은 아무나 데려감, 1 보통: 다섯 번에 한 번, 2 어려움: 늘 따져서 고름). 밸런스 계산에서는 'me' 쪽도 이 코드로 굴립니다 -----
+function aiTurn(w,L){if(L==null)L=B.opt.level;aiPick(w,L);aiAct(w,L)}
+// 시장의 주민이 얼마나 쓸모 있는가
+function aiVal(w,c,L){
+  let v=0;const rs=P(w).rs,own=mine(w);
+  for(const b of own)if(b.staff.length<STAFF[b.g]&&canWork(c,b.i))v=Math.max(v,6+(chApt(c)===b.i?1:0)+(wanted(c,b)?2:0));
+  if(own.length<C.maxSlots){
+    for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)){const n=rs.filter(y=>y.g===0&&canWork(y.c,i)).length;v=Math.max(v,Math.min(n,5)+1+(chApt(c)===i?.5:0))}
+  }else{const a=chApt(c);v=Math.max(v,own.some(b=>b.i===a)?3+rs.filter(y=>y.g===0&&chApt(y.c)===a).length:1)}
+  // 어려움: 내게 별 쓸모가 없는 차례라면, 상대가 4명을 모은 빈 칸의 5번째가 될 주민을 먼저 데려감 (보이는 것은 업종별 인원수뿐)
+  if(L>=2){const o=other(w);if(mine(o).length<C.maxSlots)for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)&&P(o).rs.filter(y=>y.g===0&&canWork(y.c,i)).length===4)v=Math.max(v,3.2)}
+  return v}
+function aiPick(w,L){
+  const free=B.market.cards.filter(c=>!c.by);if(!free.length)return;
+  if(P(w).rs.length>=C.cap)aiTrim(w);
+  let cd=free[rnd(free.length)];
+  if(Math.random()>=[.5,.2,0][L]){let best=-1;for(const c of free){const v=aiVal(w,c.c,L)+Math.random()*.01;if(v>best){best=v;cd=c}}}
+  cd.by=w;give(w,cd.c,0);say(w,`시장에서 ${nameOf(cd.c)}을(를) 데려갔습니다.`)}
+function aiAct(w,L){for(let z=0;z<40;z++){if(aiStaff(w)||aiBuild(w,L)||aiMerge(w))continue;break}aiTrim(w)}
+const net=(x,b)=>C.base*C.GM[b.g]*C.TR[b.k]*abil(x,b)-pay(x,b);
+// 빈자리를 채우고, 더 나은 사람이 있으면 바꿔 넣음
+function aiStaff(w){
+  const rs=P(w).rs;
+  for(const b of mine(w)){
+    const cs=rs.filter(x=>x.g<=b.g&&canWork(x.c,b.i));if(!cs.length)continue;
+    const top=cs.reduce((a,x)=>net(x,b)>net(a,b)?x:a);
+    if(b.staff.length<STAFF[b.g]){if(net(top,b)>0){assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}에 ${chName(top.c)}을(를) 앉혔습니다.`);return true}continue}
+    const j=b.staff.reduce((m,x,z)=>net(x,b)<net(b.staff[m],b)?z:m,0);
+    if(net(top,b)>net(b.staff[j],b)+1){unassign(w,b.i,j);assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}의 직원을 ${chName(top.c)}(으)로 바꿨습니다.`);return true}
+  }
+  return false}
+const keep=(x,i)=>(chApt(x.c)===i?2:0)+(chTrait(x.c)?1:0); // 직원으로 남기고 싶은 정도
+function aiBuild(w,L){
+  const rs=P(w).rs;let best=null;
+  for(let g=4;g>=0;g--)for(let i=0;i<10;i++){
+    if(!slotOk(w,i,g))continue;const ws=rs.filter(x=>x.g===g&&canWork(x.c,i)),nd=need(w,i);if(ws.length<nd)continue;
+    const sc=g*100+(B.slots[i]?0:50)+ws.length;if(!best||sc>best.sc)best={sc,g,i,ws,nd}}
+  if(!best)return false;
+  // 재료는 부 적성·특기 없는 사람부터 쓰고, 잘 맞을 사람은 직원으로 남깁니다
+  const mat=best.ws.slice().sort((a,b)=>keep(a,best.i)-keep(b,best.i)).slice(0,best.nd).map(x=>x.id);
+  const ks=offer(w,best.i,best.g);let k=ks[rnd(2)];
+  if(L>0){
+    const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>x.g<=best.g&&canWork(x.c,best.i));
+    const val=z=>{const b={i:best.i,k:z,g:best.g,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
+    k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
+  const re=!!B.slots[best.i];build(w,mat,best.i,k);
+  say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`);
+  return true}
+// 5칸을 다 채운 뒤에만 합칩니다. 내 업종 적성 3명을 먼저, 없고 자리가 모자라면 아무 3명
+function aiMerge(w){
+  const rs=P(w).rs,own=mine(w);if(own.length<C.maxSlots)return false;
+  for(let g=0;g<4;g++){
+    const G=rs.filter(x=>x.g===g);if(G.length<3)continue;
+    const by={};for(const x of G)(by[chApt(x.c)]=by[chApt(x.c)]||[]).push(x);
+    let tri=null;for(const a in by)if(by[a].length>=3&&(!tri||own.some(b=>b.i===+a)))tri=by[a].slice(0,3);
+    if(!tri&&rs.length>=C.cap-1)tri=G.slice().sort((a,b)=>use(w,a)-use(w,b)).slice(0,3);
+    if(tri){const x=merge(w,tri.map(y=>y.id));say(w,`${RN[g]} 3명을 합쳐 ${RN[g+1]} ${chName(x.c)}을(를) 얻었습니다.`);return true}}
+  return false}
+// 그 주민이 앞으로 쓸모 있는 정도 (낮은 사람부터 내보냄)
+function use(w,x){
+  const rs=P(w).rs,own=mine(w);let v=x.g*20;
+  if(own.length<C.maxSlots){for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(x.c,i))v=Math.max(v,x.g*20+rs.filter(y=>y.g===x.g&&canWork(y.c,i)).length)}
+  else if(own.some(b=>b.i===chApt(x.c)))v+=3+rs.filter(y=>y.g===x.g&&chApt(y.c)===chApt(x.c)).length;
+  for(const b of own)if(b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,b.i))v+=5;
+  return v}
+function aiTrim(w){const rs=P(w).rs;while(rs.length>=C.cap){const x=rs.reduce((a,y)=>use(w,y)<use(w,a)?y:a);dismiss(w,x.id);say(w,`${chName(x.c)}을(를) 내보냈습니다.`)}}
+// 밸런스 계산용: 양쪽 모두 컴퓨터가 굴리는 한 판. meLevel 은 'me' 쪽 실력
+function simGame(opt,meLevel){
+  newBattle(opt);if(meLevel==null)meLevel=B.opt.level;
+  while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
+  return B}
+return{C,AI_NAME,need,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+})();
+if(typeof module!=='undefined')module.exports=BT;

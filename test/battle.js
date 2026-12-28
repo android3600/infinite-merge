@@ -1,0 +1,55 @@
+// 대전 모드 규칙 검사. 실행: node test/battle.js  (마지막 줄이 ALL PASS 여야 합니다)
+const fs=require('fs'),path=require('path');
+const rd=f=>fs.readFileSync(path.join(__dirname,'../src/'+f),'utf8').split("if(typeof module!=='undefined')")[0];
+const body=`{
+let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
+const C=BT.C;let b=BT.newBattle({days:2,first:'me'});
+ok(b.P.me.rs.length===C.start&&b.P.ai.rs.length===C.start,'both sides start with the same number of interns');
+ok(b.market.first==='me'&&b.market.cards.every(c=>!c.by),'player picks first in the first market');
+ok(!BT.endTurn()&&b.msg,'cannot pass before picking');
+ok(BT.pick(0)&&b.P.me.rs.length===C.start+1&&!BT.pick(1),'one pick per market');
+ok(BT.endTurn()&&b.n===1&&b.market.first==='ai'&&b.market.cards.filter(c=>c.by==='ai').length===1,'first pick alternates and the rival has already picked');
+ok(b.news.length>=2,'rival actions since my turn are reported');
+// 짓기: 같은 직급 5명, 업종마다 한 칸, 2장 중 1장
+b=BT.newBattle({days:3,first:'me'});b.P.me.rs=[];const mk=(c,g)=>{const x={id:b.nid++,c,g:g||0};b.P.me.rs.push(x);return x};
+const five=[0,1,2,3,4].map(j=>mk(j));const ids=five.map(x=>x.id);
+ok(BT.buildInds('me',ids).includes(0),'five restaurant interns can build a restaurant');
+ok(BT.buildInds('me',ids.slice(0,4)).length===0,'four are not enough');
+const ks=BT.offer('me',0,0);ok(ks.length===2&&ks[0]!==ks[1]&&BT.offer('me',0,0)===ks,'two different buildings are offered and stay the same within a turn');
+ok(BT.build('me',ids,0,[0,1,2,3,4].find(k=>!ks.includes(k)))===null,'a building outside the offer is refused');
+const bd=BT.build('me',ids,0,ks[0]);ok(bd&&b.slots[0].o==='me'&&b.P.me.rs.length===0,'building claims the slot and uses up the five');
+// 상대 칸에는 못 짓고, 같은 등급으로는 내 칸을 다시 못 지음
+const again=[0,1,2,3,4].map(j=>mk(j)).map(x=>x.id);ok(!BT.buildInds('me',again).includes(0),'same grade cannot rebuild my slot');
+b.slots[1]={o:'ai',i:1,k:2,g:0,staff:[]};const r5=[15,16,17,18,19].map(c=>mk(c)).map(x=>x.id);ok(!BT.buildInds('me',r5).includes(1),'a slot taken by the rival is closed');
+b.P.me.rs=[];
+// 직원과 돈
+const st=mk(5*0+0);ok(BT.assign('me',st.id,0)&&b.slots[0].staff.length===1,'staff goes in');
+ok(Math.abs(BT.bRev(b.slots[0])-C.base*C.TR[ks[0]])<1e-6,'a main-aptitude intern earns base × type');
+const sub=mk([...Array(150).keys()].find(c=>chSub(c)===0));ok(!BT.assign('me',sub.id,0),'no free seat in a common building');
+b.slots[0].staff=[sub];ok(Math.abs(BT.bRev(b.slots[0])-C.base*C.TR[ks[0]]*C.SUB)<1e-6,'sub aptitude earns 0.9×');
+const w=[...Array(15).keys()].find(c=>wanted(c,b.slots[0]));b.slots[0].staff=[{id:99,c:w,g:0}];
+ok(Math.abs(BT.bRev(b.slots[0])-C.base*C.TR[ks[0]]*(1+C.STAR))<1e-6&&Math.abs(BT.pay(b.slots[0].staff[0],b.slots[0])-C.SALB*SM[chTier(w)]*C.STARPAY)<1e-6,'a wanted trait gives +10% and half pay');
+ok(!BT.seatOk('me',{c:0,g:1},0),'a higher rank cannot enter a lower-grade building');
+// 합치기와 다시 짓기
+b.P.me.rs=[];const tri=[mk(0),mk(1),mk(2)].map(x=>x.id);const up=BT.merge('me',tri);ok(up&&up.g===1&&chApt(up.c)===0&&b.P.me.rs.length===1,'three of one aptitude merge into the same aptitude one rank up');
+b.P.me.rs=[];const s5=[0,1,2,3,4].map(j=>mk(j,1)).map(x=>x.id);ok(BT.buildInds('me',s5).includes(0),'five of a higher rank can rebuild my slot');
+const k2=BT.offer('me',0,1)[0],nb=BT.build('me',s5,0,k2);ok(nb.g===1&&nb.staff.length===1&&Math.abs(BT.bRev(nb)/(C.base*C.TR[k2]*BT.abil(nb.staff[0],nb))-C.GM[1])<1e-6,'rebuild raises the grade 1.5× and keeps the staff');
+b.opt.rebuild=3;b.P.me.rs=[];const s3=[0,1,2].map(j=>mk(j,2)).map(x=>x.id);ok(BT.buildInds('me',s3).includes(0)&&!BT.buildInds('me',s3).includes(2),'the 3-person option applies to rebuilding only');b.opt.rebuild=5;
+// 5칸 제한
+for(let i=2;i<6;i++)b.slots[i]={o:'me',i,k:2,g:0,staff:[]};b.P.me.rs=[];const far=[90,91,92,93,94].map(c=>mk(c)).map(x=>x.id);ok(BT.mine('me').length===5&&!BT.buildInds('me',far).includes(6),'no sixth slot');
+// 보관 한도와 정산
+b=BT.newBattle({days:1,first:'me'});while(b.P.me.rs.length<C.cap)b.P.me.rs.push({id:b.nid++,c:140,g:0});
+ok(!BT.pick(0)&&BT.endTurn(),'a full hand cannot pick but may pass');
+b=BT.newBattle({days:1,first:'me',score:'profit'});b.slots[0]={o:'me',i:0,k:2,g:0,staff:[{id:500,c:0,g:0}]};const d0=BT.dayOf('me');
+for(let t=0;t<3;t++){BT.pick(b.market.cards.findIndex(c=>!c.by));BT.endTurn()}
+ok(b.over&&Math.abs(b.P.me.rev-d0.rev)<1e-6&&Math.abs(BT.score('me')-(d0.rev-d0.cost))<1e-6&&BT.score('me','rev')===b.P.me.rev,'one day settles once; profit and revenue scores differ by costs');
+// 자동 대전: 끝까지 가고 규칙을 어기지 않음
+for(let r=0;r<40;r++){const g=BT.simGame({days:20,level:r%3,first:r%2?'me':'ai',rebuild:r%4?5:3},2);
+  const me=BT.mine('me'),ai=BT.mine('ai');
+  ok(g.over&&g.n===60,'a simulated match ends on time');
+  ok(me.length<=5&&ai.length<=5&&g.slots.every((s,i)=>!s||s.i===i),'no side holds more than five slots');
+  ok(g.slots.every(s=>!s||(s.staff.length<=STAFF[s.g]&&s.staff.every(x=>x.g<=s.g&&canWork(x.c,s.i)))),'staff obey seat, rank and aptitude limits');
+  ok(g.P.me.rs.length<=C.cap&&g.P.ai.rs.length<=C.cap,'hands stay within the limit')}
+console.log(fails?fails+' FAILED':'ALL PASS');
+}`;
+new Function(rd('game.js')+'\n'+rd('battle.js')+'\n'+body)();
