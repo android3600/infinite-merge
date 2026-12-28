@@ -20,7 +20,8 @@ const KEY='hapseong-battle-v1',OKEY='hapseong-battle-opt';
 const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1};
 const B=()=>BT.B,C=BT.C;
 const save=()=>{try{if(BT.B)localStorage.setItem(KEY,JSON.stringify(BT.B));else localStorage.removeItem(KEY);localStorage.setItem(OKEY,JSON.stringify(U.opt))}catch(e){}};
-try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1&&s.slots&&s.P)BT.B=s}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);U.opt.score='profit'; // 점수는 이익으로만 셉니다
+  const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1&&s.slots&&s.P)BT.B=s}catch(e){}
 const selRes=()=>U.sel.map(id=>B().P.me.rs.find(x=>x.id===id)).filter(Boolean);
 const profit=()=>B().opt.score!=='rev';
 let toastT=0;
@@ -89,7 +90,7 @@ const RULES=`<ol>
 <li>지을 때 건물 2장이 나오고 그중 1장을 고릅니다.</li>
 <li>건물에 직원을 넣어야 돈을 법니다. 건물이 찾는 특기와 주 적성이 모두 맞으면 ★(능력 +10%, 급여 절반)입니다.</li>
 <li>같은 직급 3명을 합치면 한 직급 위 1명이 됩니다. 직급이 한 단계 오르면 능력 1.2배, 급여 1.5배이고, 어느 건물에나 들어갑니다.</li>
-<li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다.</li>
+<li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다. 점수는 <b>이익</b>(매출 − 급여·유지비)입니다.</li>
 <li>상대가 업종마다 몇 명을 모았는지 숫자로 보입니다. 5명이 되면 그 칸을 지을 수 있다는 뜻입니다.</li>
 <li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. <b>위아래 두 칸</b>이 모두 내 건물이면 두 건물 모두 +5%입니다.</li>
 </ol>`;
@@ -98,7 +99,6 @@ function startH(){return `<div class="start">
 <p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_NAME}</b>와 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
 <section class="box"><h2>규칙</h2>${RULES}</section>
 <section class="box"><h2>설정 <small>바꿔 가며 비교해 보세요</small></h2>
-<div class="optrow"><span>점수<small>이익 = 매출 − 급여·유지비</small></span>${seg('score',[['profit','이익'],['rev','매출만']])}</div>
 <div class="optrow"><span>한 판 길이<small>하루에 시장 3번</small></span>${seg('days',[[15,'15일'],[20,'20일'],[30,'30일']])}</div>
 <div class="optrow"><span>경쟁사 실력</span>${seg('level',[[0,'쉬움'],[1,'보통'],[2,'어려움']])}</div>
 <div class="optrow"><span>연출 속도<small>상대가 한 일, 정산, 시장이 차례로 나오는 빠르기</small></span>${seg('pace',[['slow','천천히'],['normal','보통'],['off','끔']])}</div>
@@ -209,7 +209,6 @@ function resultH(){
 <span>차지한 칸</span><b>${BT.mine('me').length}칸</b><b>${BT.mine('ai').length}칸</b>
 <span>사원 이상 직원</span><b>${up('me')}명</b><b>${up('ai')}명</b>
 <span class="tot">점수</span><b class="tot">${n0(m)}</b><b class="tot">${n0(a)}</b></div>
-<p>${o==='rev'?'매출만으로':'이익으로'} 셌다면 나 ${n0(m2)} · 상대 ${n0(a2)}(으)로 ${m2>a2?'이기는':m2<a2?'지는':'비기는'} 판입니다.</p>
 <div class="acts"><button class="btn sec" data-a="tostart">설정 바꾸기</button><button class="btn pri" data-a="again">같은 설정으로 다시</button></div></div>`}
 // 차례 창: 상대가 한 일 → 정산 → 다음 시장의 세 명을 한 줄씩 차례대로 보여 주고, 여기서 바로 데려옵니다
 function turnH(items){
