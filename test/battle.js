@@ -57,6 +57,14 @@ one(8,'ai');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6&&Math.abs(BT.bRev
  ok(Math.abs(BT.abil({c:solo,g:0},bb)/BT.abil({c:duo,g:0},bb)-(1+C.SOLO)*(wanted(solo,bb)?1+C.STAR:1)/(wanted(duo,bb)?1+C.STAR:1))<1e-6,'a single-aptitude resident gets +5% in the main industry');
  b=BT.newBattle({days:5,first:'me'});b.P.me.rs=[{id:701,c:20,g:0},{id:702,c:40,g:0},{id:703,c:60,g:0}];const s0=JSON.stringify(b),r1=BT.merge('me',[701,702,703]).c,keep=b.offers;
  const again=JSON.parse(s0);again.offers=Object.assign(again.offers,keep);BT.B=again;ok(BT.merge('me',[703,701,702]).c===r1,'the same merge in the same turn gives the same resident')}
+// 재고용: 쉬움 2번·보통 1번·어려움 0번, 아직 데려가지 않은 주민만 새로 뽑힘. 정복전 도시는 칸 효과가 고정
+{b=BT.newBattle({days:3,first:'me',level:0});ok(b.rr===2,'easy gets two rehires');const before=b.market.cards.map(c=>c.c);ok(BT.rehire()&&b.rr===1&&b.market.cards.every(c=>!before.includes(c.c)),'rehire replaces every untaken card');
+ BT.pick(0);ok(!BT.rehire(),'no rehire after picking');
+ ok(BT.newBattle({level:1}).rr===1&&BT.newBattle({level:2}).rr===0&&!BT.rehire(),'normal gets one, hard gets none');
+ b=BT.newBattle({days:3,first:'ai',level:0});const taken=b.market.cards.find(c=>c.by==='ai').c;BT.rehire();ok(b.market.cards.find(c=>c.by==='ai').c===taken,'a card the rival already took stays');
+ b=BT.newBattle({city:1,level:2});ok(b.hot===BT.BOSSES[1].hot&&b.cold===BT.BOSSES[1].cold&&b.opt.level===2&&BT.CITY==='태안군'&&BT.AI_NAME==='게장수 사장','a campaign city fixes its slots and boss, the level is chosen');
+ ok(BT.BOSSES.every((c,i)=>c.hot!==c.cold&&c.next.every(j=>BT.BOSSES[j].next.includes(i))),'city neighbours are mutual');
+ const seen=new Set([0]);for(let k=0;k<15;k++)for(const i of [...seen])BT.BOSSES[i].next.forEach(j=>seen.add(j));ok(seen.size===15,'every city can be reached from Seosan')}
 // 같은 주민은 두 번 나오지 않음
 b=BT.newBattle({days:20,first:'me'});
 for(let t=0;t<40&&!b.over;t++){const used=new Set();for(const w of['me','ai'])for(const x of b.P[w].rs)used.add(x.c);for(const s of b.slots)if(s)for(const x of s.staff)used.add(x.c);

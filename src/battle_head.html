@@ -372,6 +372,42 @@ html.lastdays .dock{background:rgba(255,231,208,.94)}
 .gcap i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .sheet .story{font-weight:700;color:var(--ink)}
 .sheet .quote{font-size:14px}
+/* 정복전 지도와 재고용 */
+.cmap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.cmap i{display:block}
+.cmap button{height:50px;border-radius:12px;font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:16px;transition:transform .12s ease}
+.cmap button u{font-size:9px;line-height:12px;font-weight:700;opacity:.85}
+.cmap button.lock{background:var(--soft);color:var(--mute)}
+.cmap button.open{background:#FFF3D6;color:#7A5200;box-shadow:inset 0 0 0 2px #F5B400}
+.cmap button.won{background:var(--me);color:#fff}
+.cmap button.sel{outline:3px solid var(--ink);outline-offset:1px}
+.cmap button:not(:disabled):active{transform:scale(.94)}
+.ccard{margin-top:12px;padding-top:12px;border-top:1px solid var(--soft)}
+.ccard h3{margin:0;font-size:17px;line-height:24px;display:flex;align-items:center;gap:6px}
+.ccard .fxl{margin:10px 0 6px}
+.ccard .btn{width:100%;margin-top:10px}
+.start .box .btn.sec{width:100%}
+.btn.rh{background:#FFF3D6;color:#7A5200}
+.btn.rh small{font-size:11px;font-weight:700;margin-left:4px}
+.tl.acts{gap:8px}
+.sheet.turn.still .tl.mk .cards.redeal .card{animation:deal .4s cubic-bezier(.3,1.4,.5,1) both}
+.sheet.turn.still .tl.mk .cards.redeal .card:nth-child(2){animation-delay:.1s}
+.sheet.turn.still .tl.mk .cards.redeal .card:nth-child(3){animation-delay:.2s}
+/* 별 3개 */
+s{text-decoration:none;color:#C9CEDA}
+s.on{color:#F5B400}
+.cmap button{height:56px}
+.cmap button u s{font-size:11px;letter-spacing:-1px}
+.cmap button.won{background:var(--mebg);color:var(--me);box-shadow:inset 0 0 0 2px var(--me)}
+.cmap button.won s{color:#B9B2E8}.cmap button.won s.on{color:#F5B400}
+.cmap button.open s{color:#E3D3A4}
+.stars s{font-size:18px}
+.lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.lvs button{height:64px;border-radius:14px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:16px}
+.lvs button s{font-size:16px}
+.lvs button b{font-size:13px}
+.lvs button small{font-size:10px;color:var(--sub)}
+.lvs button.on{background:var(--accbg);box-shadow:inset 0 0 0 2px var(--acc)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>

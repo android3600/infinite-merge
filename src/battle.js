@@ -24,26 +24,29 @@ const C={
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
-// 충남 15개 시·군의 경쟁사 사장님. tier 0 초반(쉬움) · 1 중반(보통) · 2 후반(어려움), style 은 성격(안): rush 속공형 · craft 품질형 · block 견제형
-// 지금 체험판은 서산시만 열려 있어 BOSSES[0] 을 씁니다. 정복전에서 도시마다 이 표를 씁니다
+// 충남 15개 시·군의 경쟁사 사장님. tier 0 초반 · 1 중반 · 2 후반(서산에서 먼 정도. 지금은 쓰지 않음), style 은 성격(안): rush 속공형 · craft 품질형 · block 견제형
+// hot·cold = 그 도시에서 잘되는 칸·안되는 칸(업종 번호), next = 이웃 도시(이기면 열림). 지도상 이웃은 대략 맞춘 것입니다
+// 자유 대전은 BOSSES[0](서산시)과 겨루고, 정복전은 도시마다 이 표를 씁니다
 const BOSSES=[
-  {city:'서산시',tag:'알싸한',name:'마육쪽',tier:0,style:'rush',line:'우리 마늘은 여섯 쪽, 내 가게는 다섯 칸!'},
-  {city:'태안군',tag:'옆걸음',name:'게장수',tier:0,style:'block',line:'나는 옆으로 가도 매출은 위로 갑니다.'},
-  {city:'당진시',tag:'무쇠팔',name:'철강한',tier:0,style:'craft',line:'두드릴수록 단단해지는 게 쇠랑 내 장사요.'},
-  {city:'홍성군',tag:'광천',name:'김바삭',tier:0,style:'rush',line:'눅눅한 장사는 안 합니다.'},
-  {city:'예산군',tag:'새콤달콤',name:'사과연',tier:0,style:'block',line:'먼저 사과드립니다. 그 칸은 제 겁니다.'},
-  {city:'아산시',tag:'뜨끈뜨끈',name:'온천수',tier:1,style:'craft',line:'장사는 뜨끈할 때 해야지요.'},
-  {city:'천안시',tag:'삼거리',name:'호두알',tier:1,style:'rush',line:'단단한 건 껍데기만이 아닙니다.'},
-  {city:'공주시',tag:'토실토실',name:'방알밤',tier:1,style:'craft',line:'가시는 밖에, 실속은 안에.'},
-  {city:'청양군',tag:'눈물 쏙',name:'고매운',tier:1,style:'block',line:'울어도 소용없습니다.'},
-  {city:'보령시',tag:'미끌미끌',name:'진흙탕',tier:1,style:'block',line:'진흙탕 싸움이라면 자신 있습니다.'},
-  {city:'부여군',tag:'왕년의',name:'백제왕',tier:2,style:'craft',line:'칠백 년 장사한 집안입니다.'},
-  {city:'서천군',tag:'한 잔만',name:'소곡주',tier:2,style:'rush',line:'딱 한 잔만 하고 가게 하나 더 엽시다.'},
-  {city:'논산시',tag:'각 잡힌',name:'조교관',tier:2,style:'rush',line:'매출, 앞으로 가!'},
-  {city:'계룡시',tag:'별 셋',name:'장군감',tier:2,style:'block',line:'작전은 이미 끝났습니다.'},
-  {city:'금산군',tag:'6년근',name:'인삼근',tier:2,style:'craft',line:'장사는 6년은 묵어야 맛이 납니다.'}
+  {city:'서산시',hot:3,cold:8,next:[1,2,3,4],tag:'알싸한',name:'마육쪽',tier:0,style:'rush',line:'우리 마늘은 여섯 쪽, 내 가게는 다섯 칸!'},
+  {city:'태안군',hot:4,cold:5,next:[0],tag:'옆걸음',name:'게장수',tier:0,style:'block',line:'나는 옆으로 가도 매출은 위로 갑니다.'},
+  {city:'당진시',hot:5,cold:9,next:[0,4,5],tag:'무쇠팔',name:'철강한',tier:0,style:'craft',line:'두드릴수록 단단해지는 게 쇠랑 내 장사요.'},
+  {city:'홍성군',hot:1,cold:6,next:[0,4,8,9],tag:'광천',name:'김바삭',tier:0,style:'rush',line:'눅눅한 장사는 안 합니다.'},
+  {city:'예산군',hot:0,cold:4,next:[0,2,3,5,7,8],tag:'새콤달콤',name:'사과연',tier:0,style:'block',line:'먼저 사과드립니다. 그 칸은 제 겁니다.'},
+  {city:'아산시',hot:6,cold:3,next:[2,4,6,7],tag:'뜨끈뜨끈',name:'온천수',tier:1,style:'craft',line:'장사는 뜨끈할 때 해야지요.'},
+  {city:'천안시',hot:0,cold:4,next:[5,7],tag:'삼거리',name:'호두알',tier:1,style:'rush',line:'단단한 건 껍데기만이 아닙니다.'},
+  {city:'공주시',hot:7,cold:4,next:[4,5,6,8,10,12,13],tag:'토실토실',name:'방알밤',tier:1,style:'craft',line:'가시는 밖에, 실속은 안에.'},
+  {city:'청양군',hot:3,cold:8,next:[3,4,7,9,10],tag:'눈물 쏙',name:'고매운',tier:1,style:'block',line:'울어도 소용없습니다.'},
+  {city:'보령시',hot:8,cold:7,next:[3,8,10,11],tag:'미끌미끌',name:'진흙탕',tier:1,style:'block',line:'진흙탕 싸움이라면 자신 있습니다.'},
+  {city:'부여군',hot:9,cold:5,next:[7,8,9,11,12],tag:'왕년의',name:'백제왕',tier:2,style:'craft',line:'칠백 년 장사한 집안입니다.'},
+  {city:'서천군',hot:4,cold:7,next:[9,10],tag:'한 잔만',name:'소곡주',tier:2,style:'rush',line:'딱 한 잔만 하고 가게 하나 더 엽시다.'},
+  {city:'논산시',hot:2,cold:9,next:[7,10,13,14],tag:'각 잡힌',name:'조교관',tier:2,style:'rush',line:'매출, 앞으로 가!'},
+  {city:'계룡시',hot:2,cold:4,next:[7,12],tag:'별 셋',name:'장군감',tier:2,style:'block',line:'작전은 이미 끝났습니다.'},
+  {city:'금산군',hot:1,cold:4,next:[12],tag:'6년근',name:'인삼근',tier:2,style:'craft',line:'장사는 6년은 묵어야 맛이 납니다.'}
 ];
-const BOSS=BOSSES[0],AI_NAME=BOSS.name+' 사장',AI_FULL=`'${BOSS.tag}' ${BOSS.name} 사장`,AI_LINE=BOSS.line;
+const REHIRE=[2,1,0]; // 재고용(시장의 주민을 새로 뽑기) 횟수: 쉬움 2번, 보통 1번, 어려움 없음
+const bossOf=i=>BOSSES[i]||BOSSES[0],boss=()=>bossOf(B&&B.opt.city!=null?B.opt.city:0);
+const nameOf2=b=>b.name+' 사장',fullOf=b=>`'${b.tag}' ${b.name} 사장`;
 let B=null;
 const other=w=>w==='me'?'ai':'me';
 const P=w=>B.P[w];
@@ -78,9 +81,11 @@ const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
 const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
 function newBattle(opt){
   opt=Object.assign({days:20,score:'profit',level:1,first:'me'},opt||{});
+  // 정복전: 도시가 정해지면 잘되는 칸·안되는 칸이 그 도시 것으로 고정됩니다. 난이도(쉬움·보통·어려움)는 도전할 때 고릅니다
+  if(opt.city!=null){const c=bossOf(opt.city);opt.hot=c.hot;opt.cold=c.cold}
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
   // 잘되는 칸과 안되는 칸을 한 칸씩 정합니다 (정복전에서는 도시마다 고정해 넘겨줄 수 있음)
-  B.hot=opt.hot!=null?opt.hot:rnd(10);B.cold=opt.cold!=null?opt.cold:(B.hot+1+rnd(9))%10;
+  B.hot=opt.hot!=null?opt.hot:rnd(10);B.cold=opt.cold!=null?opt.cold:(B.hot+1+rnd(9))%10;B.rr=REHIRE[opt.level]||0;
   for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,freshOf(ALL),0);
   openMarket();return B}
 function openMarket(){
@@ -89,6 +94,12 @@ function openMarket(){
   B.news.push({t:'market',first:B.first});
   if(B.first==='ai')aiTurn('ai')}
 // 시장에서 한 명 데려오기 (플레이어)
+// 재고용: 아직 아무도 데려가지 않은 시장의 주민을 모두 새로 뽑습니다 (내가 고르기 전에만, 남은 횟수 안에서)
+function rehire(){
+  if(B.over||!B.market)return false;if(B.picked)return fail('이미 한 명을 데려왔습니다.');if(!(B.rr>0))return fail('재고용을 모두 썼습니다.');
+  const old=B.market.cards.filter(c=>!c.by).map(c=>c.c),got=[];
+  for(const c of B.market.cards)if(!c.by){c.c=freshOf(ALL,old.concat(got));got.push(c.c)}
+  B.rr--;return true}
 function pick(j){
   const cd=B.market&&B.market.cards[j];if(B.over||!cd)return false;
   if(B.picked)return fail('이번 시장에서는 이미 한 명을 데려왔습니다.');
@@ -210,6 +221,6 @@ function simGame(opt,meLevel){
   newBattle(opt);if(meLevel==null)meLevel=B.opt.level;
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
-return{C,AI_NAME,AI_FULL,AI_LINE,BOSSES,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 if(typeof module!=='undefined')module.exports=BT;

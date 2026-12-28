@@ -17,7 +17,7 @@ const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const n0=v=>Math.round(v).toLocaleString('ko-KR');
 const sg=v=>(v<0?'−':'+')+n0(Math.abs(v)); // 부호를 붙인 금액
 const KEY='hapseong-battle-v1',OKEY='hapseong-battle-opt';
-const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0,lastN:-1,talk:0};
+const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0,lastN:-1,talk:0,city:null,clv:null};
 const B=()=>BT.B,C=BT.C;
 const save=()=>{try{if(BT.B)localStorage.setItem(KEY,JSON.stringify(BT.B));else localStorage.removeItem(KEY);localStorage.setItem(OKEY,JSON.stringify(U.opt))}catch(e){}};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);U.opt.score='profit'; // 점수는 이익으로만 셉니다
@@ -47,7 +47,7 @@ function fly(html,from,to,o){
   const a=mid(from),b=mid(to),w=o.w||from.width,h=o.h||from.height;el.style.cssText=`left:${a.x-w/2}px;top:${a.y-h/2}px;width:${w}px;height:${h}px`;
   const an=el.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${(b.x-a.x)*.55}px,${(b.y-a.y)*.55-(o.arc==null?34:o.arc)}px) scale(${o.midS||1.15})`,opacity:1,offset:.55},{transform:`translate(${b.x-a.x}px,${b.y-a.y}px) scale(${o.endS||.35})`,opacity:o.fade==null?.15:o.fade}],{duration:o.ms||520,delay:o.delay||0,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'});
   an.onfinish=()=>el.remove();setTimeout(()=>el.remove(),(o.ms||520)+(o.delay||0)+400);return an}
-function banner(text,cls){const el=document.createElement('div');el.className='banner '+cls;el.textContent=text;document.body.appendChild(el);setTimeout(()=>el.remove(),1700)}
+function banner(text,cls){if(calm()||!B()||B().over)return;document.querySelectorAll('.banner').forEach(e=>e.remove());const el=document.createElement('div');el.className='banner '+cls;el.textContent=text;document.body.appendChild(el);setTimeout(()=>el.remove(),1700)}
 function tweenNum(el,from,to,ms){const t0=performance.now(),st=t=>{const k=Math.min(1,(t-t0)/ms),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=n0(v)+'원';if(k<1&&el.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}
 // 주민 카드의 화면 위치와 그림을 기억해 두었다가, 다시 그린 뒤 그 자리에서 날려 보냅니다
 const grab=ids=>calm()?[]:ids.map(id=>{const el=document.querySelector(`[data-a="card"][data-id="${id}"]`),im=el&&el.querySelector('img');return el&&im?{r:el.getBoundingClientRect(),src:im.src}:null}).filter(Boolean);
@@ -56,7 +56,7 @@ const flyTo=(src,sel,o)=>{if(src.length)AFTER.push(()=>{const to=document.queryS
 const dropOut=src=>{if(src.length)AFTER.push(()=>src.forEach((v,z)=>fly(faceH(v),v.r,{left:v.r.left+(z%2?24:-24),top:v.r.top+150,width:v.r.width,height:v.r.height},{w:64,h:80,delay:z*50,ms:480,endS:.7,fade:0,arc:-14})))};
 // 판 시작: 나와 사장님이 마주 서는 화면. 누르면 바로 넘어갑니다
 function vsIntro(done){
-  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>서산시의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i></div><span class="vt">누르면 시작합니다</span>`;
+  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i></div><span class="vt">누르면 시작합니다</span>`;
   document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
   el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
 // ----- 사장님 말풍선: 점수판의 사장님 쪽 아래에 잠깐 떴다 사라집니다 -----
@@ -69,7 +69,7 @@ const TALK={
   ahead:['역시 장사는 경력이지.','슬슬 차이가 나는구먼.'],
   behind:['잠깐 방심했네…','어라, 언제 뒤집혔지?'],
   last:['이제 사흘 남았소. 끝까지 가 봅시다.'],
-  win:['오늘은 내가 졌소. 다음엔 마늘 맛 좀 보여 주지.'],
+  win:['오늘은 내가 졌소. 다음엔 제대로 붙어 봅시다.','허허, 이 동네는 댁한테 넘기리다.'],
   lose:['장사는 내일도 합니다. 또 오시오.'],
   draw:['허허, 비겼구먼. 한 판 더 합시다.']};
 const any=a=>a[rnd(a.length)];
@@ -128,6 +128,28 @@ function tagsFor(c){
     for(const i of INDS)if(!b.slots[i]&&canWork(c,i)){const n=hand().filter(x=>x.g===0&&canWork(x.c,i)).length;if(n)t.push([`${IS[i]} ${n}→${n+1}명${n+1>=5?' 짓기':''}`,n+1>=5?5:1+n/10])}
   }else{const a=chApt(c),s=b.slots[a];if(s&&s.o==='me'){const n=hand().filter(x=>x.g===0&&chApt(x.c)===a).length;t.push([`${IS[a]} 합치기 ${n}→${n+1}명`,1])}}
   return t.sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0])}
+// ----- 정복전: 충남 15개 시·군. 도시마다 별 3개(쉬움·보통·어려움)가 있고, 이긴 난이도의 별이 칠해집니다.
+// 별을 하나라도 딴 도시는 클리어로 보고 이웃 도시가 열립니다 -----
+const CKEY='hapseong-battle-camp';let CAMP={stars:{}};try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');if(c&&c.stars)CAMP=c}catch(e){}
+const campSave=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CAMP))}catch(e){}};
+const starsOf=i=>CAMP.stars[i]||[false,false,false],starN=i=>starsOf(i).filter(Boolean).length;
+const isWon=i=>starN(i)>0,isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
+const starH=i=>starsOf(i).map(v=>`<s class="${v?'on':''}">★</s>`).join('');
+// 지도: 5칸 × 5줄에 대략의 위치로 놓음 (-1 은 빈자리)
+const CMAP=[-1,2,5,6,-1, 1,0,4,-1,-1, -1,3,8,7,13, -1,9,10,12,14, -1,11,-1,-1,-1];
+const LV=['쉬움','보통','어려움'];
+function campH(){
+  let ci=U.city!=null&&isOpen(U.city)?U.city:BT.BOSSES.findIndex((c,i)=>isOpen(i)&&!isWon(i));if(ci<0)ci=BT.BOSSES.findIndex((c,i)=>starN(i)<3);if(ci<0)ci=0;
+  const c=BT.bossOf(ci),st=starsOf(ci),lv=U.clv!=null?U.clv:Math.max(0,st.indexOf(false)),L=lv<0?0:lv;
+  const cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),opens=c.next.filter(j=>!isOpen(j)).map(j=>BT.BOSSES[j].city);
+  return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${cities>=15?' · 충남 정복!':''}</small></h2>
+<div class="cmap">${CMAP.map(i=>i<0?'<i></i>':`<button data-a="city" data-i="${i}" class="${isWon(i)?'won':isOpen(i)?'open':'lock'}${i===ci?' sel':''}" ${isOpen(i)?'':'disabled'} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></button>`).join('')}</div>
+<div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
+<p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p>
+<div class="fxl"><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
+<div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}">★</s><b>${n}</b><small>재고용 ${BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음'}</small></button>`).join('')}</div>
+${opens.length?`<p class="muted">처음 이기면 ${opens.join(', ')}이(가) 열립니다.</p>`:''}
+<button class="btn pri" data-a="camp" data-i="${ci}" data-v="${L}">${c.city} · ${LV[L]} ${st[L]?'다시 겨루기':'도전하기'}</button></div></section>`}
 // ----- 시작 화면 -----
 function seg(k,list){return `<span class="seg" role="group">${list.map(([v,l])=>`<button data-a="opt" data-k="${k}" data-v="${v}" class="${U.opt[k]===v?'on':''}" aria-pressed="${U.opt[k]===v}">${l}</button>`).join('')}</span>`}
 const RULES=`<ol>
@@ -138,21 +160,23 @@ const RULES=`<ol>
 <li>같은 직급 3명을 합치면 한 직급 위 1명이 됩니다. 직급이 한 단계 오르면 능력 1.2배, 급여 1.5배이고, 어느 건물에나 들어갑니다.</li>
 <li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다. 점수는 <b>이익</b>(매출 − 급여·유지비)입니다.</li>
 <li>상대가 업종마다 몇 명을 모았는지 숫자로 보입니다. 5명이 되면 그 칸을 지을 수 있다는 뜻입니다.</li>
+<li><b>재고용</b>: 시장의 주민이 마음에 안 들면 새로 뽑습니다. 쉬움 2번, 보통 1번, 어려움은 없습니다.</li>
 <li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. <b>위아래 두 칸</b>이 모두 내 건물이면 두 건물 모두 +5%입니다.</li>
 </ol>`;
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
-<p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_FULL}</b>과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
-<p class="quote">“${BT.AI_LINE}” <small>— ${BT.AI_FULL}</small></p>
-<section class="box"><h2>규칙</h2>${RULES}</section>
-<section class="box"><h2>설정 <small>바꿔 가며 비교해 보세요</small></h2>
+<p class="lead">한 도시의 10칸을 그 도시 사장님과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+${campH()}
+<section class="box"><h2>설정</h2>
 <div class="optrow"><span>한 판 길이<small>하루에 시장 3번</small></span>${seg('days',[[15,'15일'],[20,'20일'],[30,'30일']])}</div>
-<div class="optrow"><span>경쟁사 실력</span>${seg('level',[[0,'쉬움'],[1,'보통'],[2,'어려움']])}</div>
 <div class="optrow"><span>연출 속도<small>상대가 한 일, 정산, 시장이 차례로 나오는 빠르기</small></span>${seg('pace',[['slow','천천히'],['normal','보통'],['off','끔']])}</div>
 <div class="optrow"><span>소리</span>${seg('snd',[[true,'켬'],[false,'끔']])}</div>
 <div class="optrow"><span>자동 넘김<small>할 일이 없으면 데려온 뒤 저절로 다음 시장</small></span>${seg('auto',[[true,'켬'],[false,'끔']])}</div>
 </section>
-<button class="btn pri" data-a="start">대전 시작</button>
+<section class="box"><h2>자유 대전 <small>서산시에서 연습. 칸 효과는 판마다 바뀝니다</small></h2>
+<div class="optrow"><span>경쟁사 실력<small>재고용: 쉬움 2번, 보통 1번, 어려움 없음</small></span>${seg('level',[[0,'쉬움'],[1,'보통'],[2,'어려움']])}</div>
+<button class="btn sec" data-a="start" style="margin-top:10px">자유 대전 시작</button></section>
+<section class="box"><h2>규칙</h2>${RULES}</section>
 <a class="link" href="index.html">무한 모드로 돌아가기</a>
 <p class="muted" style="margin-top:14px;text-align:center">수치는 임시입니다.</p>
 </div>`}
@@ -192,7 +216,7 @@ ${cs.length?`<p class="muted" style="margin-top:8px">${free?'누르면 직원으
 <div class="rows"><span>칸 효과</span><b>${[s.i===B().hot?`잘되는 칸 +${Math.round(C.HOT*100)}%`:'',s.i===B().cold?`안되는 칸 −${Math.round(C.HOT*100)}%`:'',BT.paired(s.i,s.o)?`위아래 짝 +${Math.round(C.PAIR*100)}%`:''].filter(Boolean).join(' · ')||'없음'}</b><span>찾는 인재</span><b>${TRAIT[wantOf(s.i,s.k)]} (${IND[s.i]} 주 적성)</b><span>하루 매출</span><b>${n0(rev)}원</b><span>하루 급여·유지비</span><b>${n0(cost)}원</b><span>하루 이익</span><b>${sg(rev-cost)}원</b></div></section>`}
 function marketCards(still){
   const b=B(),m=b.market;
-  return `<div class="cards three">${m.cards.map((cd,j)=>rcard({c:cd.c,g:0},{cls:cd.by==='ai'&&!still?' byai':cd.by?' gone':'',attrs:cd.by||b.picked||hand().length>=C.cap?'disabled':`data-a="pick" data-j="${j}"`,tags:cd.by?[]:tagsFor(cd.c),tag:cd.by?`<span class="tag ${cd.by}"><span>${cd.by==='me'?'내가 데려옴':'상대가 데려감'}</span></span>`:'',label:cd.by?(cd.by==='me'?', 내가 데려옴':', 상대가 데려감'):''})).join('')}</div>`}
+  return `<div class="cards three${U.fx&&U.fx.deal?' redeal':''}">${m.cards.map((cd,j)=>rcard({c:cd.c,g:0},{cls:cd.by==='ai'&&!still?' byai':cd.by?' gone':'',attrs:cd.by||b.picked||hand().length>=C.cap?'disabled':`data-a="pick" data-j="${j}"`,tags:cd.by?[]:tagsFor(cd.c),tag:cd.by?`<span class="tag ${cd.by}"><span>${cd.by==='me'?'내가 데려옴':'상대가 데려감'}</span></span>`:'',label:cd.by?(cd.by==='me'?', 내가 데려옴':', 상대가 데려감'):''})).join('')}</div>`}
 function buildWhy(){
   const b=B(),R=selRes(),g=R[0].g;if(!R.every(x=>x.g===g))return '직급이 같은 사람끼리만 건물을 지을 수 있습니다.';
   const com=[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i)));if(!com.length)return '이 5명이 함께 일할 수 있는 업종이 없습니다. 적성(주 · 부)이 겹쳐야 합니다.';
@@ -228,7 +252,7 @@ function gameH(){
   const pct=m+a>0?Math.max(4,Math.min(96,m/(m+a)*100)):50;
   // 칸을 골라 두면 그 칸에서 일할 수 있는 주민만 또렷하게 보입니다
   const ss=U.slot!=null&&!U.sel.length?b.slots[U.slot]:null,fit=x=>U.slot==null||U.sel.length||(ss&&ss.o==='ai')?'':canWork(x.c,U.slot)?' fit':' dim';
-  return `<header class="top"><div class="trow"><b>대전 · 서산시</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
+  return `<header class="top"><div class="trow"><b>${BT.CITY}${b.opt.camp?' · '+LV[b.opt.level]:''}</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
 <section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div><div class="legend"><u style="--c:var(--me)">내 칸</u><u style="--c:var(--ai)">상대 칸</u><span>숫자는 지을 수 있는 인원 · 위아래 두 칸이 내 것이면 짝 +5%</span></div></section>
 ${U.slot!=null?infoH(U.slot):''}
@@ -249,6 +273,12 @@ function offerH(i){
 <div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`}
 function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
+  // 정복전: 이기면 클리어로 기록하고 새로 열린 도시를 알려 줌
+  let campMsg='';if(b.opt.camp){const ci=b.opt.city,c=BT.bossOf(ci);
+    if(m>a){const before=BT.BOSSES.map((_,i)=>isOpen(i)),st=starsOf(ci).slice(),fresh=!st[b.opt.level];st[b.opt.level]=true;if(fresh){CAMP.stars[ci]=st;campSave()}
+      const opened=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?x.city:'').filter(Boolean),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length;
+      campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}${cities>=15?' 충남 15개 시·군을 모두 정복했습니다!':''}</p>`}
+    else campMsg=`<p class="story">${c.city}은(는) 아직 ${BT.fullOf(c)}의 땅입니다. 다시 도전해 보세요.</p>`}
   const v=m>a?['승리','win']:m<a?['패배','lose']:['무승부',''],gap=Math.min(m,a)>0?`점수 차이는 ${(Math.max(m,a)/Math.min(m,a)).toFixed(2)}배입니다.`:`점수 차이는 ${n0(Math.abs(m-a))}원입니다.`;
   const up=w=>BT.mine(w).reduce((n,s)=>n+s.staff.filter(x=>x.g>0).length,0);
   // 날짜별 점수 그래프와 승부처
@@ -258,6 +288,7 @@ function resultH(){
   const story=!H.length?'':flipDay<0?(m>a?'처음부터 끝까지 앞섰습니다.':m<a?'한 번도 앞서지 못했습니다. 초반에 칸을 더 빨리 잡아 보세요.':''):`승부처는 ${flipDay+1}일째입니다. 그날 ${H[flipDay][0]>H[flipDay][1]?'내가 역전했고':'상대가 역전했고'}, 그 뒤로 뒤집히지 않았습니다.`;
   const graph=H.length>1?`<svg class="graph" viewBox="0 0 ${W} ${GH}" role="img" aria-label="날짜별 점수 그래프. 보라색이 나, 주황색이 상대">${flipDay>=0?`<line x1="${X(flipDay)}" y1="4" x2="${X(flipDay)}" y2="${GH-4}" stroke="#A4AABB" stroke-dasharray="3 3"/>`:''}<polyline points="${line(1)}" fill="none" stroke="#E0672A" stroke-width="2.5" stroke-linejoin="round"/><polyline points="${line(0)}" fill="none" stroke="#5B4BD6" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][0])}" r="4" fill="#5B4BD6"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][1])}" r="4" fill="#E0672A"/></svg><p class="gcap"><i style="background:#5B4BD6"></i>나 <i style="background:#E0672A"></i>${BT.AI_NAME} · 1일째부터 ${H.length}일째까지</p>`:'';
   return `<div class="sheet"><p class="verdict ${v[1]}">${v[0]}</p><p>${b.opt.days}일 동안의 ${profit()?'이익(매출 − 급여·유지비)':'매출'}으로 겨뤘습니다. ${gap}</p>
+${josa(campMsg)}
 <p class="quote">“${any(m>a?TALK.win:m<a?TALK.lose:TALK.draw)}” <small>— ${BT.AI_FULL}</small></p>
 ${graph}${story?`<p class="story">${story}</p>`:''}
 <div class="res"><span></span><b class="h me">나</b><b class="h ai">${BT.AI_NAME}</b>
@@ -266,12 +297,12 @@ ${graph}${story?`<p class="story">${story}</p>`:''}
 <span>차지한 칸</span><b>${BT.mine('me').length}칸</b><b>${BT.mine('ai').length}칸</b>
 <span>사원 이상 직원</span><b>${up('me')}명</b><b>${up('ai')}명</b>
 <span class="tot">점수</span><b class="tot">${n0(m)}</b><b class="tot">${n0(a)}</b></div>
-<div class="acts"><button class="btn sec" data-a="tostart">설정 바꾸기</button><button class="btn pri" data-a="again">같은 설정으로 다시</button></div></div>`}
+<div class="acts"><button class="btn sec" data-a="${b.opt.camp&&m>a?'again':'tostart'}">${b.opt.camp?(m>a?'한 판 더':'지도로'):'처음 화면으로'}</button><button class="btn pri" data-a="${b.opt.camp&&m>a?'tostart':'again'}">${b.opt.camp?(m>a?'지도에서 다음 고르기':'다시 도전'):'같은 설정으로 다시'}</button></div></div>`}
 // 차례 창: 상대가 한 일 → 정산 → 다음 시장의 세 명을 한 줄씩 차례대로 보여 주고, 여기서 바로 데려옵니다
 function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
-  if(b.n===0)out.push(row(`서산시의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>`,'hd ai','hd'));
+  if(b.n===0)out.push(row(`${BT.CITY}의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>`,'hd ai','hd'));
   if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){
@@ -282,7 +313,7 @@ function turnH(items){
   else{const full=hand().length>=C.cap;
     out.push(row(`<span class="pickme">${full?`주민이 ${C.cap}명이라 데려올 수 없습니다. 먼저 합치거나, 짓거나, 내보내세요.`:'데려올 한 명을 누르세요.'}</span>`,'ask'+(full?' bad':''),'deal'));
     out.push(row(marketCards(still||U.opt.pace==='off'),'mk','mk'));
-    out.push(row(`<button class="btn sec" data-a="peek">${full?'주민 정리하러 가기':'판 먼저 보기'}</button>`,'acts'))}
+    out.push(row(`<button class="btn sec" data-a="peek">${full?'주민 정리하러 가기':'판 먼저 보기'}</button>${BT.REHIRE[b.opt.level]?`<button class="btn sec rh" data-a="rehire" ${b.rr>0?'':'disabled'}>재고용 <small>${b.rr>0?b.rr+'번 남음':'다 씀'}</small></button>`:''}`,'acts'))}
   return `<div class="sheet turn${still?' still':''}" style="--step:${still||U.opt.pace==='off'?0:STEP()}ms">${out.join('')}</div>`}
 let turnT=[];
 const stopShow=()=>{turnT.forEach(clearTimeout);turnT=[]};
@@ -317,10 +348,13 @@ function render(){
 // ----- 누르기 -----
 const ACT={
   opt(d){const v=d.v==='true'?true:d.v==='false'?false:isNaN(+d.v)?d.v:+d.v;U.opt[d.k]=v},
-  start(){BT.newBattle(U.opt);U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
+  city(d){U.city=+d.i;U.clv=null},clv(d){U.clv=+d.v},
+  camp(d){ACT.start({city:+d.i,level:+d.v})},
+  rehire(){const b=B();if(!BT.rehire()){toast(b.msg);return}U.undo=null;stopShow();U.fx={deal:true};seq([440,587,740],.07);toast(`시장의 주민을 새로 뽑았습니다. 재고용이 ${b.rr}번 남았습니다.`)},
+  start(o){const camp=o&&o.city!=null;BT.newBattle(Object.assign({},U.opt,camp?{city:o.city,level:o.level,camp:true}:{city:null,camp:false,hot:null,cold:null}));U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
     if(!calm()){U.peek=true;vsIntro(()=>{U.peek=false;render()})}},
-  again(){ACT.start()},
-  tostart(){BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
+  again(){const b=B();ACT.start(b&&b.opt.camp?{city:b.opt.city,level:b.opt.level}:null)},
+  tostart(){document.querySelectorAll('.banner,.bubble').forEach(e=>e.remove());const g=B();U.city=g&&g.opt.camp?g.opt.city:null;U.clv=null;BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
   pick(d){const b=B(),pel=calm()?null:document.querySelector(`#modal [data-a="pick"][data-j="${d.j}"]`),pim=pel&&pel.querySelector('img'),psrc=pim?[{r:pel.getBoundingClientRect(),src:pim.src}]:[];
