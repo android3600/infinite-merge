@@ -162,6 +162,69 @@ i,em,u{font-style:normal;text-decoration:none}
 .sheet .verdict.win{color:var(--me)}.sheet .verdict.lose{color:var(--ai)}
 #toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;max-width:400px;width:calc(100% - 28px);padding:10px 14px;border-radius:14px;background:#151A2D;color:#fff;font-size:13px;line-height:19px;text-align:center;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:opacity .2s ease}
 #toast.on{opacity:1}
+/* 조작 편의: 업종 색, 작은 주민 카드, 한 번 누르면 되는 일 */
+.cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.cards .card .art{height:50px}
+.cards.three{gap:8px}
+.cards.three .card .art{height:64px}
+.card .meta{padding:3px 4px 5px;gap:2px}
+.card .meta b{font-size:11px;line-height:14px}
+.cards.three .card .meta{padding:4px 6px 6px}
+.cards.three .card .meta b{font-size:13px;line-height:17px}
+.card .tb{font-size:9px;height:14px;padding:0 4px;left:2px;bottom:2px}
+.cards.three .card .tb{font-size:10px;height:16px;padding:0 5px}
+.ap{display:flex;gap:2px;overflow:hidden}
+.pill{flex:none;height:14px;padding:0 4px;border-radius:7px;background:var(--ic);color:#fff;font-size:9px;line-height:14px;font-weight:800;white-space:nowrap}
+.pill.sub{background:none;color:var(--ic);box-shadow:inset 0 0 0 1px var(--ic)}
+.cards.three .pill{height:16px;line-height:16px;font-size:10px;padding:0 6px;border-radius:8px}
+.tags{display:flex;flex-direction:column;gap:2px;margin-top:3px;min-height:34px}
+.tags i{font-size:10px;line-height:16px;font-weight:700;color:#0B5E36;background:#E6F6EC;border-radius:6px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.dim{opacity:.3}
+.card.fit{box-shadow:0 0 0 2px var(--green)}
+.card.on{box-shadow:0 0 0 3px var(--acc)}
+.slot{height:78px}
+.slot>span.ind{font-weight:800}
+.slot.lack .seat{visibility:hidden}
+.slot.lack::after{content:"빈자리";position:absolute;left:50%;transform:translateX(-50%);bottom:2px;height:14px;padding:0 4px;border-radius:7px;background:var(--red);color:#fff;font-size:9px;line-height:14px;font-weight:800}
+.todo{display:flex;flex-wrap:wrap;gap:6px}
+.todo button{flex:1 1 150px;min-height:48px;padding:6px 12px;border-radius:14px;background:#E6F6EC;text-align:left;transition:transform .12s ease}
+.todo button:active{transform:scale(.97)}
+.todo button b{display:block;font-size:13px;line-height:18px;color:#0B5E36}
+.todo button small{display:block;font-size:11px;line-height:15px;color:#3D6B52;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.todo button.warn{background:#FDECEC}
+.todo button.warn b{color:#A32020}
+.todo button.warn small{color:#8A4B4B;white-space:normal}
+.info h3 .x{margin-left:auto}
+.minis{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.minis span{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;background:var(--soft);border-radius:10px;padding:0 8px 0 2px;height:44px;overflow:hidden}
+.cands{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.cand{display:flex;align-items:center;gap:8px;min-height:48px;padding:2px 12px 2px 4px;border-radius:12px;background:var(--accbg);text-align:left;overflow:hidden}
+.cand span{display:flex;flex-direction:column}
+.cand b{font-size:13px;line-height:17px}
+.cand small{font-size:11px;line-height:14px;color:var(--sub)}
+.cand em{margin-left:auto;font-size:12px;font-weight:800;color:var(--acc);white-space:nowrap}
+.btn.wide{width:100%;margin-top:10px}
+.dock>div.one{grid-template-columns:auto 1fr}
+.dock>div.one .btn.sec{padding:0 12px;font-size:12px}
+/* 끌어다 놓기 */
+.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card img{pointer-events:none}
+.card.ghost{position:fixed;left:0;top:0;z-index:40;margin:0;pointer-events:none;box-shadow:0 22px 40px rgba(21,26,45,.32);transition:none;animation:none;opacity:1;will-change:transform}
+.card.lift{opacity:.25}
+body.dragging{cursor:grabbing}
+body.dragging .slot{animation:none}
+body.dragging .slot.can{box-shadow:0 0 0 2.5px var(--green)}
+body.dragging .slot.me.can{box-shadow:inset 0 0 0 2px var(--me),0 0 0 2.5px var(--green)}
+body.dragging .slot:not(.can){opacity:.45}
+body.dragging .slot.hover{transform:scale(1.1);background:#DDF5E7}
+body.dragging #handbox.hover{box-shadow:0 0 0 2.5px var(--green)}
+body.dragging.outable .dock>div{visibility:hidden}
+body.dragging.outable .dock::before{content:"여기에 놓으면 내보냅니다";position:absolute;inset:8px 14px calc(10px + env(safe-area-inset-bottom));border:2px dashed var(--mute);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--sub)}
+body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--red);background:#FDECEC}
+#tip{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:42;max-width:400px;width:calc(100% - 28px);padding:10px 14px;border-radius:14px;background:#0B5E36;color:#fff;font-size:13px;line-height:19px;font-weight:700;text-align:center;opacity:0;pointer-events:none}
+#tip.on{opacity:1}
+.cand em.up{color:#0E7A45}.cand em.down{color:var(--red)}
+.cand em{text-align:right;line-height:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -169,3 +232,4 @@ i,em,u{font-style:normal;text-decoration:none}
 <div class="app" id="root"></div>
 <div id="modal" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" aria-hidden="true"></div>

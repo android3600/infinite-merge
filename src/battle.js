@@ -60,7 +60,7 @@ function pick(j){
 function endTurn(){
   if(B.over)return false;
   if(!B.picked&&P('me').rs.length<C.cap&&B.market.cards.some(c=>!c.by))return fail('시장에서 한 명을 먼저 데려오세요.');
-  B.news=[];B.last=null;
+  B.news=[];
   if(B.market.first==='me')aiTurn('ai');
   closeMarket();return true}
 function closeMarket(){
