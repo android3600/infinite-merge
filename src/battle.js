@@ -39,15 +39,19 @@ const dayScore=w=>{const d=dayOf(w);return B.opt.score==='rev'?d.rev:d.rev-d.cos
 // 그 업종 건물을 지을 수 있는 같은 직급 주민이 가장 많은 묶음의 인원수 (상대에게 숫자만 공개)
 const cnt=(w,i)=>Math.max(0,...[0,1,2,3,4].map(g=>P(w).rs.filter(x=>x.g===g&&canWork(x.c,i)).length));
 // ----- 판 -----
+// 대전에서는 같은 주민이 두 번 나오지 않습니다: 두 회사의 대기실과 건물에 있는 주민은 시장과 합치기 결과에서 빠집니다
+const ALL=[...Array(150).keys()];
+const inPlay=()=>{const u=new Set();for(const w of['me','ai'])for(const x of P(w).rs)u.add(x.c);for(const b of B.slots)if(b)for(const x of b.staff)u.add(x.c);return u};
+const freshOf=(pool,skip)=>{const u=inPlay(),c=pool.filter(v=>!u.has(v)&&!(skip&&skip.includes(v)));return c.length?c[rnd(c.length)]:pool[rnd(pool.length)]};
 const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
 const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
 function newBattle(opt){
   opt=Object.assign({days:20,score:'profit',level:1,first:'me',rebuild:5},opt||{});
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
-  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,rnd(150),0);
+  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,freshOf(ALL),0);
   openMarket();return B}
 function openMarket(){
-  const cs=[];while(cs.length<3){const c=rnd(150);if(!cs.includes(c))cs.push(c)}
+  const cs=[];while(cs.length<3)cs.push(freshOf(ALL,cs));
   B.market={first:B.first,cards:cs.map(c=>({c,by:null}))};B.picked=false;B.offers={};
   B.news.push({t:'market',first:B.first});
   if(B.first==='ai')aiTurn('ai')}
@@ -76,7 +80,7 @@ function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&
 // 같은 직급 3명 → 한 직급 위 1명. 적성이 모두 같으면 그 적성에서, 아니면 150명 중 무작위
 function merge(w,ids){
   if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
-  const x=give(w,same?a*15+rnd(15):rnd(150),R[0].g+1);if(w==='me')B.last=x.id;return x}
+  const x=give(w,freshOf(same?ALL.slice(a*15,a*15+15):ALL),R[0].g+1);if(w==='me')B.last=x.id;return x}
 // 그 칸에 등급 g 건물을 놓을 수 있는가: 빈 칸이면 5칸 미만일 때, 내 칸이면 더 높은 등급일 때(다시 짓기)
 const slotOk=(w,i,g)=>{const s=B.slots[i];return s?s.o===w&&s.g<g:mine(w).length<C.maxSlots};
 // 그 칸에 지을 때 필요한 인원: 새로 지으면 5명, 내 칸을 다시 지으면 B.opt.rebuild 명 (정한 규칙은 5명, 3명은 실험용)

@@ -43,6 +43,11 @@ ok(!BT.pick(0)&&BT.endTurn(),'a full hand cannot pick but may pass');
 b=BT.newBattle({days:1,first:'me',score:'profit'});b.slots[0]={o:'me',i:0,k:2,g:0,staff:[{id:500,c:0,g:0}]};const d0=BT.dayOf('me');
 for(let t=0;t<3;t++){BT.pick(b.market.cards.findIndex(c=>!c.by));BT.endTurn()}
 ok(b.over&&Math.abs(b.P.me.rev-d0.rev)<1e-6&&Math.abs(BT.score('me')-(d0.rev-d0.cost))<1e-6&&BT.score('me','rev')===b.P.me.rev,'one day settles once; profit and revenue scores differ by costs');
+// 같은 주민은 두 번 나오지 않음
+b=BT.newBattle({days:20,first:'me'});
+for(let t=0;t<40&&!b.over;t++){const used=new Set();for(const w of['me','ai'])for(const x of b.P[w].rs)used.add(x.c);for(const s of b.slots)if(s)for(const x of s.staff)used.add(x.c);
+  const free=b.market.cards.filter(c=>!c.by);ok(free.every(c=>!used.has(c.c))&&new Set(b.market.cards.map(c=>c.c)).size===3,'market never offers a resident who is already in play');
+  BT.aiTurn('me',2);b.picked=true;BT.endTurn()}
 // 자동 대전: 끝까지 가고 규칙을 어기지 않음
 for(let r=0;r<40;r++){const g=BT.simGame({days:20,level:r%3,first:r%2?'me':'ai',rebuild:r%4?5:3},2);
   const me=BT.mine('me'),ai=BT.mine('ai');

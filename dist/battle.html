@@ -653,15 +653,19 @@ const dayScore=w=>{const d=dayOf(w);return B.opt.score==='rev'?d.rev:d.rev-d.cos
 // 그 업종 건물을 지을 수 있는 같은 직급 주민이 가장 많은 묶음의 인원수 (상대에게 숫자만 공개)
 const cnt=(w,i)=>Math.max(0,...[0,1,2,3,4].map(g=>P(w).rs.filter(x=>x.g===g&&canWork(x.c,i)).length));
 // ----- 판 -----
+// 대전에서는 같은 주민이 두 번 나오지 않습니다: 두 회사의 대기실과 건물에 있는 주민은 시장과 합치기 결과에서 빠집니다
+const ALL=[...Array(150).keys()];
+const inPlay=()=>{const u=new Set();for(const w of['me','ai'])for(const x of P(w).rs)u.add(x.c);for(const b of B.slots)if(b)for(const x of b.staff)u.add(x.c);return u};
+const freshOf=(pool,skip)=>{const u=inPlay(),c=pool.filter(v=>!u.has(v)&&!(skip&&skip.includes(v)));return c.length?c[rnd(c.length)]:pool[rnd(pool.length)]};
 const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
 const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
 function newBattle(opt){
   opt=Object.assign({days:20,score:'profit',level:1,first:'me',rebuild:5},opt||{});
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
-  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,rnd(150),0);
+  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,freshOf(ALL),0);
   openMarket();return B}
 function openMarket(){
-  const cs=[];while(cs.length<3){const c=rnd(150);if(!cs.includes(c))cs.push(c)}
+  const cs=[];while(cs.length<3)cs.push(freshOf(ALL,cs));
   B.market={first:B.first,cards:cs.map(c=>({c,by:null}))};B.picked=false;B.offers={};
   B.news.push({t:'market',first:B.first});
   if(B.first==='ai')aiTurn('ai')}
@@ -690,7 +694,7 @@ function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&
 // 같은 직급 3명 → 한 직급 위 1명. 적성이 모두 같으면 그 적성에서, 아니면 150명 중 무작위
 function merge(w,ids){
   if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
-  const x=give(w,same?a*15+rnd(15):rnd(150),R[0].g+1);if(w==='me')B.last=x.id;return x}
+  const x=give(w,freshOf(same?ALL.slice(a*15,a*15+15):ALL),R[0].g+1);if(w==='me')B.last=x.id;return x}
 // 그 칸에 등급 g 건물을 놓을 수 있는가: 빈 칸이면 5칸 미만일 때, 내 칸이면 더 높은 등급일 때(다시 짓기)
 const slotOk=(w,i,g)=>{const s=B.slots[i];return s?s.o===w&&s.g<g:mine(w).length<C.maxSlots};
 // 그 칸에 지을 때 필요한 인원: 새로 지으면 5명, 내 칸을 다시 지으면 B.opt.rebuild 명 (정한 규칙은 5명, 3명은 실험용)
@@ -916,7 +920,7 @@ ${bo?`<button class="btn pri wide" data-a="doBuild" data-i="${i}">${IND[i]} 건�
   const cs=me?hand().filter(x=>x.g<=s.g&&canWork(x.c,s.i)).sort((a,b)=>gain(b,s)-gain(a,s)).slice(0,4):[];
   return `<section class="box info"><h3>${BLD[s.i][s.k]} <span class="chip" style="background:${tint(s.g,.16)}">${GN[s.g]}</span><span class="chip">${TYPE[s.k]}</span><span class="chip" style="background:${me?'var(--mebg)':'var(--aibg)'};color:${me?'var(--me)':'var(--ai)'}">${me?'내 건물':'상대 건물'}</span><button class="mini x" data-a="unslot" aria-label="닫기">닫기</button></h3>
 <div class="staffs">${st}</div>
-${cs.length?`<p class="muted" style="margin-top:8px">${free?'누르면 직원으로 들어갑니다.':`누르면 ${chName(s.staff[weakest(s)].c)}와(과) 바꿉니다.`}</p><div class="cands">${cs.map(x=>`<button class="cand" data-a="put" data-id="${x.id}">${pimg(x.c,32,40)}<span><b>${chName(x.c)}${wanted(x.c,s)?' ★':''}</b><small>${RN[x.g]} · ${chApt(x.c)===s.i?'주 적성':'부 적성 0.9배'}</small></span><em>하루 ${sg(gain(x,s))}원${free?'':`<br>지금보다 ${sg(gain(x,s)-gain(s.staff[weakest(s)],s))}원`}</em></button>`).join('')}</div>`:me&&free?'<p style="margin-top:6px;color:var(--red);font-weight:700">직원이 없으면 매출이 없습니다. 이 업종에서 일할 수 있는 주민을 시장에서 데려오세요.</p>':''}
+${cs.length?`<p class="muted" style="margin-top:8px">${free?'누르면 직원으로 들어갑니다.':`누르면 ${chName(s.staff[weakest(s)].c)}와(과) 바꿉니다.`}</p><div class="cands">${cs.map(x=>`<button class="cand" data-a="put" data-id="${x.id}">${pimg(x.c,32,40)}<span><b>${chName(x.c)}${wanted(x.c,s)?' ★':''}</b><small>${RN[x.g]} · ${chApt(x.c)===s.i?'주 적성':'부 적성 0.9배'}</small></span>${(()=>{const d=free?gain(x,s):gain(x,s)-gain(s.staff[weakest(s)],s);return `<em class="${d>0?'up':'down'}">${free?'넣으면':'바꾸면'}<br>하루 ${sg(d)}원</em>`})()}</button>`).join('')}</div>`:me&&free?'<p style="margin-top:6px;color:var(--red);font-weight:700">직원이 없으면 매출이 없습니다. 이 업종에서 일할 수 있는 주민을 시장에서 데려오세요.</p>':''}
 ${bo?`<button class="btn pri wide" data-a="doBuild" data-i="${i}">${GN[bo.g]} 건물로 다시 짓기</button>`:''}
 <div class="rows"><span>찾는 인재</span><b>${TRAIT[wantOf(s.i,s.k)]} (${IND[s.i]} 주 적성)</b><span>하루 매출</span><b>${n0(rev)}원</b><span>하루 급여·유지비</span><b>${n0(cost)}원</b><span>하루 이익</span><b>${sg(rev-cost)}원</b></div></section>`}
 function marketCards(){
