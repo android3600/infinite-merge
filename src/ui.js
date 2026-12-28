@@ -191,12 +191,12 @@ function render(){
     if(T[0].t==='r'){
       const mixed=T.length===5&&!c.sameG,up=c.build&&c.bg>0;
       acts=`<button class="btn pri" data-a="merge" ${c.merge?'':'disabled'}>합치기</button>${c.build?c.inds.map(i=>`<button class="btn pri" data-a="build" data-i="${i}">${c.inds.length>1?IND[i]+' 짓기':'건물 짓기'}</button>`).join(''):'<button class="btn pri" disabled>건물 짓기</button>'}`;
-      t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div>${(S.hq>=2&&c.merge)||(S.hq>=3&&c.build)?`<div class="tacts prem">${S.hq>=2&&c.merge?`<button class="btn gold" data-a="askTrain">연수 합치기 · ${wonS(TRAIN[trayRes()[0].g+1])}</button>`:''}${S.hq>=3&&c.build?c.inds.map(i=>`<button class="btn gold" data-a="askPlan" data-i="${i}">${c.inds.length>1?IND[i]+' ':''}지정 건축 · ${wonS(PLAN[c.bg])}</button>`).join(''):''}</div>`:''}<p class="hint">${mixed?'<b class="warn">건물을 지으려면 5명의 직급이 같아야 합니다.</b>':up?`${RN[c.bg]} 5명으로 지으면 ${GN[c.bg]} 건물이 나옵니다`:'같은 직급 3장은 합치기, 직급이 같고 한 업종에서 일할 수 있는(주·부 적성) 5장은 건물 짓기. 배치는 카드를 도시 칸으로 끌어다 놓으세요'}</p>`;
+      t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="clearTray">전체 취소</button></div>${(S.hq>=2&&c.merge)||(S.hq>=3&&c.build)?`<div class="tacts prem">${S.hq>=2&&c.merge?`<button class="btn gold" data-a="askTrain">연수 합치기 · ${wonS(TRAIN[trayRes()[0].g+1])}</button>`:''}${S.hq>=3&&c.build?c.inds.map(i=>`<button class="btn gold" data-a="askPlan" data-i="${i}">${c.inds.length>1?IND[i]+' ':''}지정 건축 · ${wonS(PLAN[c.bg])}</button>`).join(''):''}</div>`:''}<p class="hint">${mixed?'<b class="warn">건물을 지으려면 5명의 직급이 같아야 합니다.</b>':up?`${RN[c.bg]} 5명으로 지으면 ${GN[c.bg]} 건물이 나옵니다`:'같은 직급 3장은 합치기, 직급이 같고 한 업종에서 일할 수 있는(주·부 적성) 5장은 건물 짓기. 배치는 카드를 도시 칸으로 끌어다 놓으세요'}</p>`;
     }else if(T[0].t==='o'){
-      t=`<div class="titems">${items}</div><div class="tacts"><button class="btn pri" data-a="mergeO" ${c.mergeO?'':'disabled'}>합치기</button><button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div><p class="hint">${c.mergeO?'합치면 '+GN[T[0].g+1]+' '+(c.oKind==='same'?OPTN[T[0].i][T[0].k][T[0].j]+' 확정':c.oKind==='bld'?BLD[T[0].i][T[0].k]+' 카드 3종 중 하나':c.oKind==='ind'?IND[T[0].i]+' 카드 15종 중 하나':'150종 중 하나')+'가 나옵니다':T.length===3&&T[0].g>=4&&T.every(x=>x.g===4)?'전설 옵션은 더 합칠 수 없습니다':'같은 등급 옵션 3장을 올리면 합칠 수 있습니다. 같은 카드·건물·업종끼리 모을수록 결과가 좁혀집니다'}</p>`;
+      t=`<div class="titems">${items}</div><div class="tacts"><button class="btn pri" data-a="mergeO" ${c.mergeO?'':'disabled'}>합치기</button><button class="btn sec" data-a="clearTray">전체 취소</button></div><p class="hint">${c.mergeO?'합치면 '+GN[T[0].g+1]+' '+(c.oKind==='same'?OPTN[T[0].i][T[0].k][T[0].j]+' 확정':c.oKind==='bld'?BLD[T[0].i][T[0].k]+' 카드 3종 중 하나':c.oKind==='ind'?IND[T[0].i]+' 카드 15종 중 하나':'150종 중 하나')+'가 나옵니다':T.length===3&&T[0].g>=4&&T.every(x=>x.g===4)?'전설 옵션은 더 합칠 수 없습니다':'같은 등급 옵션 3장을 올리면 합칠 수 있습니다. 같은 카드·건물·업종끼리 모을수록 결과가 좁혀집니다'}</p>`;
     }else{
       acts=`<button class="btn pri" data-a="mergeB" ${c.mergeB?'':'disabled'}>합치기</button>`;
-      t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="discard">버리기 ${won(c.fee)}</button></div>${S.hq>=3&&c.mergeB?`<div class="tacts prem"><button class="btn gold" data-a="askPlan">지정 건축 · ${wonS(PLAN[T[0].g+1])}</button></div>`:''}<p class="hint">같은 등급 3장은 합치기. 업종이 섞이면 업종도 무작위. 배치는 건물 카드를 그 업종 칸으로 끌어다 놓으세요</p>`;
+      t=`<div class="titems">${items}</div><div class="tacts">${acts}<button class="btn sec" data-a="clearTray">전체 취소</button></div>${S.hq>=3&&c.mergeB?`<div class="tacts prem"><button class="btn gold" data-a="askPlan">지정 건축 · ${wonS(PLAN[T[0].g+1])}</button></div>`:''}<p class="hint">같은 등급 3장은 합치기. 업종이 섞이면 업종도 무작위. 배치는 건물 카드를 그 업종 칸으로 끌어다 놓으세요</p>`;
     }
   }
   $('tray').innerHTML=t;$('tray').hidden=!T.length;
@@ -682,6 +682,7 @@ const ACT={
     for(const x of q.slice(0,5)){const r=x.r;fx(r.t==='r'?{t:'card',k:'r',id:r.id,c:r.c,g:r.g,big:1}:{t:'card',k:r.t,key:r.key,big:1})}
     const r0=q[0].r;S.tab=r0.t;S.tray=[];S.last=r0.t==='r'?r0.id:r0.key;S.page='city';S.toast=q.length>5?`보상 카드 ${q.length}장을 받았습니다. 나머지는 보관함에서 확인하세요.`:q.length>1?`보상 카드 ${q.length}장을 받았습니다.`:'보상 카드를 받았습니다.'},
   fold:e=>{const t=e.dataset.t,g=e.dataset.g;S.fold=S.fold||{};const F=S.fold[t]=S.fold[t]||{};if(F[g])delete F[g];else F[g]=1},
+  clearTray:()=>{S.tray=[]},
   handView:e=>{S.flat=e.dataset.v==='1'},
   foldAll:e=>{const t=e.dataset.t;S.fold=S.fold||{};S.fold[t]={};if(e.dataset.v==='1')for(let i=0;i<10;i++)S.fold[t][i]=1},
   cloudCancel:()=>{cloudAsk=null},
