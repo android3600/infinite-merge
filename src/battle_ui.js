@@ -17,7 +17,7 @@ const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const n0=v=>Math.round(v).toLocaleString('ko-KR');
 const sg=v=>(v<0?'−':'+')+n0(Math.abs(v)); // 부호를 붙인 금액
 const KEY='hapseong-battle-v1',OKEY='hapseong-battle-opt';
-const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0,lastN:-1,talk:0,city:null,clv:null};
+const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true,motion:'auto'},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0,lastN:-1,talk:0,city:null,clv:null};
 const B=()=>BT.B,C=BT.C;
 const save=()=>{try{if(BT.B)localStorage.setItem(KEY,JSON.stringify(BT.B));else localStorage.removeItem(KEY);localStorage.setItem(OKEY,JSON.stringify(U.opt))}catch(e){}};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);U.opt.score='profit'; // 점수는 이익으로만 셉니다
@@ -39,7 +39,10 @@ const SND={pick:()=>seq([660,880],.07),put:()=>seq([523,784],.09),build:()=>seq(
 // 숫자가 0에서 목표까지 올라가는 연출
 function countUp(el,to,ms){const t0=performance.now(),step=t=>{const k=Math.min(1,(t-t0)/ms),v=to*(1-Math.pow(1-k,3));el.textContent=sg(v);if(k<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
 // ----- 움직이는 효과: 화면 위로 조각을 날려 보냅니다 (연출 속도가 '끔'이거나 움직임 줄이기 설정이면 건너뜀) -----
-const calm=()=>U.opt.pace==='off'||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+// 기기(운영체제)의 '움직임 줄이기'가 켜져 있으면 효과를 끕니다. 설정에서 '항상 켬'을 고르면 기기 설정과 상관없이 켭니다
+const osReduce=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+const reduced=()=>U.opt.motion!=='on'&&osReduce();
+const calm=()=>U.opt.pace==='off'||reduced();
 const AFTER=[]; // 화면을 그린 직후에 한 번 실행할 일
 const mid=r=>({x:r.left+r.width/2,y:r.top+r.height/2});
 function fly(html,from,to,o){
@@ -167,10 +170,12 @@ const RULES=`<ol>
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
 <p class="lead">한 도시의 10칸을 그 도시 사장님과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+${reduced()?'<div class="motionnote"><b>움직임 효과가 꺼져 있습니다</b>이 기기(윈도우·휴대폰)의 "애니메이션 효과" 또는 "움직임 줄이기" 설정 때문에 카드가 날아가는 효과, 건물이 솟는 효과가 보이지 않습니다.<button class="btn" data-a="opt" data-k="motion" data-v="on">이 게임에서는 효과 켜기</button></div>':''}
 ${campH()}
 <section class="box"><h2>설정</h2>
 <div class="optrow"><span>한 판 길이<small>하루에 시장 3번</small></span>${seg('days',[[15,'15일'],[20,'20일'],[30,'30일']])}</div>
 <div class="optrow"><span>연출 속도<small>상대가 한 일, 정산, 시장이 차례로 나오는 빠르기</small></span>${seg('pace',[['slow','천천히'],['normal','보통'],['off','끔']])}</div>
+<div class="optrow"><span>움직임 효과<small>${osReduce()?'이 기기는 움직임 줄이기가 켜져 있습니다':'기기에서 움직임 줄이기를 켜 두면 꺼집니다'}</small></span>${seg('motion',[['auto','기기 설정대로'],['on','항상 켬']])}</div>
 <div class="optrow"><span>소리</span>${seg('snd',[[true,'켬'],[false,'끔']])}</div>
 <div class="optrow"><span>자동 넘김<small>할 일이 없으면 데려온 뒤 저절로 다음 시장</small></span>${seg('auto',[[true,'켬'],[false,'끔']])}</div>
 </section>
@@ -334,6 +339,7 @@ function modalH(){
 // 새로 온 주민의 등장 움직임은 처음 그릴 때 한 번만 (화면을 다시 그릴 때마다 되풀이되지 않게)
 let fresh=null,seen=null;
 function render(){
+  document.documentElement.classList.toggle('nomotion',reduced());
   {const g=B();document.documentElement.classList.toggle('lastdays',!!(g&&!g.over&&Math.floor(g.n/C.perDay)+1>g.opt.days-3))}
   U.todo=todo();
   const last=B()?B().last:null;fresh=last!==seen?last:null;seen=last;
