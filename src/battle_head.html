@@ -303,6 +303,31 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .quote{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--aibg);color:#5C2C10;font-size:14px;line-height:20px;font-weight:700}
 .quote small{display:block;font-size:11px;font-weight:600;color:var(--ai);margin-top:2px}
 .tl.hd .say{font-size:13px;color:#5C2C10;font-weight:700}
+/* 승부가 갈리는 순간의 효과 */
+.flyer{position:fixed;z-index:35;pointer-events:none;display:flex;align-items:center;justify-content:center;will-change:transform}
+.coin{display:block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9A6,#F5B400 60%,#B77900);box-shadow:0 0 0 1.5px #8A5A00}
+.slot.fxb{animation:none}
+.slot.fxb>img{animation:riseup .55s cubic-bezier(.3,1.5,.5,1) .4s both}
+@keyframes riseup{from{transform:translateY(26px) scale(.5);opacity:0}}
+.slot.fxb::before{animation-delay:.6s}
+.slot.fxb .pop{animation-delay:.6s}
+.slot.fxp{overflow:visible;z-index:3;animation:nudge .45s ease .6s}
+.slot.fxp .pop{background:var(--me);animation-delay:.7s}
+.slot.ai.fxp .pop{background:var(--ai)}
+.slot.fxb .lnk,.slot.fxp .lnk,.slot.fxa .lnk{animation:linkpop .6s cubic-bezier(.3,1.8,.5,1) .7s both}
+@keyframes linkpop{from{transform:translateX(-50%) scale(0)}60%{transform:translateX(-50%) scale(1.5)}}
+.slot .flag{position:absolute;right:7px;top:-12px;width:2px;height:24px;background:#5C2C10;border-radius:1px;z-index:4;transform-origin:50% 100%;animation:plant .5s cubic-bezier(.3,1.7,.5,1) .15s both}
+.slot .flag::after{content:"";position:absolute;left:2px;top:0;border-left:13px solid var(--ai);border-top:6px solid transparent;border-bottom:6px solid transparent}
+@keyframes plant{from{transform:translateY(-40px) rotate(-25deg);opacity:0}}
+.slot .spk{position:absolute;left:50%;top:9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#FFB02E;z-index:4;pointer-events:none;animation:spark .8s ease-out .55s both}
+.slot.fxa .spk{animation-delay:.3s}
+@keyframes spark{from{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}to{transform:rotate(var(--a)) translateY(-40px) scale(.3);opacity:0}}
+.slot.danger{animation:danger .7s ease-in-out infinite alternate}
+@keyframes danger{from{box-shadow:0 0 0 0 rgba(224,103,42,0)}to{box-shadow:0 0 0 3px rgba(224,103,42,.85)}}
+.banner{position:fixed;left:50%;top:38%;z-index:45;padding:10px 26px;border-radius:20px;font-size:30px;line-height:40px;font-weight:800;color:#fff;white-space:nowrap;pointer-events:none;box-shadow:0 14px 40px rgba(21,26,45,.35);animation:bannerin 1.6s cubic-bezier(.3,1.5,.5,1) both}
+.banner.me{background:linear-gradient(135deg,#6B5CF0,#4B3BD9)}
+.banner.ai{background:linear-gradient(135deg,#F0823E,#C9541B)}
+@keyframes bannerin{0%{transform:translate(-50%,-50%) scale(.2) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(2deg);opacity:1}28%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-70%) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
