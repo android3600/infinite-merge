@@ -260,6 +260,7 @@ function gameH(){
   const ss=U.slot!=null&&!U.sel.length?b.slots[U.slot]:null,fit=x=>U.slot==null||U.sel.length||(ss&&ss.o==='ai')?'':canWork(x.c,U.slot)?' fit':' dim';
   return `<header class="top"><div class="trow"><b>${BT.CITY}${b.opt.camp?' · '+LV[b.opt.level]:''}</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
+${reduced()?'<div class="motionbar"><span>기기 설정 때문에 움직임 효과가 꺼져 있습니다</span><button data-a="opt" data-k="motion" data-v="on">효과 켜기</button></div>':''}
 <section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div></section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
