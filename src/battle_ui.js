@@ -96,7 +96,8 @@ const RULES=`<ol>
 </ol>`;
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
-<p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_NAME}</b>와 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+<p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_FULL}</b>과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+<p class="quote">“${BT.AI_LINE}” <small>— ${BT.AI_FULL}</small></p>
 <section class="box"><h2>규칙</h2>${RULES}</section>
 <section class="box"><h2>설정 <small>바꿔 가며 비교해 보세요</small></h2>
 <div class="optrow"><span>한 판 길이<small>하루에 시장 3번</small></span>${seg('days',[[15,'15일'],[20,'20일'],[30,'30일']])}</div>
@@ -107,7 +108,7 @@ function startH(){return `<div class="start">
 </section>
 <button class="btn pri" data-a="start">대전 시작</button>
 <a class="link" href="index.html">무한 모드로 돌아가기</a>
-<p class="muted" style="margin-top:14px;text-align:center">경쟁사 이름과 수치는 임시입니다.</p>
+<p class="muted" style="margin-top:14px;text-align:center">수치는 임시입니다.</p>
 </div>`}
 // ----- 대전 화면 -----
 function okSlots(){const R=selRes(),s=new Set();if(R.length===1)for(const i of INDS)if(BT.seatOk('me',R[0],i))s.add(i);for(const i of BT.buildInds('me',U.sel))s.add(i);return s}
@@ -214,6 +215,7 @@ function resultH(){
 function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
+  if(b.n===0)out.push(row(`서산시의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>`,'hd ai','hd'));
   if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){

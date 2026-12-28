@@ -300,6 +300,9 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .trow .last{height:18px;padding:0 6px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;line-height:18px;font-weight:800;display:inline-block;margin-left:2px}
 .offer .wn{font-size:11px;line-height:15px;font-weight:700;color:var(--red);text-align:left;align-self:stretch;margin-top:4px}
 .sc small{white-space:nowrap}
+.quote{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--aibg);color:#5C2C10;font-size:14px;line-height:20px;font-weight:700}
+.quote small{display:block;font-size:11px;font-weight:600;color:var(--ai);margin-top:2px}
+.tl.hd .say{font-size:13px;color:#5C2C10;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -670,7 +673,26 @@ const C={
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
-const AI_NAME='옆 동네 상사'; // 임시 이름
+// 충남 15개 시·군의 경쟁사 사장님. tier 0 초반(쉬움) · 1 중반(보통) · 2 후반(어려움), style 은 성격(안): rush 속공형 · craft 품질형 · block 견제형
+// 지금 체험판은 서산시만 열려 있어 BOSSES[0] 을 씁니다. 정복전에서 도시마다 이 표를 씁니다
+const BOSSES=[
+  {city:'서산시',tag:'알싸한',name:'마육쪽',tier:0,style:'rush',line:'우리 마늘은 여섯 쪽, 내 가게는 다섯 칸!'},
+  {city:'태안군',tag:'옆걸음',name:'게장수',tier:0,style:'block',line:'나는 옆으로 가도 매출은 위로 갑니다.'},
+  {city:'당진시',tag:'무쇠팔',name:'철강한',tier:0,style:'craft',line:'두드릴수록 단단해지는 게 쇠랑 내 장사요.'},
+  {city:'홍성군',tag:'광천',name:'김바삭',tier:0,style:'rush',line:'눅눅한 장사는 안 합니다.'},
+  {city:'예산군',tag:'새콤달콤',name:'사과연',tier:0,style:'block',line:'먼저 사과드립니다. 그 칸은 제 겁니다.'},
+  {city:'아산시',tag:'뜨끈뜨끈',name:'온천수',tier:1,style:'craft',line:'장사는 뜨끈할 때 해야지요.'},
+  {city:'천안시',tag:'삼거리',name:'호두알',tier:1,style:'rush',line:'단단한 건 껍데기만이 아닙니다.'},
+  {city:'공주시',tag:'토실토실',name:'방알밤',tier:1,style:'craft',line:'가시는 밖에, 실속은 안에.'},
+  {city:'청양군',tag:'눈물 쏙',name:'고매운',tier:1,style:'block',line:'울어도 소용없습니다.'},
+  {city:'보령시',tag:'미끌미끌',name:'진흙탕',tier:1,style:'block',line:'진흙탕 싸움이라면 자신 있습니다.'},
+  {city:'부여군',tag:'왕년의',name:'백제왕',tier:2,style:'craft',line:'칠백 년 장사한 집안입니다.'},
+  {city:'서천군',tag:'한 잔만',name:'소곡주',tier:2,style:'rush',line:'딱 한 잔만 하고 가게 하나 더 엽시다.'},
+  {city:'논산시',tag:'각 잡힌',name:'조교관',tier:2,style:'rush',line:'매출, 앞으로 가!'},
+  {city:'계룡시',tag:'별 셋',name:'장군감',tier:2,style:'block',line:'작전은 이미 끝났습니다.'},
+  {city:'금산군',tag:'6년근',name:'인삼근',tier:2,style:'craft',line:'장사는 6년은 묵어야 맛이 납니다.'}
+];
+const BOSS=BOSSES[0],AI_NAME=BOSS.name+' 사장',AI_FULL=`'${BOSS.tag}' ${BOSS.name} 사장`,AI_LINE=BOSS.line;
 let B=null;
 const other=w=>w==='me'?'ai':'me';
 const P=w=>B.P[w];
@@ -835,7 +857,7 @@ function simGame(opt,meLevel){
   newBattle(opt);if(meLevel==null)meLevel=B.opt.level;
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
-return{C,AI_NAME,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,AI_NAME,AI_FULL,AI_LINE,BOSSES,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 </script>
 <script>
@@ -937,7 +959,8 @@ const RULES=`<ol>
 </ol>`;
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
-<p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_NAME}</b>와 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+<p class="lead">서산시 10칸을 경쟁사 <b>${BT.AI_FULL}</b>과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+<p class="quote">“${BT.AI_LINE}” <small>— ${BT.AI_FULL}</small></p>
 <section class="box"><h2>규칙</h2>${RULES}</section>
 <section class="box"><h2>설정 <small>바꿔 가며 비교해 보세요</small></h2>
 <div class="optrow"><span>한 판 길이<small>하루에 시장 3번</small></span>${seg('days',[[15,'15일'],[20,'20일'],[30,'30일']])}</div>
@@ -948,7 +971,7 @@ function startH(){return `<div class="start">
 </section>
 <button class="btn pri" data-a="start">대전 시작</button>
 <a class="link" href="index.html">무한 모드로 돌아가기</a>
-<p class="muted" style="margin-top:14px;text-align:center">경쟁사 이름과 수치는 임시입니다.</p>
+<p class="muted" style="margin-top:14px;text-align:center">수치는 임시입니다.</p>
 </div>`}
 // ----- 대전 화면 -----
 function okSlots(){const R=selRes(),s=new Set();if(R.length===1)for(const i of INDS)if(BT.seatOk('me',R[0],i))s.add(i);for(const i of BT.buildInds('me',U.sel))s.add(i);return s}
@@ -1055,6 +1078,7 @@ function resultH(){
 function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
+  if(b.n===0)out.push(row(`서산시의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>`,'hd ai','hd'));
   if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){

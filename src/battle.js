@@ -24,7 +24,26 @@ const C={
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
-const AI_NAME='옆 동네 상사'; // 임시 이름
+// 충남 15개 시·군의 경쟁사 사장님. tier 0 초반(쉬움) · 1 중반(보통) · 2 후반(어려움), style 은 성격(안): rush 속공형 · craft 품질형 · block 견제형
+// 지금 체험판은 서산시만 열려 있어 BOSSES[0] 을 씁니다. 정복전에서 도시마다 이 표를 씁니다
+const BOSSES=[
+  {city:'서산시',tag:'알싸한',name:'마육쪽',tier:0,style:'rush',line:'우리 마늘은 여섯 쪽, 내 가게는 다섯 칸!'},
+  {city:'태안군',tag:'옆걸음',name:'게장수',tier:0,style:'block',line:'나는 옆으로 가도 매출은 위로 갑니다.'},
+  {city:'당진시',tag:'무쇠팔',name:'철강한',tier:0,style:'craft',line:'두드릴수록 단단해지는 게 쇠랑 내 장사요.'},
+  {city:'홍성군',tag:'광천',name:'김바삭',tier:0,style:'rush',line:'눅눅한 장사는 안 합니다.'},
+  {city:'예산군',tag:'새콤달콤',name:'사과연',tier:0,style:'block',line:'먼저 사과드립니다. 그 칸은 제 겁니다.'},
+  {city:'아산시',tag:'뜨끈뜨끈',name:'온천수',tier:1,style:'craft',line:'장사는 뜨끈할 때 해야지요.'},
+  {city:'천안시',tag:'삼거리',name:'호두알',tier:1,style:'rush',line:'단단한 건 껍데기만이 아닙니다.'},
+  {city:'공주시',tag:'토실토실',name:'방알밤',tier:1,style:'craft',line:'가시는 밖에, 실속은 안에.'},
+  {city:'청양군',tag:'눈물 쏙',name:'고매운',tier:1,style:'block',line:'울어도 소용없습니다.'},
+  {city:'보령시',tag:'미끌미끌',name:'진흙탕',tier:1,style:'block',line:'진흙탕 싸움이라면 자신 있습니다.'},
+  {city:'부여군',tag:'왕년의',name:'백제왕',tier:2,style:'craft',line:'칠백 년 장사한 집안입니다.'},
+  {city:'서천군',tag:'한 잔만',name:'소곡주',tier:2,style:'rush',line:'딱 한 잔만 하고 가게 하나 더 엽시다.'},
+  {city:'논산시',tag:'각 잡힌',name:'조교관',tier:2,style:'rush',line:'매출, 앞으로 가!'},
+  {city:'계룡시',tag:'별 셋',name:'장군감',tier:2,style:'block',line:'작전은 이미 끝났습니다.'},
+  {city:'금산군',tag:'6년근',name:'인삼근',tier:2,style:'craft',line:'장사는 6년은 묵어야 맛이 납니다.'}
+];
+const BOSS=BOSSES[0],AI_NAME=BOSS.name+' 사장',AI_FULL=`'${BOSS.tag}' ${BOSS.name} 사장`,AI_LINE=BOSS.line;
 let B=null;
 const other=w=>w==='me'?'ai':'me';
 const P=w=>B.P[w];
@@ -189,6 +208,6 @@ function simGame(opt,meLevel){
   newBattle(opt);if(meLevel==null)meLevel=B.opt.level;
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
-return{C,AI_NAME,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,AI_NAME,AI_FULL,AI_LINE,BOSSES,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 if(typeof module!=='undefined')module.exports=BT;
