@@ -46,7 +46,7 @@ const freshOf=(pool,skip)=>{const u=inPlay(),c=pool.filter(v=>!u.has(v)&&!(skip&
 const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
 const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
 function newBattle(opt){
-  opt=Object.assign({days:20,score:'profit',level:1,first:'me',rebuild:5},opt||{});
+  opt=Object.assign({days:20,score:'profit',level:1,first:'me'},opt||{});
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
   for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,freshOf(ALL),0);
   openMarket();return B}
@@ -81,10 +81,10 @@ function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&
 function merge(w,ids){
   if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
   const x=give(w,freshOf(same?ALL.slice(a*15,a*15+15):ALL),R[0].g+1);if(w==='me')B.last=x.id;return x}
-// 그 칸에 등급 g 건물을 놓을 수 있는가: 빈 칸이면 5칸 미만일 때, 내 칸이면 더 높은 등급일 때(다시 짓기)
-const slotOk=(w,i,g)=>{const s=B.slots[i];return s?s.o===w&&s.g<g:mine(w).length<C.maxSlots};
-// 그 칸에 지을 때 필요한 인원: 새로 지으면 5명, 내 칸을 다시 지으면 B.opt.rebuild 명 (정한 규칙은 5명, 3명은 실험용)
-const need=(w,i)=>{const s=B.slots[i];return s&&s.o===w?(B.opt.rebuild||5):5};
+// 그 칸에 건물을 놓을 수 있는가: 빈 칸이고 내 칸이 5칸 미만일 때. 지은 건물은 다시 짓거나 등급을 올릴 수 없습니다
+const slotOk=(w,i)=>!B.slots[i]&&mine(w).length<C.maxSlots;
+// 지을 때 필요한 인원
+const need=()=>5;
 function buildInds(w,ids){
   const R=sel(w,ids);if(R.length!==ids.length||!R.length||!R.every(x=>x.g===R[0].g))return[];
   return[...Array(10).keys()].filter(i=>need(w,i)===R.length&&R.every(x=>canWork(x.c,i))&&slotOk(w,i,R[0].g))}
@@ -92,8 +92,10 @@ function buildInds(w,ids){
 function offer(w,i,g){const key=w+i+'-'+g;if(!B.offers[key]){const a=rnd(5);let b=rnd(4);if(b>=a)b++;B.offers[key]=[a,b].sort((x,y)=>x-y)}return B.offers[key]}
 function build(w,ids,i,k){
   if(!buildInds(w,ids).includes(i))return null;const g=sel(w,ids)[0].g;if(!offer(w,i,g).includes(k))return null;
-  ids.forEach(id=>take(w,id));const old=B.slots[i],b={o:w,i,k,g,staff:old?old.staff:[]};B.slots[i]=b;delete B.offers[w+i+'-'+g];return b}
-const seatOk=(w,x,i)=>{const b=B.slots[i];return !!b&&!!x&&b.o===w&&b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,i)};
+  ids.forEach(id=>take(w,id));const b={o:w,i,k,g:0,staff:[]};B.slots[i]=b; // 대전의 건물은 모두 일반 등급
+  delete B.offers[w+i+'-'+g];return b}
+// 직급이 높아도 어느 건물에나 들어갑니다 (직급 한 단계마다 능력 1.2배, 급여 1.5배)
+const seatOk=(w,x,i)=>{const b=B.slots[i];return !!b&&!!x&&b.o===w&&b.staff.length<STAFF[b.g]&&canWork(x.c,i)};
 function assign(w,id,i){const x=P(w).rs.find(y=>y.id===id);if(!seatOk(w,x,i))return false;take(w,id);B.slots[i].staff.push(x);return true}
 function unassign(w,i,j){const b=B.slots[i];if(!b||b.o!==w||!b.staff[j])return false;P(w).rs.push(b.staff.splice(j,1)[0]);return true}
 function dismiss(w,id){return !!take(w,id)}
@@ -121,7 +123,7 @@ const net=(x,b)=>C.base*C.GM[b.g]*C.TR[b.k]*abil(x,b)-pay(x,b);
 function aiStaff(w){
   const rs=P(w).rs;
   for(const b of mine(w)){
-    const cs=rs.filter(x=>x.g<=b.g&&canWork(x.c,b.i));if(!cs.length)continue;
+    const cs=rs.filter(x=>canWork(x.c,b.i));if(!cs.length)continue;
     const top=cs.reduce((a,x)=>net(x,b)>net(a,b)?x:a);
     if(b.staff.length<STAFF[b.g]){if(net(top,b)>0){assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}에 ${chName(top.c)}을(를) 앉혔습니다.`,{t:'staff',i:b.i,c:top.c});return true}continue}
     const j=b.staff.reduce((m,x,z)=>net(x,b)<net(b.staff[m],b)?z:m,0);
@@ -139,7 +141,7 @@ function aiBuild(w,L){
   const mat=best.ws.slice().sort((a,b)=>keep(a,best.i)-keep(b,best.i)).slice(0,best.nd).map(x=>x.id);
   const ks=offer(w,best.i,best.g);let k=ks[rnd(2)];
   if(L>0){
-    const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>x.g<=best.g&&canWork(x.c,best.i));
+    const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>canWork(x.c,best.i));
     const val=z=>{const b={i:best.i,k:z,g:best.g,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
     k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
   const re=!!B.slots[best.i];build(w,mat,best.i,k);
@@ -160,7 +162,7 @@ function use(w,x){
   const rs=P(w).rs,own=mine(w);let v=x.g*20;
   if(own.length<C.maxSlots){for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(x.c,i))v=Math.max(v,x.g*20+rs.filter(y=>y.g===x.g&&canWork(y.c,i)).length)}
   else if(own.some(b=>b.i===chApt(x.c)))v+=3+rs.filter(y=>y.g===x.g&&chApt(y.c)===chApt(x.c)).length;
-  for(const b of own)if(b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,b.i))v+=5;
+  for(const b of own)if(b.staff.length<STAFF[b.g]&&canWork(x.c,b.i))v+=5;
   return v}
 function aiTrim(w){const rs=P(w).rs;while(rs.length>=C.cap){const x=rs.reduce((a,y)=>use(w,y)<use(w,a)?y:a);dismiss(w,x.id);say(w,`${chName(x.c)}을(를) 내보냈습니다.`,{t:'out',c:x.c})}}
 // 밸런스 계산용: 양쪽 모두 컴퓨터가 굴리는 한 판. meLevel 은 'me' 쪽 실력
