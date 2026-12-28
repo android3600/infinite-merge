@@ -144,6 +144,8 @@ i,em,u{font-style:normal;text-decoration:none}
 .sheet .acts .btn{flex:1}
 .offers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .offer{border-radius:16px;border:2.5px solid var(--gc);padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--surf)}
+.offer ul{flex:1}
+.offer .tn{font-size:11px;line-height:15px;font-weight:700;color:var(--acc);min-height:30px}
 .offer .pic{height:80px;display:flex;align-items:flex-end}
 .offer b{font-size:15px;line-height:20px}
 .offer ul{list-style:none;padding:0;margin:4px 0 0;font-size:12px;line-height:18px;color:#3D4458;align-self:stretch;text-align:left}
@@ -655,8 +657,10 @@ const C={
   base:1000,    // 일반 건물 · 표준형 · 주 적성 인턴 한 명의 하루 매출
   GM:[1,1.5,2.25,3.375,5.0625],   // 건물 등급 한 단계 1.5배
   RK:[1,1.2,1.44,1.728,2.0736],   // 직급 한 단계 1.2배
-  TR:[.9,.95,1,1.05,1.1],         // 건물 유형 매출 (알뜰형~대박형)
-  UP:[50,100,150,200,250],        // 건물 유형 하루 유지비 (등급 배율을 곱함)
+  // 건물 유형: 알뜰형은 누가 일해도 무난하고, 대박형은 좋은 직원이 있어야 이득입니다.
+  // 한 단계마다 매출 +0.1배(직원 능력 1 기준 +100원)에 유지비 +110원이라, 직원 능력이 1.1을 넘어야 윗단계가 남습니다
+  TR:[.8,.9,1,1.1,1.2],           // 건물 유형 매출 (알뜰형~대박형)
+  UP:[0,110,220,330,440],         // 건물 유형 하루 유지비
   SUB:.9,       // 부 적성
   STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
   STARPAY:.5,   // ★ 급여 절반
@@ -1022,14 +1026,15 @@ ${b.over||U.sel.length?'':todoH()}
 <section class="box" id="handbox"><h2>내 주민 <small>${rs.length}/${C.cap}명 · 업종 순 · 길게 눌러 끌기</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===fresh?' new':'')+fit(x),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
 ${b.over?'':`<div class="dock">${U.sel.length?`<div><button class="btn sec" data-a="merge" ${BT.canMerge('me',U.sel)?'':'disabled'}>합치기</button><button class="btn sec" data-a="build" ${BT.buildInds('me',U.sel).length?'':'disabled'}>짓기</button><button class="btn sec" data-a="dismiss">내보내기</button><button class="btn sec" data-a="clear">선택 취소</button></div>`:`<div class="one"><button class="btn sec" data-a="auto" aria-pressed="${!!U.opt.auto}">자동 넘김 ${U.opt.auto?'켬':'끔'}</button>${b.picked?'<button class="btn pri" data-a="end">차례 넘기기</button>':'<button class="btn pri" data-a="market">인재 시장 열기</button>'}</div>`}</div>`}`}
 // ----- 창 -----
+const TYPE_NOTE=['누가 일해도 무난합니다','무난한 편입니다','보통입니다','좋은 직원이면 이득입니다','좋은 직원이 있어야 이득입니다'];
 function offerH(i){
   const b=B(),R=selRes(),ks=BT.offer('me',i,R[0].g),g=0,old=null;
   const pool=b.P.me.rs.filter(x=>!U.sel.includes(x.id)&&canWork(x.c,i)).concat(old?old.staff:[]);
   return `<div class="sheet"><h2>${old?`${IND[i]} 칸 다시 짓기 (${GN[old.g]} → ${GN[g]})`:`${IND[i]} 칸에 지을 건물 고르기`}</h2>
-<p>둘 중 하나를 고릅니다. 재료 ${RN[R[0].g]} ${R.length}명(${R.map(x=>chName(x.c)).join(', ')})은 사라지고, 건물에는 직원이 한 명 들어갑니다.${old&&old.staff.length?' 일하던 직원은 그대로 남습니다.':''}</p>
+<p>둘 중 하나를 고릅니다. 왼쪽일수록 무난하고, 오른쪽일수록 좋은 직원을 넣어야 남습니다. 재료 ${RN[R[0].g]} ${R.length}명(${R.map(x=>chName(x.c)).join(', ')})은 사라지고, 건물에는 직원이 한 명 들어갑니다.${old&&old.staff.length?' 일하던 직원은 그대로 남습니다.':''}</p>
 <div class="offers">${ks.map(k=>{const nb={o:'me',i,k,g,staff:[]},stars=pool.filter(x=>wanted(x.c,nb)),best=pool.length?pool.reduce((a,x)=>BT.net(x,nb)>BT.net(a,nb)?x:a):null,up=C.UP[k]*C.GM[g];
     let est='직원 후보 없음';if(best){nb.staff=[best];est=n0(profit()?BT.bRev(nb)-BT.bCost(nb):BT.bRev(nb))+'원'}
-    return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>잘 맞는 내 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?chName(best.c)+' 한 명이면 하루':'예상'}</span><b>${est}</b></li></ul><button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
+    return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><span class="tn">${TYPE_NOTE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>★ 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?'지금 '+chName(best.c)+' 넣으면':'지금 넣으면'}</span><b>${est}</b></li><li><span>나중에 ★ 사원이면</span><b>${n0(C.base*C.TR[k]*BT.slotMul({o:'me',i})*C.RK[1]*(1+C.STAR)-(profit()?up+C.SALB*C.SALR*C.STARPAY:0))}원</b></li></ul><button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
 <div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`}
 function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
