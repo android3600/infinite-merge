@@ -277,9 +277,28 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .slot .lnk{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);height:16px;padding:0 6px;border-radius:8px;font-size:9px;line-height:16px;font-weight:800;color:#fff;white-space:nowrap;z-index:2;background:var(--me);box-shadow:0 0 0 2px var(--surf)}
 .slot.ai .lnk{background:var(--ai)}
 .board{row-gap:20px}
-.slot.me .hc,.slot.ai .hc{top:17px}
 .slot .gr{display:none}
 .fxnote{margin-top:4px;font-weight:700;color:#0B5E36}
+.slot .ind.rb{position:absolute;top:0;left:0;right:0;height:18px;line-height:18px;font-size:10px;font-weight:800;color:#fff;text-align:center;white-space:nowrap;letter-spacing:0}
+.rb.hot,.fxl .hot,.mm5 .hot{background:#E03131;color:#fff}
+.rb.cold,.fxl .cold,.mm5 .cold{background:#5C7C99;color:#fff}
+.rb.hot{animation:hotp 1.2s ease-in-out infinite alternate}
+@keyframes hotp{to{background:#FF7A4D}}
+.slot{height:88px}
+.slot.ishot,.slot.iscold{padding-top:19px}
+.slot.empty.ishot{background:#FFE9E4}
+.slot.empty.iscold{background:#E6EDF3}
+.slot.ishot:not(.empty){box-shadow:inset 0 0 0 2px var(--me),0 0 0 2px #E03131}
+.slot.ai.ishot{box-shadow:inset 0 0 0 2px var(--ai),0 0 0 2px #E03131}
+.slot.empty.ishot{box-shadow:0 0 0 2px #E03131}
+.slot.empty.iscold{box-shadow:0 0 0 2px #5C7C99}
+.fxl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.fxl i{height:22px;padding:0 8px;border-radius:11px;font-size:11px;line-height:22px;font-weight:800;white-space:nowrap}
+.fxl .pair{background:var(--mebg);color:var(--me)}
+.mm5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:100%}
+.mm5 i{height:38px;border-radius:9px;background:var(--surf);color:var(--sub);font-size:11px;line-height:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mm5 i u{font-size:11px;font-weight:800}
+.tl.day .cap{font-size:12px;line-height:18px;color:#3D4458}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -926,17 +945,20 @@ function startH(){return `<div class="start">
 </div>`}
 // ----- 대전 화면 -----
 function okSlots(){const R=selRes(),s=new Set();if(R.length===1)for(const i of INDS)if(BT.seatOk('me',R[0],i))s.add(i);for(const i of BT.buildInds('me',U.sel))s.add(i);return s}
-const fxTag=i=>i===B().hot?`<i class="hc hot">+${Math.round(C.HOT*100)}%</i>`:i===B().cold?`<i class="hc cold">−${Math.round(C.HOT*100)}%</i>`:'';
+const PCT=()=>Math.round(C.HOT*100);
+// 잘되는 칸·안되는 칸은 칸 위쪽에 색 띠로 보여 줍니다 (빨강 ▲ / 청회색 ▼)
+const hcCls=i=>i===B().hot?' ishot':i===B().cold?' iscold':'';
+const indH=i=>i===B().hot?`<span class="ind rb hot">${IS[i]} ▲${PCT()}%</span>`:i===B().cold?`<span class="ind rb cold">${IS[i]} ▼${PCT()}%</span>`:`<span class="ind" style="color:${IC[i]}">${IND[i]}</span>`;
 const fxWord=i=>i===B().hot?`, 잘되는 칸 매출 +${Math.round(C.HOT*100)}%`:i===B().cold?`, 안되는 칸 매출 −${Math.round(C.HOT*100)}%`:'';
 function slotH(i,ok){
   const s=B().slots[i],fx=U.fx&&U.fx.slots&&U.fx.slots[i],cls=(ok.has(i)?' ok':'')+(U.slot===i?' sel':'')+(fx?' fx '+fx.cls:''),pop=fx?`<i class="pop">${fx.label}</i>`:'';
   if(!s){const m=BT.cnt('me',i),a=BT.cnt('ai',i);
     const mt=B().slots[BT.mate(i)],mc=mt?(mt.o==='me'?' mm':' ma'):'';
-    return `<button class="slot empty${cls}${mc}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}${mt?(mt.o==='me'?', 지으면 내 짝':', 지으면 상대 짝을 끊음'):''}">${fxTag(i)}<span class="ind" style="color:${IC[i]}">${IND[i]}</span><em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}</u></em></button>`}
+    return `<button class="slot empty${cls}${mc}${hcCls(i)}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}${mt?(mt.o==='me'?', 지으면 내 짝':', 지으면 상대 짝을 끊음'):''}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}</u></em></button>`}
   const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return `<i class="${x?(wanted(x.c,s)?'s':'f'):''}"></i>`}).join('');
   const lack=s.o==='me'&&s.staff.length<STAFF[s.g];
   const pr=BT.paired(i,s.o);
-  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${pr?' pr':''}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.length}명${lack?', 빈자리 있음':''}${fxWord(i)}${pr?', 위아래 짝 +5%':''}">${fxTag(i)}${pr&&i<5?`<i class="lnk">짝 +${Math.round(C.PAIR*100)}%</i>`:''}<span class="ind" style="color:${IC[i]}">${IND[i]}</span>${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
+  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${pr?' pr':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.length}명${lack?', 빈자리 있음':''}${fxWord(i)}${pr?', 위아래 짝 +5%':''}">${pr&&i<5?`<i class="lnk">짝 +${Math.round(C.PAIR*100)}%</i>`:''}${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
 const mini=x=>`<span>${pimg(x.c,32,40)}${chName(x.c)}</span>`;
 function infoH(i){
   const s=B().slots[i],bo=U.todo.b.find(o=>o.i===i);
@@ -993,7 +1015,7 @@ function gameH(){
   const ss=U.slot!=null&&!U.sel.length?b.slots[U.slot]:null,fit=x=>U.slot==null||U.sel.length||(ss&&ss.o==='ai')?'':canWork(x.c,U.slot)?' fit':' dim';
   return `<header class="top"><div class="trow"><b>대전 · 서산시</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸</small><b>${n0(m)}원</b><i>하루 ${sg(dm)}원</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸</small><b>${n0(a)}원</b><i>하루 ${sg(da)}원</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
-<section class="box"><div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div><div class="legend"><u style="--c:var(--me)">내 칸</u><u style="--c:var(--ai)">상대 칸</u><span>숫자는 지을 수 있는 인원 · 위아래 두 칸이 내 것이면 짝 +5%</span></div></section>
+<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div><div class="legend"><u style="--c:var(--me)">내 칸</u><u style="--c:var(--ai)">상대 칸</u><span>숫자는 지을 수 있는 인원 · 위아래 두 칸이 내 것이면 짝 +5%</span></div></section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}
@@ -1026,7 +1048,7 @@ function resultH(){
 function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
-  if(b.n===0&&b.hot!=null)out.push(row(`이번 판은 <b style="color:${IC[b.hot]}">${IND[b.hot]}</b> 칸이 잘되고(+${Math.round(C.HOT*100)}%), <b style="color:${IC[b.cold]}">${IND[b.cold]}</b> 칸이 안됩니다(−${Math.round(C.HOT*100)}%).`,'hd','day'));
+  if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){
     if(e.t==='market'){const k=b.n%C.perDay+1,d=Math.floor(b.n/C.perDay)+1;out.push(row(`${d}일째 시장 ${k}/${C.perDay} · `+(e.first==='ai'?`<b>${BT.AI_NAME}</b>가 먼저 고릅니다`:'<b>내가 먼저</b> 고릅니다'),`hd ${e.first}`,'hd'))}
