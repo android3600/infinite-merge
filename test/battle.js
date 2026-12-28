@@ -42,16 +42,16 @@ ok(!BT.pick(0)&&BT.endTurn(),'a full hand cannot pick but may pass');
 b=BT.newBattle({days:1,first:'me',score:'profit',hot:8,cold:9});b.slots[0]={o:'me',i:0,k:2,g:0,staff:[{id:500,c:0,g:0}]};const d0=BT.dayOf('me');
 for(let t=0;t<3;t++){BT.pick(b.market.cards.findIndex(c=>!c.by));BT.endTurn()}
 ok(b.over&&Math.abs(b.P.me.rev-d0.rev)<1e-6&&Math.abs(BT.score('me')-(d0.rev-d0.cost))<1e-6&&BT.score('me','rev')===b.P.me.rev,'one day settles once; profit and revenue scores differ by costs');
-// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10%, 위아래 짝 +5%
+// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10%. 칸의 위치(위아래)는 뜻이 없음
 b=BT.newBattle({days:1,first:'me',hot:3,cold:7});ok(b.hot===3&&b.cold===7,'hot and cold slots can be fixed');
 {const r=BT.newBattle({days:1});ok(r.hot!==r.cold&&r.hot>=0&&r.hot<10&&r.cold>=0&&r.cold<10,'a match has one hot and one cold slot');b=BT.newBattle({days:1,first:'me',hot:3,cold:7})}
 const one=(i,o)=>(b.slots[i]={o,i,k:2,g:0,staff:[{id:900+i,c:i*15,g:0}]});
 const base1=i=>C.base*BT.abil(b.slots[i].staff[0],b.slots[i]);
 one(3,'me');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6,'the hot slot earns +10%');
 one(7,'ai');ok(Math.abs(BT.bRev(b.slots[7])/base1(7)-0.9)<1e-6,'the cold slot earns -10%');
-one(0,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6,'a lone building has no pair bonus');
-one(5,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1.05)<1e-6&&Math.abs(BT.bRev(b.slots[5])/base1(5)-1.05)<1e-6,'a vertical pair gives both buildings +5%');
-one(8,'ai');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6&&Math.abs(BT.bRev(b.slots[8])/base1(8)-1)<1e-6,'a column split between the two companies is not a pair');
+one(0,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6,'a plain slot has no bonus');
+one(5,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6&&Math.abs(BT.bRev(b.slots[5])/base1(5)-1)<1e-6,'owning two slots that used to be a vertical pair gives no bonus');
+{const g=BT.newBattle({days:3,first:'me'});g.P.me.rs=[0,1,2,3,4].map(z=>({id:800+z,c:[...Array(150).keys()].filter(c=>canWork(c,6))[z],g:0}));const x=BT.build('me',[800,801,802,803,804],6,BT.offer('me',6,0)[0]);g.P.me.rs=[0,1,2,3,4].map(z=>({id:810+z,c:[...Array(150).keys()].filter(c=>canWork(c,1))[z],g:0}));const y=BT.build('me',[810,811,812,813,814],1,BT.offer('me',1,0)[0]);ok(x&&y&&x.t===0&&y.t===1,'buildings remember the order they were built in')}
 // 한 우물(부 적성 없음)은 주 적성 건물에서 +5%, 합치기 결과는 같은 차례 안에서 다시 해도 같음
 {const solo=[...Array(150).keys()].find(c=>chSub(c)==null),duo=[...Array(150).keys()].find(c=>chSub(c)!=null&&chApt(c)===chApt(solo)),bb={o:'me',i:chApt(solo),k:2,g:0,staff:[]};
  ok(Math.abs(BT.abil({c:solo,g:0},bb)/BT.abil({c:duo,g:0},bb)-(1+C.SOLO)*(wanted(solo,bb)?1+C.STAR:1)/(wanted(duo,bb)?1+C.STAR:1))<1e-6,'a single-aptitude resident gets +5% in the main industry');

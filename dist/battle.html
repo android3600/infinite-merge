@@ -275,8 +275,6 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .slot .hc{position:absolute;left:3px;top:3px;height:14px;padding:0 4px;border-radius:7px;font-size:9px;line-height:14px;font-weight:800;color:#fff;z-index:1}
 .slot .hc.hot{background:#E03131}
 .slot .hc.cold{background:#5C7C99}
-.slot.empty.mm{border-color:var(--me);border-style:solid}
-.slot.empty.ma{border-color:var(--ai);border-style:solid}
 .slot.pr{overflow:visible}
 .slot .lnk{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);height:16px;padding:0 6px;border-radius:8px;font-size:9px;line-height:16px;font-weight:800;color:#fff;white-space:nowrap;z-index:2;background:var(--me);box-shadow:0 0 0 2px var(--surf)}
 .slot.ai .lnk{background:var(--ai)}
@@ -417,6 +415,31 @@ s.on{color:#F5B400}
 .vsx .vr em{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:10px;background:rgba(255,255,255,.22);font-size:13px;font-weight:800;font-style:normal}
 .sc small{display:inline-block;transform-origin:left center}
 .sc.ai small{transform-origin:right center}
+/* 판 세 줄: 내 건물 · 빈 터 · 상대 건물 */
+.board{row-gap:6px}
+.zone+.zone{margin-top:8px}
+.zone h4{font-size:12px;line-height:18px;font-weight:800;margin-bottom:4px;display:flex;align-items:baseline;gap:6px}
+.zone h4 small{font-size:11px;font-weight:700;color:var(--sub)}
+.zone.me h4{color:var(--me)}.zone.ai h4{color:var(--ai)}.zone.lots h4{color:var(--sub)}
+.zone.me,.zone.ai{padding:6px;border-radius:16px}
+.zone.me{background:var(--mebg)}.zone.ai{background:var(--aibg)}
+.zone.me .slot.me,.zone.ai .slot.ai{background:var(--surf)}
+.slot.ph{background:none;border:1.5px dashed currentColor;opacity:.35;pointer-events:none}
+.zone.me .slot.ph{color:var(--me)}.zone.ai .slot.ph{color:var(--ai)}
+.board.none .slot.ph{height:26px;border-radius:10px}
+.zone.lots .slot.empty{height:54px;border-radius:12px}
+.zone.lots .slot.empty em{margin-top:1px;gap:1px}
+.zone.lots .slot.empty em u{line-height:13px}
+.zone.lots .slot.ishot,.zone.lots .slot.iscold{padding-top:17px}
+.zone.lots .board{gap:4px}
+.zone h4{margin-bottom:3px}
+.zone.me,.zone.ai{padding:5px 6px 6px}
+/* 상대 건물 줄은 낮게: 직원 딱지는 눌러서 봅니다 */
+.zone.ai .slot.ai{height:70px}
+.zone.ai .slot.ai>img{width:36px;height:30px}
+.zone.ai .slot.ai .seat{display:none}
+.zone.ai .slot.ph{height:70px}
+.zone.ai .board.none .slot.ph{height:26px}
 /* 움직임 효과 끄기: 기기의 '움직임 줄이기' 설정이 켜져 있고 게임에서 '항상 켬'을 고르지 않았을 때 (battle_ui.js 가 html 에 nomotion 을 붙임) */
 html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
 .motionbar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;border-radius:14px;background:#FFF3D6;color:#5C3D00;font-size:12px;line-height:17px;font-weight:700}
@@ -789,7 +812,6 @@ const C={
   STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
   STARPAY:.5,   // ★ 급여 절반
   HOT:.1,       // 잘되는 칸 매출 +10%, 안되는 칸 −10% (판마다 한 칸씩)
-  PAIR:.05,     // 위아래 두 칸이 모두 내 건물이면 두 건물 모두 +5%
   SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
@@ -828,10 +850,8 @@ const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
 const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
-// 칸 효과: 판은 5칸씩 두 줄이라 i 와 i+5 가 위아래 짝입니다
-const mate=i=>(i+5)%10;
-const paired=(i,o)=>{const m=B.slots[mate(i)];return !!m&&m.o===o};
-const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0)+(paired(b.i,b.o)?C.PAIR:0);
+// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10% (칸의 위치는 뜻이 없습니다. 화면은 내 건물·빈 터·상대 건물 세 줄로 보여 줍니다)
+const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0);
 const bRev=b=>C.base*C.GM[b.g]*C.TR[b.k]*slotMul(b)*b.staff.reduce((s,x)=>s+abil(x,b),0);
 const bCost=b=>C.UP[b.k]*C.GM[b.g]+b.staff.reduce((s,x)=>s+pay(x,b),0);
 const dayOf=w=>{const m=mine(w);return{rev:m.reduce((s,b)=>s+bRev(b),0),cost:m.reduce((s,b)=>s+bCost(b),0)}};
@@ -907,7 +927,7 @@ function buildInds(w,ids){
 function offer(w,i,g){const key=w+i+'-'+g;if(!B.offers[key]){const a=rnd(5);let b=rnd(4);if(b>=a)b++;B.offers[key]=[a,b].sort((x,y)=>x-y)}return B.offers[key]}
 function build(w,ids,i,k){
   if(!buildInds(w,ids).includes(i))return null;const g=sel(w,ids)[0].g;if(!offer(w,i,g).includes(k))return null;
-  ids.forEach(id=>take(w,id));const b={o:w,i,k,g:0,staff:[]};B.slots[i]=b; // 대전의 건물은 모두 일반 등급
+  ids.forEach(id=>take(w,id));const b={o:w,i,k,g:0,staff:[],t:B.slots.filter(Boolean).length};B.slots[i]=b; // t = 지은 순서(화면에서 줄 안의 자리) // 대전의 건물은 모두 일반 등급
   delete B.offers[w+i+'-'+g];return b}
 // 직급이 높아도 어느 건물에나 들어갑니다 (직급 한 단계마다 능력 1.2배, 급여 1.5배)
 const seatOk=(w,x,i)=>{const b=B.slots[i];return !!b&&!!x&&b.o===w&&b.staff.length<STAFF[b.g]&&canWork(x.c,i)};
@@ -918,9 +938,7 @@ function dismiss(w,id){return !!take(w,id)}
 function aiTurn(w,L){if(L==null)L=B.opt.level;aiPick(w,L);aiAct(w,L)}
 // 그 빈 칸이 얼마나 탐나는가 (쉬움은 칸 효과를 따지지 않음)
 function slotW(w,i,L){
-  if(L<1)return 0;let v=(i===B.hot?.8:0)-(i===B.cold?.8:0);const m=B.slots[mate(i)];
-  if(m&&m.o===w)v+=.6;else if(!m)v+=.1;else if(L>=2)v+=.3; // 내 짝 완성 / 짝 가능성 / 상대 짝 끊기
-  return v}
+  if(L<1)return 0;return (i===B.hot?.8:0)-(i===B.cold?.8:0)}
 // 시장의 주민이 얼마나 쓸모 있는가
 // 성격: rush 속공형(칸부터 빨리 채우고 무난한 건물), craft 품질형(★ 직원과 직급, 좋은 직원이 있으면 큰 건물),
 // block 견제형(상대가 모으는 업종의 주민과 칸을 먼저 잡음). 자동 대전의 'me' 쪽은 성격 없이 둡니다
@@ -1003,7 +1021,7 @@ function simGame(opt,meLevel){
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
 const STYLE={rush:['속공형','칸부터 빨리 채웁니다'],craft:['품질형','잘 맞는 직원과 직급을 챙깁니다'],block:['견제형','내가 모으는 업종을 먼저 채 갑니다']};
-return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 </script>
 <script>
@@ -1078,7 +1096,6 @@ const TALK={
   hotLost:['거긴 내가 찜해 둔 명당인데!','잘되는 자리를 채 가시다니.'],
   built:['이게 장사지.','한 칸 접수했습니다.','자리는 먼저 앉는 사람이 임자요.'],
   hotBuilt:['명당은 역시 내 차지지.','잘되는 자리는 놓칠 수 없지요.'],
-  pair:['위아래로 내 가게, 보기 좋구먼.'],
   ahead:['역시 장사는 경력이지.','슬슬 차이가 나는구먼.'],
   behind:['잠깐 방심했네…','어라, 언제 뒤집혔지?'],
   last:['이제 사흘 남았소. 끝까지 가 봅시다.'],
@@ -1174,7 +1191,7 @@ const RULES=`<ol>
 <li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다. 점수는 <b>이익</b>(매출 − 급여·유지비)입니다.</li>
 <li>상대가 업종마다 몇 명을 모았는지 숫자로 보입니다. 5명이 되면 그 칸을 지을 수 있다는 뜻입니다.</li>
 <li><b>재고용</b>: 시장의 주민이 마음에 안 들면 새로 뽑습니다. 쉬움 2번, 보통 1번, 어려움은 없습니다.</li>
-<li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. <b>위아래 두 칸</b>이 모두 내 건물이면 두 건물 모두 +5%입니다.</li>
+<li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. 판은 위에서부터 <b>내 건물</b>, <b>빈 터</b>, <b>상대 건물</b> 순서로 보입니다.</li>
 </ol>`;
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
@@ -1205,13 +1222,21 @@ const fxWord=i=>i===B().hot?`, 잘되는 칸 매출 +${Math.round(C.HOT*100)}%`:
 function slotH(i,ok){
   const s=B().slots[i],fx=U.fx&&U.fx.slots&&U.fx.slots[i],cls=(ok.has(i)?' ok':'')+(U.slot===i?' sel':'')+(fx?' fx '+fx.cls:''),pop=fx?`<i class="pop">${fx.label}</i>${fx.cls==='fxa'?'<i class="flag"></i>':''}${(fx.cls==='fxa'||fx.cls==='fxb')&&i===B().hot?[0,1,2,3,4,5,6,7].map(k=>`<i class="spk" style="--a:${k*45+20}deg"></i>`).join(''):''}`:'';
   if(!s){const m=BT.cnt('me',i),a=BT.cnt('ai',i);
-    const mt=B().slots[BT.mate(i)],mc=mt?(mt.o==='me'?' mm':' ma'):'';
-    return `<button class="slot empty${cls}${mc}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}${mt?(mt.o==='me'?', 지으면 내 짝':', 지으면 상대 짝을 끊음'):''}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}${a>=4?' 위험':''}</u></em></button>`}
+    return `<button class="slot empty${cls}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}${a>=4?' 위험':''}</u></em></button>`}
   // 직원 자리: 직급 이름을 직급 색 딱지로 보여 주고, 잘 맞는 직원은 ★을 붙임
   const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return x?`<i class="rk2" style="background:${GC[x.g]}">${wanted(x.c,s)?'★ ':''}${RN[x.g]}</i>`:''}).join('');
   const lack=s.o==='me'&&s.staff.length<STAFF[s.g];
-  const pr=BT.paired(i,s.o);
-  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${pr?' pr':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.map(x=>RN[x.g]+' '+chName(x.c)+(wanted(x.c,s)?' 잘 맞음':'')).join(', ')||'없음'}${lack?', 빈자리 있음':''}${fxWord(i)}${pr?', 위아래 짝 +5%':''}">${pr&&i<5?`<i class="lnk">짝 +${Math.round(C.PAIR*100)}%</i>`:''}${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
+  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.map(x=>RN[x.g]+' '+chName(x.c)+(wanted(x.c,s)?' 잘 맞음':'')).join(', ')||'없음'}${lack?', 빈자리 있음':''}${fxWord(i)}">${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
+// 판은 세 줄: 내 건물(지은 순서) · 빈 터(아직 아무도 안 지은 업종) · 상대 건물. 칸마다 data-i 는 업종 번호 그대로입니다
+function boardH(ok){
+  const b=B(),row=w=>{const L=INDS.filter(i=>b.slots[i]&&b.slots[i].o===w).sort((x,y)=>(b.slots[x].t==null?x:b.slots[x].t)-(b.slots[y].t==null?y:b.slots[y].t));
+    return `<div class="zone ${w}"><h4>${w==='me'?'내 건물':BT.AI_NAME+' 건물'} <small>${L.length}/${C.maxSlots}</small></h4><div class="board${L.length?'':' none'}">${L.map(i=>slotH(i,ok)).join('')}${Array.from({length:C.maxSlots-L.length},()=>'<span class="slot ph" aria-hidden="true"></span>').join('')}</div></div>`};
+  const E=INDS.filter(i=>!b.slots[i]),meFull=BT.mine('me').length>=C.maxSlots;
+  return row('me')+(E.length?`<div class="zone lots"><h4>빈 터 <small>${meFull?'나는 5칸을 다 채웠습니다':'같은 직급 5명으로 지으면 내 건물이 됩니다'}</small></h4><div class="board">${E.map(i=>slotH(i,ok)).join('')}</div></div>`:'')+row('ai')}
+// 지은 건물이 빈 터에서 자기 줄로 옮겨 가는 움직임 (before = 짓기 전 칸 위치)
+const lotRects=()=>{const m={};if(!calm())document.querySelectorAll('.slot.empty[data-i]').forEach(e=>m[e.dataset.i]=e.getBoundingClientRect());return m};
+const moveIn=(before,is)=>{if(!calm())AFTER.push(()=>is.forEach(i=>{const el=document.querySelector(`.slot[data-i="${i}"]`),a=before[i];if(!el||!a)return;const r=el.getBoundingClientRect();
+  el.animate([{transform:`translate(${a.left-r.left}px,${a.top-r.top}px)`},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.3,1.2,.5,1)'})}))};
 const mini=x=>`<span>${pimg(x.c,32,40)}${chName(x.c)}</span>`;
 function infoH(i){
   const s=B().slots[i],bo=U.todo.b.find(o=>o.i===i);
@@ -1219,7 +1244,7 @@ function infoH(i){
     const full=BT.mine('me').length>=C.maxSlots,ws=hand().filter(x=>x.g===0&&canWork(x.c,i));
     return `<section class="box info"><h3><span style="color:${IC[i]}">${IND[i]}</span> 칸 <span class="chip">비어 있음</span><button class="mini x" data-a="unslot" aria-label="닫기">닫기</button></h3>
 <p>${full?'나는 이미 5칸을 채워 더 차지할 수 없습니다.':`같은 직급 5명으로 지으면 차지합니다. 내 인턴 ${ws.length}명, 상대 ${BT.cnt('ai',i)}명.`}</p>
-${(()=>{const mt=B().slots[BT.mate(i)],t=[];if(i===B().hot)t.push(`잘되는 칸입니다(매출 +${Math.round(C.HOT*100)}%).`);if(i===B().cold)t.push(`안되는 칸입니다(매출 −${Math.round(C.HOT*100)}%).`);if(mt)t.push(mt.o==='me'?`${i<5?'아래':'위'} 칸 ${BLD[mt.i][mt.k]}이(가) 내 건물이라, 지으면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.`:`${i<5?'아래':'위'} 칸이 상대 건물이라, 여기를 잡으면 상대의 짝을 끊습니다.`);else t.push(`${i<5?'아래':'위'} 칸 ${IND[BT.mate(i)]}까지 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.`);return `<p class="fxnote">${josa(t.join(' '))}</p>`})()}
+${i===B().hot?`<p class="fxnote">잘되는 칸입니다(매출 +${PCT()}%). 먼저 짓는 쪽이 가집니다.</p>`:i===B().cold?`<p class="fxnote">안되는 칸입니다(매출 −${PCT()}%).</p>`:''}
 ${ws.length?`<div class="minis">${ws.map(mini).join('')}</div>`:''}
 ${bo?`<button class="btn pri wide" data-a="doBuild" data-i="${i}">${IND[i]} 건물 짓기</button>`:full?'':`<p class="muted" style="margin-top:6px">${Math.max(1,5-ws.length)}명이 더 필요합니다.</p>`}</section>`}
   const me=s.o==='me',rev=BT.bRev(s),cost=BT.bCost(s),free=s.staff.length<STAFF[s.g];
@@ -1228,7 +1253,7 @@ ${bo?`<button class="btn pri wide" data-a="doBuild" data-i="${i}">${IND[i]} 건�
   return `<section class="box info"><h3>${BLD[s.i][s.k]} <span class="chip" style="background:${tint(s.g,.16)}">${GN[s.g]}</span><span class="chip">${TYPE[s.k]}</span><span class="chip" style="background:${me?'var(--mebg)':'var(--aibg)'};color:${me?'var(--me)':'var(--ai)'}">${me?'내 건물':'상대 건물'}</span><button class="mini x" data-a="unslot" aria-label="닫기">닫기</button></h3>
 <div class="staffs">${st}</div>
 ${cs.length?`<p class="muted" style="margin-top:8px">${free?'누르면 직원으로 들어갑니다.':`누르면 ${chName(s.staff[weakest(s)].c)}와(과) 바꿉니다.`}</p><div class="cands">${cs.map(x=>`<button class="cand" data-a="put" data-id="${x.id}">${pimg(x.c,32,40)}<span><b>${chName(x.c)}${wanted(x.c,s)?' ★':''}</b><small>${RN[x.g]} · ${chApt(x.c)===s.i?'주 적성':'부 적성 0.9배'}</small></span>${(()=>{const d=free?gain(x,s):gain(x,s)-gain(s.staff[weakest(s)],s);return `<em class="${d>0?'up':'down'}">${free?'넣으면':'바꾸면'}<br>하루 ${sg(d)}원</em>`})()}</button>`).join('')}</div>`:me&&free?'<p style="margin-top:6px;color:var(--red);font-weight:700">직원이 없으면 매출이 없습니다. 이 업종에서 일할 수 있는 주민을 시장에서 데려오세요.</p>':''}
-<div class="rows"><span>칸 효과</span><b>${[s.i===B().hot?`잘되는 칸 +${Math.round(C.HOT*100)}%`:'',s.i===B().cold?`안되는 칸 −${Math.round(C.HOT*100)}%`:'',BT.paired(s.i,s.o)?`위아래 짝 +${Math.round(C.PAIR*100)}%`:''].filter(Boolean).join(' · ')||'없음'}</b><span>찾는 인재</span><b>${TRAIT[wantOf(s.i,s.k)]} (${IND[s.i]} 주 적성)</b><span>하루 매출</span><b>${n0(rev)}원</b><span>하루 급여·유지비</span><b>${n0(cost)}원</b><span>하루 이익</span><b>${sg(rev-cost)}원</b></div></section>`}
+<div class="rows"><span>칸 효과</span><b>${[s.i===B().hot?`잘되는 칸 +${Math.round(C.HOT*100)}%`:'',s.i===B().cold?`안되는 칸 −${Math.round(C.HOT*100)}%`:''].filter(Boolean).join(' · ')||'없음'}</b><span>찾는 인재</span><b>${TRAIT[wantOf(s.i,s.k)]} (${IND[s.i]} 주 적성)</b><span>하루 매출</span><b>${n0(rev)}원</b><span>하루 급여·유지비</span><b>${n0(cost)}원</b><span>하루 이익</span><b>${sg(rev-cost)}원</b></div></section>`}
 function marketCards(still){
   const b=B(),m=b.market;
   return `<div class="cards three${U.fx&&U.fx.deal?' redeal':''}">${m.cards.map((cd,j)=>rcard({c:cd.c,g:0},{cls:cd.by==='ai'&&!still?' byai':cd.by?' gone':'',attrs:cd.by||b.picked||hand().length>=C.cap?'disabled':`data-a="pick" data-j="${j}"`,tags:cd.by?[]:tagsFor(cd.c),tag:cd.by?`<span class="tag ${cd.by}"><span>${cd.by==='me'?'내가 데려옴':'상대가 데려감'}</span></span>`:'',label:cd.by?(cd.by==='me'?', 내가 데려옴':', 상대가 데려감'):''})).join('')}</div>`}
@@ -1251,7 +1276,7 @@ function todoH(){
   const b=B(),t=U.todo,n=t.b.length+t.s.length+t.m.length+t.d.length;
   const name=id=>{const x=hand().find(y=>y.id===id);return x?chName(x.c):''};
   const coach=(k,txt,z)=>!TUT[k]&&z===0?`<i class="coach">${txt}</i>`:'';
-  const items=t.b.map((o,z)=>`<button data-a="doBuild" data-i="${o.i}"${!TUT.b&&z===0?' class="co"':''}>${coach('b','여기를 누르면 5명으로 건물을 지어 칸을 차지합니다',z)}<b style="color:${IC[o.i]}">${IND[o.i]} ${o.re?'다시 짓기':'건물 짓기'}</b><small>${RN[o.g]} ${o.ids.length}명으로 칸 차지${o.i===b.hot?' · 잘되는 칸':o.i===b.cold?' · 안되는 칸':''}${b.slots[BT.mate(o.i)]&&b.slots[BT.mate(o.i)].o==='me'?' · 짝 완성':''}</small></button>`)
+  const items=t.b.map((o,z)=>`<button data-a="doBuild" data-i="${o.i}"${!TUT.b&&z===0?' class="co"':''}>${coach('b','여기를 누르면 5명으로 건물을 지어 칸을 차지합니다',z)}<b style="color:${IC[o.i]}">${IND[o.i]} ${o.re?'다시 짓기':'건물 짓기'}</b><small>${RN[o.g]} ${o.ids.length}명으로 칸 차지${o.i===b.hot?' · 잘되는 칸':o.i===b.cold?' · 안되는 칸':''}</small></button>`)
     .concat(t.s.map((o,z)=>{const s=b.slots[o.i],x=hand().find(y=>y.id===o.id);return `<button data-a="doStaff" data-n="${z}"${!TUT.s&&z===0?' class="co"':''}>${coach('s','건물은 직원이 있어야 돈을 법니다. 눌러서 넣으세요',z)}<b>${BLD[s.i][s.k]} ${o.swap<0?'직원 넣기':'직원 바꾸기'}</b><small>${chName(x.c)}${wanted(x.c,s)?' ★':''}${o.swap<0?'':` ← ${chName(s.staff[o.swap].c)}`} · 하루 ${sg(gain(x,s)-(o.swap<0?0:gain(s.staff[o.swap],s)))}원</small></button>`}))
     .concat(t.m.map((o,z)=>`<button data-a="doMerge" data-n="${z}"${!TUT.m&&z===0?' class="co"':''}>${coach('m','세 명을 합치면 직급이 올라 더 잘 법니다',z)}<b style="color:${IC[o.a]}">${IND[o.a]} ${RN[o.g]} 3명 합치기</b><small>${o.ids.map(name).join(', ')} → ${RN[o.g+1]} 1명</small></button>`))
     .concat(t.d.map(o=>`<button data-a="doOut" data-id="${o.id}" class="warn"><b>자리가 꽉 찼습니다 · ${name(o.id)} 내보내기</b><small>쓸 곳이 가장 적은 주민입니다. 다른 사람은 직접 골라 내보내세요</small></button>`));
@@ -1270,7 +1295,7 @@ function gameH(){
   return `<header class="top"><div class="trow"><b>${BT.CITY}${b.opt.camp?' · '+LV[b.opt.level]:''}</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
 ${reduced()?'<div class="motionbar"><span>기기 설정 때문에 움직임 효과가 꺼져 있습니다</span><button data-a="opt" data-k="motion" data-v="on">효과 켜기</button></div>':''}
-<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div></section>
+<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i></div>`:''}${boardH(ok)}</section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}
@@ -1319,7 +1344,7 @@ function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
   if(b.n===0)out.push(row(`${BT.CITY}의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>${BT.STYLE[BT.AI_STYLE]?`<br><span class="sty2">${BT.STYLE[BT.AI_STYLE][0]} · ${BT.STYLE[BT.AI_STYLE][1]}</span>`:''}`,'hd ai','hd'));
-  if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
+  if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){
     if(e.t==='market'){const k=b.n%C.perDay+1,d=Math.floor(b.n/C.perDay)+1;out.push(row(`${d}일째 시장 ${k}/${C.perDay}${d>b.opt.days-3?' · <b style="color:var(--red)">막판</b>':''} · `+(e.first==='ai'?`<b>${BT.AI_NAME}</b>가 먼저 고릅니다`:'<b>내가 먼저</b> 고릅니다'),`hd ${e.first}`,'hd'))}
@@ -1375,17 +1400,17 @@ const ACT={
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
   pick(d){const b=B(),pel=calm()?null:document.querySelector(`#modal [data-a="pick"][data-j="${d.j}"]`),pim=pel&&pel.querySelector('img'),psrc=pim?[{r:pel.getBoundingClientRect(),src:pim.src}]:[];
-    if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
+    const lots=lotRects();if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;moveIn(lots,b.news.filter(e=>e.t==='build').map(e=>e.i));stopShow();U.peek=false;SND.pick();
     const sl={};let shake=false;const day=b.news.find(e=>e.t==='day');
-    for(const e of b.news)if(e.t==='build'){const pr=BT.paired(e.i,'ai');sl[e.i]={cls:'fxa',label:pr?'상대 짝 완성':'상대 차지'};if(pr)sl[BT.mate(e.i)]={cls:'fxp',label:'상대 짝'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
+    for(const e of b.news)if(e.t==='build'){sl[e.i]={cls:'fxa',label:'상대 차지'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
     U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:620,midS:1.3,endS:.8,fade:.9,arc:46},'.sc.me small');const was=U.lead,now=leadNow();U.lead=now;
     {const bd=b.news.filter(e=>e.t==='build'),d=Math.floor(b.n/C.perDay)+1,flip=was&&now&&was!==now,enter=d===b.opt.days-2&&b.n%C.perDay===0&&U.lastN!==b.n;
       if(enter){U.lastN=b.n;setTimeout(()=>{banner('막판 3일!','last');SND.warn()},flip?2300:day?1000:300)}
-      const line=flip?any(now==='ai'?TALK.ahead:TALK.behind):enter?any(TALK.last):bd.length?any(bd.some(e=>BT.paired(e.i,'ai'))?TALK.pair:bd.some(e=>e.i===b.hot)?TALK.hotBuilt:TALK.built):'';
+      const line=flip?any(now==='ai'?TALK.ahead:TALK.behind):enter?any(TALK.last):bd.length?any(bd.some(e=>e.i===b.hot)?TALK.hotBuilt:TALK.built):'';
       if(line)bossSay(line,flip?(day?1700:1000):enter?(day?1500:800):600);U.talk=line?1600:0}
     U.hold=(U.talk||0)+(calm()?0:(shake?700:0)+(day?1000:0)+(was&&now&&was!==now?1200:0)); // 효과와 말풍선이 보일 시간을 자동 넘김에 더함
     if(!calm())AFTER.push(()=>{
-      if(shake){const bd=document.querySelector('.board');if(bd)bd.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:380,delay:250});setTimeout(SND.aib,250)}
+      if(shake){const bd=document.querySelector('.zone.ai');if(bd)bd.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:380,delay:250});setTimeout(SND.aib,250)}
       if(day){for(const w of['me','ai']){const tgt=document.querySelector(`.sc.${w} b`);if(!tgt)continue;const tr=tgt.getBoundingClientRect(),gain=profit()?day[w].rev-day[w].cost:day[w].rev;
           BT.mine(w).filter(x=>x.staff.length).forEach((x,z)=>{const el=document.querySelector(`.slot[data-i="${x.i}"]`);if(el)[0,1,2].forEach(q=>fly('<i class="coin"></i>',el.getBoundingClientRect(),tr,{w:14,h:14,delay:200+z*70+q*90,ms:560,endS:.8,fade:.9,arc:20+q*14}))});
           const sc=BT.score(w);tweenNum(tgt,sc-gain,sc,900)}
@@ -1403,14 +1428,13 @@ const ACT={
   ind(d){U.modal={t:'offer',i:+d.i}},
   choose(d){const i=U.modal.i,g=B();
     const src=calm()?[]:U.sel.map(id=>{const el=document.querySelector(`[data-a="card"][data-id="${id}"]`),im=el&&el.querySelector('img');return el&&im?{r:el.getBoundingClientRect(),src:im.src}:null}).filter(Boolean);
-    const b=BT.build('me',U.sel,i,+d.k);if(!b)return;
-    U.sel=[];U.slot=i;U.modal=null;const pr=BT.paired(i,'me'),sl={[i]:{cls:'fxb',label:(pr?'짝 완성! ':'차지!')+(pr?`+${Math.round(C.PAIR*100)}%`:'')+(i===g.hot?` ▲${PCT()}%`:'')}};
-    if(pr)sl[BT.mate(i)]={cls:'fxp',label:`짝 +${Math.round(C.PAIR*100)}%`};U.fx={slots:sl};
+    const lots=lotRects(),b=BT.build('me',U.sel,i,+d.k);if(!b)return;moveIn(lots,[i]);
+    U.sel=[];U.slot=i;U.modal=null;U.fx={slots:{[i]:{cls:'fxb',label:'차지!'+(i===g.hot?` ▲${PCT()}%`:'')}}};
     setTimeout(SND.build,src.length?380:0);
     AFTER.push(()=>{const to=document.querySelector(`.slot[data-i="${i}"]`);if(!to)return;const tr=to.getBoundingClientRect();
       src.forEach((s,z)=>{if(s.r.bottom>0&&s.r.top<innerHeight)fly(`<img class="px" src="${s.src}" width="64" height="80" alt="">`,s.r,tr,{w:64,h:80,delay:z*55,ms:460,endS:.3})})});
     bossSay(any(i===g.hot?TALK.hotLost:TALK.lost),900);
-    toast(`${IND[i]} 칸에 ${BLD[i][b.k]}을(를) 지어 차지했습니다.`+(pr?' 위아래 짝이 완성되었습니다.':'')+(b.staff.length?'':' 직원을 넣어야 돈을 법니다.'))},
+    toast(`${IND[i]} 칸에 ${BLD[i][b.k]}을(를) 지어 차지했습니다.`+(b.staff.length?'':' 직원을 넣어야 돈을 법니다.'))},
   dismiss(){const n=U.sel.length;dropOut(grab(U.sel));SND.out();U.sel.forEach(id=>BT.dismiss('me',id));U.sel=[];toast(`주민 ${n}명을 내보냈습니다.`)},
   undo(){if(!U.undo)return;clearTimeout(U.passT);U.busy=false;const keep=BT.B.offers,old=JSON.parse(U.undo);old.offers=Object.assign(old.offers||{},keep);BT.B=old;U.undo=null;U.sel=[];U.slot=null;U.modal=null;toast('방금 한 일을 되돌렸습니다.')},
   unslot(){U.slot=null},clear(){U.sel=[]},auto(){U.opt.auto=!U.opt.auto;toast(U.opt.auto?'할 일이 없으면 데려온 뒤 차례가 저절로 넘어갑니다.':'차례를 직접 넘깁니다.')},

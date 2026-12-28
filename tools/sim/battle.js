@@ -24,7 +24,7 @@ for(let r=0;r<RUNS;r++){
 ratio.sort((x,y)=>x-y);
 console.log(JSON.stringify({RUNS,DAYS,ME,AI,STYLE,meWinRate:+(win/RUNS).toFixed(3),draws:draw,scoreMe:Math.round(avg(sm)),scoreAi:Math.round(avg(sa)),
   gapMedian:+med(ratio).toFixed(3),gapP90:+ratio[Math.floor(RUNS*.9)].toFixed(3),gapMax:+ratio[RUNS-1].toFixed(3),
-  dayBothFullMedian:med(fullDay),slotsFilledAvg:+avg(slots).toFixed(2),promotedStaffAvg:+avg(grade).toFixed(2),pairsAvg:+avg(pairs).toFixed(2),meGotHot:+(hotMe/RUNS).toFixed(2),meGotCold:+(coldMe/RUNS).toFixed(2),
-  winnerHasHot:+(hotWin/RUNS).toFixed(2),winnerHasCold:+(coldWin/RUNS).toFixed(2),morePairsWins:+(pairLeadWin/Math.max(1,pairLead)).toFixed(2),splitColumnsAvg:+(split/RUNS).toFixed(2),avgTypeWinner:+(kWin/Math.max(1,kN)).toFixed(2),avgTypeLoser:+(kLose/Math.max(1,kN)).toFixed(2),typePol:TP}));
+  dayBothFullMedian:med(fullDay),slotsFilledAvg:+avg(slots).toFixed(2),promotedStaffAvg:+avg(grade).toFixed(2),meGotHot:+(hotMe/RUNS).toFixed(2),meGotCold:+(coldMe/RUNS).toFixed(2),
+  winnerHasHot:+(hotWin/RUNS).toFixed(2),winnerHasCold:+(coldWin/RUNS).toFixed(2),avgTypeWinner:+(kWin/Math.max(1,kN)).toFixed(2),avgTypeLoser:+(kLose/Math.max(1,kN)).toFixed(2),typePol:TP}));
 }`;
 new Function('process',rd('game.js')+'\n'+rd('battle.js')+'\n'+body)(process);

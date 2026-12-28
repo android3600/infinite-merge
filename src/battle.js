@@ -19,7 +19,6 @@ const C={
   STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
   STARPAY:.5,   // ★ 급여 절반
   HOT:.1,       // 잘되는 칸 매출 +10%, 안되는 칸 −10% (판마다 한 칸씩)
-  PAIR:.05,     // 위아래 두 칸이 모두 내 건물이면 두 건물 모두 +5%
   SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
@@ -58,10 +57,8 @@ const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
 const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
-// 칸 효과: 판은 5칸씩 두 줄이라 i 와 i+5 가 위아래 짝입니다
-const mate=i=>(i+5)%10;
-const paired=(i,o)=>{const m=B.slots[mate(i)];return !!m&&m.o===o};
-const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0)+(paired(b.i,b.o)?C.PAIR:0);
+// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10% (칸의 위치는 뜻이 없습니다. 화면은 내 건물·빈 터·상대 건물 세 줄로 보여 줍니다)
+const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0);
 const bRev=b=>C.base*C.GM[b.g]*C.TR[b.k]*slotMul(b)*b.staff.reduce((s,x)=>s+abil(x,b),0);
 const bCost=b=>C.UP[b.k]*C.GM[b.g]+b.staff.reduce((s,x)=>s+pay(x,b),0);
 const dayOf=w=>{const m=mine(w);return{rev:m.reduce((s,b)=>s+bRev(b),0),cost:m.reduce((s,b)=>s+bCost(b),0)}};
@@ -137,7 +134,7 @@ function buildInds(w,ids){
 function offer(w,i,g){const key=w+i+'-'+g;if(!B.offers[key]){const a=rnd(5);let b=rnd(4);if(b>=a)b++;B.offers[key]=[a,b].sort((x,y)=>x-y)}return B.offers[key]}
 function build(w,ids,i,k){
   if(!buildInds(w,ids).includes(i))return null;const g=sel(w,ids)[0].g;if(!offer(w,i,g).includes(k))return null;
-  ids.forEach(id=>take(w,id));const b={o:w,i,k,g:0,staff:[]};B.slots[i]=b; // 대전의 건물은 모두 일반 등급
+  ids.forEach(id=>take(w,id));const b={o:w,i,k,g:0,staff:[],t:B.slots.filter(Boolean).length};B.slots[i]=b; // t = 지은 순서(화면에서 줄 안의 자리) // 대전의 건물은 모두 일반 등급
   delete B.offers[w+i+'-'+g];return b}
 // 직급이 높아도 어느 건물에나 들어갑니다 (직급 한 단계마다 능력 1.2배, 급여 1.5배)
 const seatOk=(w,x,i)=>{const b=B.slots[i];return !!b&&!!x&&b.o===w&&b.staff.length<STAFF[b.g]&&canWork(x.c,i)};
@@ -148,9 +145,7 @@ function dismiss(w,id){return !!take(w,id)}
 function aiTurn(w,L){if(L==null)L=B.opt.level;aiPick(w,L);aiAct(w,L)}
 // 그 빈 칸이 얼마나 탐나는가 (쉬움은 칸 효과를 따지지 않음)
 function slotW(w,i,L){
-  if(L<1)return 0;let v=(i===B.hot?.8:0)-(i===B.cold?.8:0);const m=B.slots[mate(i)];
-  if(m&&m.o===w)v+=.6;else if(!m)v+=.1;else if(L>=2)v+=.3; // 내 짝 완성 / 짝 가능성 / 상대 짝 끊기
-  return v}
+  if(L<1)return 0;return (i===B.hot?.8:0)-(i===B.cold?.8:0)}
 // 시장의 주민이 얼마나 쓸모 있는가
 // 성격: rush 속공형(칸부터 빨리 채우고 무난한 건물), craft 품질형(★ 직원과 직급, 좋은 직원이 있으면 큰 건물),
 // block 견제형(상대가 모으는 업종의 주민과 칸을 먼저 잡음). 자동 대전의 'me' 쪽은 성격 없이 둡니다
@@ -233,6 +228,6 @@ function simGame(opt,meLevel){
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
 const STYLE={rush:['속공형','칸부터 빨리 채웁니다'],craft:['품질형','잘 맞는 직원과 직급을 챙깁니다'],block:['견제형','내가 모으는 업종을 먼저 채 갑니다']};
-return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 if(typeof module!=='undefined')module.exports=BT;
