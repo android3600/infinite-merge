@@ -777,7 +777,7 @@ function gameH(){
 ${U.slot!=null?infoH(U.slot):''}
 ${b.news.length?`<div class="news"><b>${BT.AI_NAME}</b><ul>${b.news.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
 ${b.over?'':marketH()}
-<section class="box"><h2>내 주민 <small>${rs.length}/${C.cap}명</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===b.last?' new':''),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
+<section class="box"><h2>내 주민 <small>${rs.length}/${C.cap}명</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===fresh?' new':''),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
 ${b.over?'':`<div class="dock"><div><button class="btn sec" data-a="merge" ${BT.canMerge('me',U.sel)?'':'disabled'}>합치기</button><button class="btn sec" data-a="build" ${BT.buildInds('me',U.sel).length?'':'disabled'}>짓기</button><button class="btn sec" data-a="dismiss" ${U.sel.length?'':'disabled'}>내보내기</button><button class="btn pri" data-a="end">차례 넘기기</button></div></div>`}`}
 // ----- 창 -----
 function offerH(i){
@@ -809,7 +809,10 @@ function modalH(){
   if(m.t==='help')return `<div class="sheet"><h2>대전 규칙</h2>${RULES}<div class="acts"><button class="btn pri" data-a="close">닫기</button></div></div>`;
   if(m.t==='quit')return `<div class="sheet"><h2>이 판을 그만둘까요?</h2><p>지금까지의 진행이 지워지고 설정 화면으로 돌아갑니다.</p><div class="acts"><button class="btn sec" data-a="close">계속하기</button><button class="btn pri" data-a="tostart">그만두기</button></div></div>`;
   return ''}
+// 새로 온 주민의 등장 움직임은 처음 그릴 때 한 번만 (화면을 다시 그릴 때마다 되풀이되지 않게)
+let fresh=null,seen=null;
 function render(){
+  const last=B()?B().last:null;fresh=last!==seen?last:null;seen=last;
   if(B())U.sel=U.sel.filter(id=>B().P.me.rs.some(x=>x.id===id));
   $('root').innerHTML=B()?gameH():startH();
   const h=modalH(),el=$('modal');el.hidden=!h;el.innerHTML=h}
