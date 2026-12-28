@@ -263,13 +263,13 @@ function placeB(key){
     for(const x of old.staff.slice().sort((a,b)=>b.g-a.g)){if(x.g<=nb.g&&nb.staff.length<STAFF[nb.g])nb.staff.push(x);else{S.rs.push(x);back++}}
     add(S.bh,bk(old.i,old.k,old.g),1);for(const o of old.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1); // 꽂혀 있던 옵션 카드는 보관함으로
   }
-  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 손패로':''} 돌아왔습니다.`:'')+(resTotal()>rmax()?` 주민이 ${rmax()}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
+  s.b=nb;fixTray();fx({t:'slot',i:p[0]});note(`${IND[p[0]]} 칸에 ${GN[p[2]]} ${BLD[p[0]][p[1]]}을(를) 배치했습니다.`+(old?` 원래 건물은 보관함으로${back?', 들어갈 수 없는 주민 '+back+'명은 대기실로':''} 돌아왔습니다.`:'')+(resTotal()>rmax()?` 주민이 ${rmax()}명을 넘었습니다. 줄여야 다시 뽑을 수 있습니다.`:''));checkWin();return true;
 }
 function recall(){
   const s=S.slots[S.sel];if(!s||!s.b)return;
   if(bldTotal()>=bmax()){fx({t:'deny'});note('건물 보관함이 가득 차서 회수할 수 없습니다.');return}
   for(const x of s.b.staff)S.rs.push(x);for(const o of s.b.opts||[])add(S.oh,okey(o.i,o.k,o.j,o.g),1);add(S.bh,bk(s.b.i,s.b.k,s.b.g),1);
-  note(`${BLD[s.b.i][s.b.k]}을(를) 보관함으로 회수했습니다. 일하던 주민도 손패로 돌아왔습니다.`);s.b=null;
+  note(`${BLD[s.b.i][s.b.k]}을(를) 보관함으로 회수했습니다. 일하던 주민도 대기실로 돌아왔습니다.`);s.b=null;
 }
 const seatOk=(x,i)=>{const b=S.slots[i].b;return !!b&&!!x&&b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,i)};
 // 손패의 주민을 그 칸의 건물에 배치
@@ -279,10 +279,10 @@ function assignTo(id,i){
 }
 // 손패의 주민을 일하던 직원 자리에 바꿔 넣기 (원래 직원은 손패로)
 const swapOk=(x,j)=>{const b=S.sel!=null&&S.slots[S.sel].b;return !!b&&!!x&&!!b.staff[j]&&x.g<=b.g&&canWork(x.c,S.sel)};
-function swapIn(id,j){const x=res(id);if(!swapOk(x,j))return false;const b=S.slots[S.sel].b,old=b.staff[j];takeRes(id);b.staff[j]=x;S.rs.push(old);fixTray();fx({t:'slot',i:S.sel});note(`${who(old)} 자리에 ${who(x)}을(를) 넣었습니다. ${chName(old.c)}은(는) 손패로 돌아왔습니다.`);return true}
+function swapIn(id,j){const x=res(id);if(!swapOk(x,j))return false;const b=S.slots[S.sel].b,old=b.staff[j];takeRes(id);b.staff[j]=x;S.rs.push(old);fixTray();fx({t:'slot',i:S.sel});note(`${who(old)} 자리에 ${who(x)}을(를) 넣었습니다. ${chName(old.c)}은(는) 대기실로 돌아왔습니다.`);return true}
 // 배치를 바꾸면 하루 매출·유지비·월급이 얼마나 달라지는지 (j를 주면 그 자리와 교체, 없으면 빈 자리에 추가)
 function previewStaff(b,x,j){const cur=b.staff,m=()=>[bRev(b),bUp(b),b.staff.reduce((s,y)=>s+salaryAt(y,b),0)],a=m();b.staff=j==null?cur.concat([x]):cur.map((y,z)=>z===j?x:y);const n=m();b.staff=cur;return n.map((v,i)=>v-a[i])}
-function unassign(j){const b=S.slots[S.sel].b;if(!b||!b.staff[j])return null;const x=b.staff.splice(j,1)[0];S.rs.push(x);S.toast='주민을 손패로 돌려보냈습니다.';return x}
+function unassign(j){const b=S.slots[S.sel].b;if(!b||!b.staff[j])return null;const x=b.staff.splice(j,1)[0];S.rs.push(x);S.toast='주민을 대기실로 돌려보냈습니다.';return x}
 // 카드를 칸에 바로 끌어다 놓았을 때
 function dropSlot(type,ref,i){return type==='r'?assignTo(ref,i):type==='o'?equip(ref,i):(+ref.split('-')[0]===i&&placeB(ref))}
 function discard(){const o=can();if(!S.tray.length)return;const n=S.tray.length;takeTray();S.cash-=o.fee;fx({t:'cash',v:-o.fee});note(`카드 ${n}장을 버렸습니다. 비용 ${won(o.fee)}.`)}
@@ -298,7 +298,7 @@ function openSlot(){
   if(S.cash<0||S.cash<c){fx({t:'deny'});note('돈이 모자라 칸을 열 수 없습니다.');return}
   S.cash-=c;s.open=true;S.opened++;fx({t:'slot',i:S.sel});if(c)fx({t:'cash',v:-c});note(`${IND[S.sel]} 칸을 열었습니다.`+(c?` 비용 ${won(c)}.`:''));
 }
-function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 손패가 ${CITY_R}장, 건물 보관이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
+function checkWin(){if(!S.won&&goal()===10){S.won=true;const ok=unlockNext();fx({t:'win'});note(`${CITY[S.ci]} 10칸이 모두 고급 이상입니다. 전국 매출이 10% 오릅니다.`+(ok?` ${CITY[S.cities.length-1]}${iga(CITY[S.cities.length-1])} 열렸습니다. 주민 대기실이 ${CITY_R}명, 건물 보관함이 ${CITY_B}장 늘었습니다. 지도나 도시 이름 옆 화살표로 들어갈 수 있습니다.`:' 충청남도의 시·군을 모두 열었습니다.'))}}
 function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
 // ===== 달성 기록: 고비를 처음 넘으면 축하와 함께 무작위 카드 한 장 =====
 const ACH=[

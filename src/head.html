@@ -215,7 +215,7 @@ body.dragging #tray{outline:2px dashed var(--mute);outline-offset:-2px;transitio
 body.dragging #tray.ok{outline-color:var(--acc)}
 body.dragging #tray.hover{transform:scale(1.03);background:var(--accbg)}
 body.dragging #tray:empty::before{content:"여기에 놓으면 작업대에 올라갑니다";display:block;text-align:center;font-size:13px;font-weight:700;color:var(--acc);padding:10px 0}
-body.dragging.back #tray:empty::before{content:"여기에 놓으면 손패로 돌아갑니다"}
+body.dragging.back #tray:empty::before{content:"여기에 놓으면 건물에서 꺼냅니다"}
 body.dragging #hand.ok{outline:2px dashed var(--acc);outline-offset:6px;border-radius:14px;min-height:60px}
 body.dragging #hand.hover{background:var(--accbg)}
 body.dragging{cursor:grabbing}
@@ -523,9 +523,9 @@ html.still .coachring{animation:none}
 <div class="goal"><div id="segs"></div><div id="goaltxt"></div></div>
 <section class="cardbox citybox" aria-label="도시 칸"><div id="slots"></div><div id="lm" class="lm"></div><div id="est"></div><button id="cmpbtn" class="cmpbtn" data-a="compact" aria-pressed="false">작게 보기 ▴</button></section>
 <section class="cardbox" id="panel" aria-label="선택한 칸" hidden></section>
-<div class="tabrow"><nav id="tabs" aria-label="손패 종류"></nav><button id="sortbtn" data-a="sort" hidden>직급순</button></div>
+<div class="tabrow"><nav id="tabs" aria-label="카드 종류"></nav><button id="sortbtn" data-a="sort" hidden>직급순</button></div>
 <div id="readybar" hidden><button class="rarrow" id="rprev" aria-label="왼쪽으로 넘기기">‹</button><div id="ready" aria-label="지금 할 수 있는 일"></div><button class="rarrow" id="rnext" aria-label="오른쪽으로 넘기기">›</button></div>
-<div class="handscroll"><section id="hand" aria-label="손패"></section></div>
+<div class="handscroll"><section id="hand" aria-label="내 카드"></section></div>
 <div class="dock"><div>
 <div id="tray" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -558,7 +558,7 @@ html.still .coachring{animation:none}
 <div id="coach" role="status" aria-live="polite" hidden></div>
 <div id="modal" hidden></div>
 <div id="detail" role="dialog" aria-modal="true" aria-label="카드 크게 보기" hidden></div>
-<div id="reveal" role="button" tabindex="0" aria-label="새 카드, 누르면 손패로 들어갑니다" hidden></div>
+<div id="reveal" role="button" tabindex="0" aria-label="새 카드, 누르면 보관함에 들어갑니다" hidden></div>
 <div id="prev" hidden></div>
 <div id="ach" role="dialog" aria-modal="true" aria-label="달성 축하" hidden></div>
 <div id="fx" aria-hidden="true"></div>
