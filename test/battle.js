@@ -52,6 +52,11 @@ one(7,'ai');ok(Math.abs(BT.bRev(b.slots[7])/base1(7)-0.9)<1e-6,'the cold slot ea
 one(0,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6,'a lone building has no pair bonus');
 one(5,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1.05)<1e-6&&Math.abs(BT.bRev(b.slots[5])/base1(5)-1.05)<1e-6,'a vertical pair gives both buildings +5%');
 one(8,'ai');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6&&Math.abs(BT.bRev(b.slots[8])/base1(8)-1)<1e-6,'a column split between the two companies is not a pair');
+// 한 우물(부 적성 없음)은 주 적성 건물에서 +5%, 합치기 결과는 같은 차례 안에서 다시 해도 같음
+{const solo=[...Array(150).keys()].find(c=>chSub(c)==null),duo=[...Array(150).keys()].find(c=>chSub(c)!=null&&chApt(c)===chApt(solo)),bb={o:'me',i:chApt(solo),k:2,g:0,staff:[]};
+ ok(Math.abs(BT.abil({c:solo,g:0},bb)/BT.abil({c:duo,g:0},bb)-(1+C.SOLO)*(wanted(solo,bb)?1+C.STAR:1)/(wanted(duo,bb)?1+C.STAR:1))<1e-6,'a single-aptitude resident gets +5% in the main industry');
+ b=BT.newBattle({days:5,first:'me'});b.P.me.rs=[{id:701,c:20,g:0},{id:702,c:40,g:0},{id:703,c:60,g:0}];const s0=JSON.stringify(b),r1=BT.merge('me',[701,702,703]).c,keep=b.offers;
+ const again=JSON.parse(s0);again.offers=Object.assign(again.offers,keep);BT.B=again;ok(BT.merge('me',[703,701,702]).c===r1,'the same merge in the same turn gives the same resident')}
 // 같은 주민은 두 번 나오지 않음
 b=BT.newBattle({days:20,first:'me'});
 for(let t=0;t<40&&!b.over;t++){const used=new Set();for(const w of['me','ai'])for(const x of b.P[w].rs)used.add(x.c);for(const s of b.slots)if(s)for(const x of s.staff)used.add(x.c);

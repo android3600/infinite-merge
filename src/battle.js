@@ -11,16 +11,18 @@ const C={
   GM:[1,1.5,2.25,3.375,5.0625],   // 건물 등급 한 단계 1.5배
   RK:[1,1.2,1.44,1.728,2.0736],   // 직급 한 단계 1.2배
   // 건물 유형: 알뜰형은 누가 일해도 무난하고, 대박형은 좋은 직원이 있어야 이득입니다.
-  // 한 단계마다 매출 +0.1배(직원 능력 1 기준 +100원)에 유지비 +110원이라, 직원 능력이 1.1을 넘어야 윗단계가 남습니다
+  // 한 단계마다 매출 +0.1배(직원 능력 1 기준 +100원)에 유지비 +105원이라, 직원 능력이 1.05를 넘어야 윗단계가 남습니다.
+  // (자동 대전에서 '늘 낮은 유형' 대 '늘 높은 유형'의 승률이 반반이 되는 값으로 맞춤)
   TR:[.8,.9,1,1.1,1.2],           // 건물 유형 매출 (알뜰형~대박형)
-  UP:[0,110,220,330,440],         // 건물 유형 하루 유지비
+  UP:[0,105,210,315,420],         // 건물 유형 하루 유지비
   SUB:.9,       // 부 적성
   STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
   STARPAY:.5,   // ★ 급여 절반
   HOT:.1,       // 잘되는 칸 매출 +10%, 안되는 칸 −10% (판마다 한 칸씩)
   PAIR:.05,     // 위아래 두 칸이 모두 내 건물이면 두 건물 모두 +5%
   SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
-  SALR:1.5      // 직급 한 단계마다 급여 1.5배
+  SALR:1.3,     // 직급 한 단계마다 급여 1.3배
+  SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
 const AI_NAME='옆 동네 상사'; // 임시 이름
 let B=null;
@@ -32,7 +34,7 @@ const fail=t=>{B.msg=josa(t);return false};
 const say=(w,t,ev)=>{if(w==='ai')B.news.push(Object.assign({s:josa(t)},ev))};
 const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
-const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]:chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
+const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
 // 칸 효과: 판은 5칸씩 두 줄이라 i 와 i+5 가 위아래 짝입니다
 const mate=i=>(i+5)%10;
@@ -90,7 +92,8 @@ function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&
 // 같은 직급 3명 → 한 직급 위 1명. 적성이 모두 같으면 그 적성에서, 아니면 150명 중 무작위
 function merge(w,ids){
   if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
-  const x=give(w,freshOf(same?ALL.slice(a*15,a*15+15):ALL),R[0].g+1);if(w==='me')B.last=x.id;return x}
+  const key='m'+w+ids.slice().sort((p,q)=>p-q).join('-');if(B.offers[key]==null)B.offers[key]=freshOf(same?ALL.slice(a*15,a*15+15):ALL);
+  const x=give(w,B.offers[key],R[0].g+1);if(w==='me')B.last=x.id;return x}
 // 그 칸에 건물을 놓을 수 있는가: 빈 칸이고 내 칸이 5칸 미만일 때. 지은 건물은 다시 짓거나 등급을 올릴 수 없습니다
 const slotOk=(w,i)=>!B.slots[i]&&mine(w).length<C.maxSlots;
 // 지을 때 필요한 인원
@@ -159,6 +162,7 @@ function aiBuild(w,L){
     const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>canWork(x.c,best.i));
     const val=z=>{const b={o:w,i:best.i,k:z,g:0,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
     k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
+  const pol=B.opt.typePol&&B.opt.typePol[w];if(pol)k=pol==='low'?ks[0]:ks[1]; // 밸런스 측정용: 늘 낮은/높은 유형만 고름
   const re=!!B.slots[best.i];build(w,mat,best.i,k);
   say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`,{t:'build',i:best.i,k,g:best.g,re});
   return true}

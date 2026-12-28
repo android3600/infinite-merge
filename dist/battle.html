@@ -206,7 +206,9 @@ i,em,u{font-style:normal;text-decoration:none}
 .cand small{font-size:11px;line-height:14px;color:var(--sub)}
 .cand em{margin-left:auto;font-size:12px;font-weight:800;color:var(--acc);white-space:nowrap}
 .btn.wide{width:100%;margin-top:10px}
-.dock>div.one{grid-template-columns:auto 1fr}
+.dock>div.one{display:flex;gap:6px}
+.dock>div.one .btn.pri{flex:1}
+.dock>div.one .btn.undo{background:#FFF3D6;color:#7A5200}
 .dock>div.one .btn.sec{padding:0 12px;font-size:12px}
 /* 끌어다 놓기 */
 .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -295,6 +297,9 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .mm5 i{height:38px;border-radius:9px;background:var(--surf);color:var(--sub);font-size:11px;line-height:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mm5 i u{font-size:11px;font-weight:800}
 .tl.day .cap{font-size:12px;line-height:18px;color:#3D4458}
+.trow .last{height:18px;padding:0 6px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;line-height:18px;font-weight:800;display:inline-block;margin-left:2px}
+.offer .wn{font-size:11px;line-height:15px;font-weight:700;color:var(--red);text-align:left;align-self:stretch;margin-top:4px}
+.sc small{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -652,16 +657,18 @@ const C={
   GM:[1,1.5,2.25,3.375,5.0625],   // 건물 등급 한 단계 1.5배
   RK:[1,1.2,1.44,1.728,2.0736],   // 직급 한 단계 1.2배
   // 건물 유형: 알뜰형은 누가 일해도 무난하고, 대박형은 좋은 직원이 있어야 이득입니다.
-  // 한 단계마다 매출 +0.1배(직원 능력 1 기준 +100원)에 유지비 +110원이라, 직원 능력이 1.1을 넘어야 윗단계가 남습니다
+  // 한 단계마다 매출 +0.1배(직원 능력 1 기준 +100원)에 유지비 +105원이라, 직원 능력이 1.05를 넘어야 윗단계가 남습니다.
+  // (자동 대전에서 '늘 낮은 유형' 대 '늘 높은 유형'의 승률이 반반이 되는 값으로 맞춤)
   TR:[.8,.9,1,1.1,1.2],           // 건물 유형 매출 (알뜰형~대박형)
-  UP:[0,110,220,330,440],         // 건물 유형 하루 유지비
+  UP:[0,105,210,315,420],         // 건물 유형 하루 유지비
   SUB:.9,       // 부 적성
   STAR:.1,      // 잘 맞는 주민(★) 능력 +10%
   STARPAY:.5,   // ★ 급여 절반
   HOT:.1,       // 잘되는 칸 매출 +10%, 안되는 칸 −10% (판마다 한 칸씩)
   PAIR:.05,     // 위아래 두 칸이 모두 내 건물이면 두 건물 모두 +5%
   SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
-  SALR:1.5      // 직급 한 단계마다 급여 1.5배
+  SALR:1.3,     // 직급 한 단계마다 급여 1.3배
+  SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
 const AI_NAME='옆 동네 상사'; // 임시 이름
 let B=null;
@@ -673,7 +680,7 @@ const fail=t=>{B.msg=josa(t);return false};
 const say=(w,t,ev)=>{if(w==='ai')B.news.push(Object.assign({s:josa(t)},ev))};
 const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
-const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]:chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
+const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
 // 칸 효과: 판은 5칸씩 두 줄이라 i 와 i+5 가 위아래 짝입니다
 const mate=i=>(i+5)%10;
@@ -731,7 +738,8 @@ function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&
 // 같은 직급 3명 → 한 직급 위 1명. 적성이 모두 같으면 그 적성에서, 아니면 150명 중 무작위
 function merge(w,ids){
   if(!canMerge(w,ids))return null;const R=ids.map(id=>take(w,id)),a=chApt(R[0].c),same=R.every(x=>chApt(x.c)===a);
-  const x=give(w,freshOf(same?ALL.slice(a*15,a*15+15):ALL),R[0].g+1);if(w==='me')B.last=x.id;return x}
+  const key='m'+w+ids.slice().sort((p,q)=>p-q).join('-');if(B.offers[key]==null)B.offers[key]=freshOf(same?ALL.slice(a*15,a*15+15):ALL);
+  const x=give(w,B.offers[key],R[0].g+1);if(w==='me')B.last=x.id;return x}
 // 그 칸에 건물을 놓을 수 있는가: 빈 칸이고 내 칸이 5칸 미만일 때. 지은 건물은 다시 짓거나 등급을 올릴 수 없습니다
 const slotOk=(w,i)=>!B.slots[i]&&mine(w).length<C.maxSlots;
 // 지을 때 필요한 인원
@@ -800,6 +808,7 @@ function aiBuild(w,L){
     const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>canWork(x.c,best.i));
     const val=z=>{const b={o:w,i:best.i,k:z,g:0,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
     k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
+  const pol=B.opt.typePol&&B.opt.typePol[w];if(pol)k=pol==='low'?ks[0]:ks[1]; // 밸런스 측정용: 늘 낮은/높은 유형만 고름
   const re=!!B.slots[best.i];build(w,mat,best.i,k);
   say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`,{t:'build',i:best.i,k,g:best.g,re});
   return true}
@@ -849,7 +858,7 @@ const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const n0=v=>Math.round(v).toLocaleString('ko-KR');
 const sg=v=>(v<0?'−':'+')+n0(Math.abs(v)); // 부호를 붙인 금액
 const KEY='hapseong-battle-v1',OKEY='hapseong-battle-opt';
-const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1};
+const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0};
 const B=()=>BT.B,C=BT.C;
 const save=()=>{try{if(BT.B)localStorage.setItem(KEY,JSON.stringify(BT.B));else localStorage.removeItem(KEY);localStorage.setItem(OKEY,JSON.stringify(U.opt))}catch(e){}};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);U.opt.score='profit'; // 점수는 이익으로만 셉니다
@@ -1011,14 +1020,14 @@ function gameH(){
   const pct=m+a>0?Math.max(4,Math.min(96,m/(m+a)*100)):50;
   // 칸을 골라 두면 그 칸에서 일할 수 있는 주민만 또렷하게 보입니다
   const ss=U.slot!=null&&!U.sel.length?b.slots[U.slot]:null,fit=x=>U.slot==null||U.sel.length||(ss&&ss.o==='ai')?'':canWork(x.c,U.slot)?' fit':' dim';
-  return `<header class="top"><div class="trow"><b>대전 · 서산시</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
-<div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸</small><b>${n0(m)}원</b><i>하루 ${sg(dm)}원</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸</small><b>${n0(a)}원</b><i>하루 ${sg(da)}원</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
+  return `<header class="top"><div class="trow"><b>대전 · 서산시</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
+<div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
 <section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div><div class="legend"><u style="--c:var(--me)">내 칸</u><u style="--c:var(--ai)">상대 칸</u><span>숫자는 지을 수 있는 인원 · 위아래 두 칸이 내 것이면 짝 +5%</span></div></section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}
 <section class="box" id="handbox"><h2>내 주민 <small>${rs.length}/${C.cap}명 · 업종 순 · 길게 눌러 끌기</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===fresh?' new':'')+fit(x),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
-${b.over?'':`<div class="dock">${U.sel.length?`<div><button class="btn sec" data-a="merge" ${BT.canMerge('me',U.sel)?'':'disabled'}>합치기</button><button class="btn sec" data-a="build" ${BT.buildInds('me',U.sel).length?'':'disabled'}>짓기</button><button class="btn sec" data-a="dismiss">내보내기</button><button class="btn sec" data-a="clear">선택 취소</button></div>`:`<div class="one"><button class="btn sec" data-a="auto" aria-pressed="${!!U.opt.auto}">자동 넘김 ${U.opt.auto?'켬':'끔'}</button>${b.picked?'<button class="btn pri" data-a="end">차례 넘기기</button>':'<button class="btn pri" data-a="market">인재 시장 열기</button>'}</div>`}</div>`}`}
+${b.over?'':`<div class="dock">${U.sel.length?`<div><button class="btn sec" data-a="merge" ${BT.canMerge('me',U.sel)?'':'disabled'}>합치기</button><button class="btn sec" data-a="build" ${BT.buildInds('me',U.sel).length?'':'disabled'}>짓기</button><button class="btn sec" data-a="dismiss">내보내기</button><button class="btn sec" data-a="clear">선택 취소</button></div>`:`<div class="one">${U.undo?'<button class="btn sec undo" data-a="undo">되돌리기</button>':''}<button class="btn sec" data-a="auto" aria-pressed="${!!U.opt.auto}">자동 넘김 ${U.opt.auto?'켬':'끔'}</button>${b.picked?'<button class="btn pri" data-a="end">차례 넘기기</button>':'<button class="btn pri" data-a="market">인재 시장 열기</button>'}</div>`}</div>`}`}
 // ----- 창 -----
 const TYPE_NOTE=['누가 일해도 무난합니다','무난한 편입니다','보통입니다','좋은 직원이면 이득입니다','좋은 직원이 있어야 이득입니다'];
 function offerH(i){
@@ -1028,7 +1037,7 @@ function offerH(i){
 <p>둘 중 하나를 고릅니다. 왼쪽일수록 무난하고, 오른쪽일수록 좋은 직원을 넣어야 남습니다. 재료 ${RN[R[0].g]} ${R.length}명(${R.map(x=>chName(x.c)).join(', ')})은 사라지고, 건물에는 직원이 한 명 들어갑니다.${old&&old.staff.length?' 일하던 직원은 그대로 남습니다.':''}</p>
 <div class="offers">${ks.map(k=>{const nb={o:'me',i,k,g,staff:[]},stars=pool.filter(x=>wanted(x.c,nb)),best=pool.length?pool.reduce((a,x)=>BT.net(x,nb)>BT.net(a,nb)?x:a):null,up=C.UP[k]*C.GM[g];
     let est='직원 후보 없음';if(best){nb.staff=[best];est=n0(profit()?BT.bRev(nb)-BT.bCost(nb):BT.bRev(nb))+'원'}
-    return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><span class="tn">${TYPE_NOTE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>★ 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?'지금 '+chName(best.c)+' 넣으면':'지금 넣으면'}</span><b>${est}</b></li><li><span>나중에 ★ 사원이면</span><b>${n0(C.base*C.TR[k]*BT.slotMul({o:'me',i})*C.RK[1]*(1+C.STAR)-(profit()?up+C.SALB*C.SALR*C.STARPAY:0))}원</b></li></ul><button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
+    return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><span class="tn">${TYPE_NOTE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>★ 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?'지금 '+chName(best.c)+' 넣으면':'지금 넣으면'}</span><b>${est}</b></li><li><span>나중에 ★ 사원이면</span><b>${n0(C.base*C.TR[k]*BT.slotMul({o:'me',i})*C.RK[1]*(1+C.STAR)-(profit()?up+C.SALB*C.SALR*C.STARPAY:0))}원</b></li></ul>${best?'':`<span class="wn">넣을 직원이 없습니다. 직원이 없는 동안 ${up?`하루 ${sg(-up)}원`:'수입이 없습니다'}${up?'입니다':''}.</span>`}<button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
 <div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`}
 function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
@@ -1049,7 +1058,7 @@ function turnH(items){
   if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){
-    if(e.t==='market'){const k=b.n%C.perDay+1,d=Math.floor(b.n/C.perDay)+1;out.push(row(`${d}일째 시장 ${k}/${C.perDay} · `+(e.first==='ai'?`<b>${BT.AI_NAME}</b>가 먼저 고릅니다`:'<b>내가 먼저</b> 고릅니다'),`hd ${e.first}`,'hd'))}
+    if(e.t==='market'){const k=b.n%C.perDay+1,d=Math.floor(b.n/C.perDay)+1;out.push(row(`${d}일째 시장 ${k}/${C.perDay}${d>b.opt.days-3?' · <b style="color:var(--red)">막판</b>':''} · `+(e.first==='ai'?`<b>${BT.AI_NAME}</b>가 먼저 고릅니다`:'<b>내가 먼저</b> 고릅니다'),`hd ${e.first}`,'hd'))}
     else if(e.t==='day'){const f=w=>profit()?e[w].rev-e[w].cost:e[w].rev;out.push(row(`<b>${e.day}일째 정산</b><span class="settle"><span class="me"><small>나</small><b><i data-cu="${Math.round(f('me'))}">+0</i>원</b></span><span class="ai"><small>상대</small><b><i data-cu="${Math.round(f('ai'))}">+0</i>원</b></span></span>`,'day','day'))}
     else if(e.s)out.push(row(`<span class="fc">${face(e)}</span><span>${e.s}</span>`,'ev'+(e.t==='build'?' big':''),e.t==='build'?'aib':'ai'))}
   if(b.over){out.push(row('<b>대전이 끝났습니다</b>','hd','hd'));out.push(row('<button class="btn pri" data-a="turnok">결과 보기</button>','acts'))}
@@ -1087,12 +1096,12 @@ function render(){
 // ----- 누르기 -----
 const ACT={
   opt(d){const v=d.v==='true'?true:d.v==='false'?false:isNaN(+d.v)?d.v:+d.v;U.opt[d.k]=v},
-  start(){BT.newBattle(U.opt);U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0)},
+  start(){BT.newBattle(U.opt);U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0)},
   again(){ACT.start()},
-  tostart(){BT.B=null;U.sel=[];U.slot=null;U.modal=null},
+  tostart(){BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
-  pick(d){const b=B();if(!BT.pick(+d.j)){toast(b.msg);return}stopShow();U.peek=false;SND.pick();
+  pick(d){const b=B();if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
     const sl={};for(const e of b.news)if(e.t==='build')sl[e.i]={cls:'fxa',label:e.re?'상대 등급 올림':'상대 차지'};else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};U.fx={slots:sl};
     const x=hand().find(y=>y.id===B().last);toast(`${chName(x.c)}(${IND[chApt(x.c)]})을(를) 데려왔습니다.`)},
   card(d){const id=+d.id,i=U.sel.indexOf(id);if(i>=0)U.sel.splice(i,1);else if(U.sel.length>=5)toast('한 번에 5명까지 고를 수 있습니다.');else U.sel.push(id)},
@@ -1106,6 +1115,7 @@ const ACT={
   ind(d){U.modal={t:'offer',i:+d.i}},
   choose(d){const i=U.modal.i,re=!!B().slots[i],b=BT.build('me',U.sel,i,+d.k);if(b){U.sel=[];U.slot=i;U.modal=null;SND.build();U.fx={slots:{[i]:{cls:'fxb',label:re?'등급 올림!':'차지!'}}};toast(re?`${IND[i]} 칸을 ${GN[b.g]} ${BLD[i][b.k]}(으)로 다시 지었습니다.`:`${IND[i]} 칸에 ${BLD[i][b.k]}을(를) 지어 차지했습니다. 직원을 넣어야 돈을 법니다.`)}},
   dismiss(){const n=U.sel.length;U.sel.forEach(id=>BT.dismiss('me',id));U.sel=[];toast(`주민 ${n}명을 내보냈습니다.`)},
+  undo(){if(!U.undo)return;clearTimeout(U.passT);U.busy=false;const keep=BT.B.offers,old=JSON.parse(U.undo);old.offers=Object.assign(old.offers||{},keep);BT.B=old;U.undo=null;U.sel=[];U.slot=null;U.modal=null;toast('방금 한 일을 되돌렸습니다.')},
   unslot(){U.slot=null},clear(){U.sel=[]},auto(){U.opt.auto=!U.opt.auto;toast(U.opt.auto?'할 일이 없으면 데려온 뒤 차례가 저절로 넘어갑니다.':'차례를 직접 넘깁니다.')},
   doBuild(d){const o=todo().b.find(v=>v.i===+d.i);if(o){U.sel=o.ids.slice();U.modal={t:'offer',i:o.i,auto:true}}},
   put(d){const i=U.slot,s=B().slots[i],x=hand().find(y=>y.id===+d.id);if(!s||!x)return;let old=null;
@@ -1117,13 +1127,17 @@ const ACT={
   turnok(){stopShow();U.modal=null},
   doOut(d){const x=hand().find(y=>y.id===+d.id);if(x&&BT.dismiss('me',x.id))toast(`${chName(x.c)}을(를) 내보냈습니다. 이제 시장에서 데려올 수 있습니다.`)},
   doMerge(d){const o=todo().m[+d.n];if(!o)return;const x=BT.merge('me',o.ids);if(x)SND.merge();if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
-  end(){const b=B();if(!BT.endTurn()){toast(b.msg);return}U.sel=[];U.slot=null;U.peek=false;if(b.over)U.modal={t:'turn',items:b.news.slice()}}
+  end(){const b=B();if(!BT.endTurn()){toast(b.msg);return}U.undo=null;U.sel=[];U.slot=null;U.peek=false;if(b.over)U.modal={t:'turn',items:b.news.slice()}}
 };
+// 되돌리기: 합치기·내보내기·직원 넣기와 빼기·짓기를 직전 한 번 되돌립니다. 데려오기와 차례 넘기기는 되돌릴 수 없습니다
+const UNDOABLE=new Set(['merge','doMerge','dismiss','doOut','put','place','doStaff','out','choose']);
+const snap=()=>JSON.stringify(BT.B);
+function keepUndo(before){if(before!==snap())U.undo=before}
 // 자동 넘김: 데려온 뒤 할 수 있는 일이 하나도 없으면 차례를 저절로 넘깁니다
 const PASS=new Set(['pick','choose','put','place','doStaff','doMerge','merge','dismiss','slot']);
 function autoPass(){const b=B();if(!U.opt.auto||!b||b.over||!b.picked||U.modal||U.sel.length)return;const t=todo();if(t.b.length||t.s.length||t.m.length)return;
   if(U.opt.pace==='off'){ACT.end();return}
-  U.busy=true;setTimeout(()=>{U.busy=false;const c=B();if(c&&!c.over&&c.picked&&!U.modal&&!U.sel.length){ACT.end();save();render()}},STEP()+150)}
+  U.busy=true;U.passT=setTimeout(()=>{U.busy=false;const c=B();if(c&&!c.over&&c.picked&&!U.modal&&!U.sel.length){ACT.end();save();render()}},STEP()+150+(U.undo?1300:0))} // 되돌릴 수 있는 일을 한 직후에는 조금 더 기다림
 // ----- 끌어다 놓기: 주민(내 주민·시장)을 길게 눌러 건물, 빈 칸, 아래 줄(내보내기)로 옮깁니다. 마우스는 바로 끌립니다 -----
 let pend=null,drag=null,skipClick=false;
 const tipEl=$('tip');
@@ -1155,12 +1169,12 @@ function endDrag(cancel){
   const d=drag;drag=null;d.gh.remove();d.src.classList.remove('lift');tipEl.classList.remove('on');skipClick=true;
   document.body.classList.remove('dragging','outable');document.querySelectorAll('.slot.can,.hover').forEach(s=>s.classList.remove('can','hover'));
   const info=d.info;if(cancel||!info)return;
-  let id=d.id;
+  let id=d.id;const before=snap();
   if(d.kind==='pick'){if(!BT.pick(d.j)){toast(B().msg);render();return}id=B().last}
   if(info.t==='staff'){U.slot=info.i;ACT.put({id});U.slot=null;U.sel=[]}
   else if(info.t==='empty'){if(todo().b.some(o=>o.i===info.i))ACT.doBuild({i:info.i});else U.slot=info.i}
   else if(info.t==='out'){const x=hand().find(y=>y.id===id);BT.dismiss('me',id);U.sel=[];SND.out();toast(`${chName(x.c)}을(를) 내보냈습니다.`)}
-  autoPass();save();render()}
+  if(d.kind==='card')keepUndo(before);autoPass();save();render()}
 document.addEventListener('pointerdown',ev=>{
   skipClick=false;if(drag||ev.button||!B()||B().over||U.modal||U.busy)return;const src=ev.target.closest('[data-a="card"]');if(!src||src.disabled)return;
   pend={src,x:ev.clientX,y:ev.clientY,touch:ev.pointerType!=='mouse',timer:0};
@@ -1174,9 +1188,9 @@ const dropNow=c=>()=>{if(pend){clearTimeout(pend.timer);pend=null}if(drag)endDra
 document.addEventListener('pointerup',dropNow(false));document.addEventListener('pointercancel',dropNow(true));addEventListener('blur',dropNow(true));
 document.addEventListener('touchmove',ev=>{if(drag)ev.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(drag||pend)ev.preventDefault()});
-document.addEventListener('click',e=>{if(skipClick){skipClick=false;return}if(U.busy)return;
+document.addEventListener('click',e=>{if(skipClick){skipClick=false;return}if(U.busy&&!e.target.closest('[data-a="undo"]'))return;
   if(e.target.id==='modal'&&!U.modal&&B()&&!B().over&&!B().picked){ACT.peek();render();return}
-  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,f=ACT[a];if(!f)return;f(el.dataset);if(PASS.has(a))autoPass();save();render()});
+  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,f=ACT[a];if(!f)return;const before=UNDOABLE.has(a)&&B()?snap():null;f(el.dataset);if(before)keepUndo(before);if(PASS.has(a))autoPass();save();render()});
 render();
 })();
 </script>
