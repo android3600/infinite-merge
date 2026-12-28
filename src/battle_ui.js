@@ -136,10 +136,11 @@ function slotH(i,ok){
   if(!s){const m=BT.cnt('me',i),a=BT.cnt('ai',i);
     const mt=B().slots[BT.mate(i)],mc=mt?(mt.o==='me'?' mm':' ma'):'';
     return `<button class="slot empty${cls}${mc}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}${mt?(mt.o==='me'?', 지으면 내 짝':', 지으면 상대 짝을 끊음'):''}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}${a>=4?' 위험':''}</u></em></button>`}
-  const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return `<i class="${x?(wanted(x.c,s)?'s':'f'):''}"></i>`}).join('');
+  // 직원 자리: 직급 이름을 직급 색 딱지로 보여 주고, 잘 맞는 직원은 ★을 붙임
+  const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return x?`<i class="rk2" style="background:${GC[x.g]}">${wanted(x.c,s)?'★ ':''}${RN[x.g]}</i>`:''}).join('');
   const lack=s.o==='me'&&s.staff.length<STAFF[s.g];
   const pr=BT.paired(i,s.o);
-  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${pr?' pr':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.length}명${lack?', 빈자리 있음':''}${fxWord(i)}${pr?', 위아래 짝 +5%':''}">${pr&&i<5?`<i class="lnk">짝 +${Math.round(C.PAIR*100)}%</i>`:''}${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
+  return `<button class="slot ${s.o}${cls}${lack?' lack':''}${pr?' pr':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.map(x=>RN[x.g]+' '+chName(x.c)+(wanted(x.c,s)?' 잘 맞음':'')).join(', ')||'없음'}${lack?', 빈자리 있음':''}${fxWord(i)}${pr?', 위아래 짝 +5%':''}">${pr&&i<5?`<i class="lnk">짝 +${Math.round(C.PAIR*100)}%</i>`:''}${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
 const mini=x=>`<span>${pimg(x.c,32,40)}${chName(x.c)}</span>`;
 function infoH(i){
   const s=B().slots[i],bo=U.todo.b.find(o=>o.i===i);
