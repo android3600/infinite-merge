@@ -52,11 +52,12 @@ function tweenNum(el,from,to,ms){const t0=performance.now(),st=t=>{const k=Math.
 // 주민 카드의 화면 위치와 그림을 기억해 두었다가, 다시 그린 뒤 그 자리에서 날려 보냅니다
 const grab=ids=>calm()?[]:ids.map(id=>{const el=document.querySelector(`[data-a="card"][data-id="${id}"]`),im=el&&el.querySelector('img');return el&&im?{r:el.getBoundingClientRect(),src:im.src}:null}).filter(Boolean);
 const faceH=v=>`<img class="px" src="${v.src}" width="64" height="80" alt="">`;
-const flyTo=(src,sel,o)=>{if(src.length)AFTER.push(()=>{const to=document.querySelector(sel);if(!to)return;const tr=to.getBoundingClientRect();src.forEach((v,z)=>fly(faceH(v),v.r,tr,Object.assign({w:64,h:80,delay:z*40},o)))})};
+const inView=el=>{if(!el)return false;const r=el.getBoundingClientRect(),dk=document.querySelector('.dock'),top=document.querySelector('.top'),lim=dk?dk.getBoundingClientRect().top:innerHeight;return r.bottom<=lim&&r.top>=(top?top.getBoundingClientRect().bottom-6:0)};
+const flyTo=(src,sel,o,alt)=>{if(src.length)AFTER.push(()=>{let to=document.querySelector(sel);if(alt&&!inView(to)){to=document.querySelector(alt)||to;if(to)to.animate([{transform:'scale(1)'},{transform:'scale(1.35)',color:'#0E7A45'},{transform:'scale(1)'}],{duration:520,delay:(o&&o.ms||520)-80})}if(!to)return;const tr=to.getBoundingClientRect();src.forEach((v,z)=>fly(faceH(v),v.r,tr,Object.assign({w:64,h:80,delay:z*40},o)))})};
 const dropOut=src=>{if(src.length)AFTER.push(()=>src.forEach((v,z)=>fly(faceH(v),v.r,{left:v.r.left+(z%2?24:-24),top:v.r.top+150,width:v.r.width,height:v.r.height},{w:64,h:80,delay:z*50,ms:480,endS:.7,fade:0,arc:-14})))};
 // 판 시작: 나와 사장님이 마주 서는 화면. 누르면 바로 넘어갑니다
 function vsIntro(done){
-  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i></div><span class="vt">누르면 시작합니다</span>`;
+  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i>${BT.STYLE[BT.AI_STYLE]?`<em>${BT.STYLE[BT.AI_STYLE][0]}</em>`:''}</div><span class="vt">누르면 시작합니다</span>`;
   document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
   el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
 // ----- 사장님 말풍선: 점수판의 사장님 쪽 아래에 잠깐 떴다 사라집니다 -----
@@ -146,7 +147,7 @@ function campH(){
 <div class="cmap">${CMAP.map(i=>i<0?'<i></i>':`<button data-a="city" data-i="${i}" class="${isWon(i)?'won':isOpen(i)?'open':'lock'}${i===ci?' sel':''}" ${isOpen(i)?'':'disabled'} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></button>`).join('')}</div>
 <div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
 <p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p>
-<div class="fxl"><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
+<div class="fxl"><i class="sty">${BT.STYLE[c.style][0]} · ${BT.STYLE[c.style][1]}</i><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
 <div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}">★</s><b>${n}</b><small>재고용 ${BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음'}</small></button>`).join('')}</div>
 ${opens.length?`<p class="muted">처음 이기면 ${opens.join(', ')}이(가) 열립니다.</p>`:''}
 <button class="btn pri" data-a="camp" data-i="${ci}" data-v="${L}">${c.city} · ${LV[L]} ${st[L]?'다시 겨루기':'도전하기'}</button></div></section>`}
@@ -254,7 +255,7 @@ function gameH(){
   const ss=U.slot!=null&&!U.sel.length?b.slots[U.slot]:null,fit=x=>U.slot==null||U.sel.length||(ss&&ss.o==='ai')?'':canWork(x.c,U.slot)?' fit':' dim';
   return `<header class="top"><div class="trow"><b>${BT.CITY}${b.opt.camp?' · '+LV[b.opt.level]:''}</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
-<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div><div class="legend"><u style="--c:var(--me)">내 칸</u><u style="--c:var(--ai)">상대 칸</u><span>숫자는 지을 수 있는 인원 · 위아래 두 칸이 내 것이면 짝 +5%</span></div></section>
+<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i><i class="pair">위아래 짝 +${Math.round(C.PAIR*100)}%</i></div>`:''}<div class="board">${INDS.map(i=>slotH(i,ok)).join('')}</div></section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}
@@ -302,7 +303,7 @@ ${graph}${story?`<p class="story">${story}</p>`:''}
 function turnH(items){
   let n=0;const b=B(),still=U.shownN===b.n&&!b.over,row=(h,c,k)=>`<div class="tl ${c}" style="--n:${n++}" data-k="${k||''}">${h}</div>`,out=[];
   const face=e=>e.t==='build'||e.t==='staff'?bimg(e.i,e.t==='build'?e.k:b.slots[e.i]?b.slots[e.i].k:0,48,40):e.c!=null?pimg(e.c,32,40):'';
-  if(b.n===0)out.push(row(`${BT.CITY}의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>`,'hd ai','hd'));
+  if(b.n===0)out.push(row(`${BT.CITY}의 경쟁사 · <b>${BT.AI_FULL}</b><br><span class="say">“${BT.AI_LINE}”</span>${BT.STYLE[BT.AI_STYLE]?`<br><span class="sty2">${BT.STYLE[BT.AI_STYLE][0]} · ${BT.STYLE[BT.AI_STYLE][1]}</span>`:''}`,'hd ai','hd'));
   if(b.n===0&&b.hot!=null)out.push(row(`<b>이번 판의 칸</b><span class="mm5">${INDS.map(i=>`<i class="${i===b.hot?'hot':i===b.cold?'cold':''}">${IS[i]}${i===b.hot?`<u>▲${PCT()}%</u>`:i===b.cold?`<u>▼${PCT()}%</u>`:''}</i>`).join('')}</span><span class="cap"><b style="color:#E03131">${IND[b.hot]}</b> 칸은 매출이 ${PCT()}% 많고, <b style="color:#5C7C99">${IND[b.cold]}</b> 칸은 ${PCT()}% 적습니다. 위아래 두 칸을 모두 차지하면 두 건물 모두 +${Math.round(C.PAIR*100)}%입니다.</span>`,'day','day'));
   if(items.length&&items[0].s)out.push(row(`<b>${BT.AI_NAME}</b>의 차례`,'hd ai','hd'));
   for(const e of items){
@@ -361,7 +362,7 @@ const ACT={
     if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
     const sl={};let shake=false;const day=b.news.find(e=>e.t==='day');
     for(const e of b.news)if(e.t==='build'){const pr=BT.paired(e.i,'ai');sl[e.i]={cls:'fxa',label:pr?'상대 짝 완성':'상대 차지'};if(pr)sl[BT.mate(e.i)]={cls:'fxp',label:'상대 짝'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
-    U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:430,endS:.85,fade:.9,arc:16});const was=U.lead,now=leadNow();U.lead=now;
+    U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:620,midS:1.3,endS:.8,fade:.9,arc:46},'.sc.me small');const was=U.lead,now=leadNow();U.lead=now;
     {const bd=b.news.filter(e=>e.t==='build'),d=Math.floor(b.n/C.perDay)+1,flip=was&&now&&was!==now,enter=d===b.opt.days-2&&b.n%C.perDay===0&&U.lastN!==b.n;
       if(enter){U.lastN=b.n;setTimeout(()=>{banner('막판 3일!','last');SND.warn()},flip?2300:day?1000:300)}
       const line=flip?any(now==='ai'?TALK.ahead:TALK.behind):enter?any(TALK.last):bd.length?any(bd.some(e=>BT.paired(e.i,'ai'))?TALK.pair:bd.some(e=>e.i===b.hot)?TALK.hotBuilt:TALK.built):'';
@@ -381,7 +382,7 @@ const ACT={
     else if(BT.buildInds('me',U.sel).includes(i))U.modal={t:'offer',i};
     else U.slot=U.slot===i?null:i},
   out(d){const b=B().slots[U.slot],x=b&&b.staff[+d.j];if(x&&BT.unassign('me',U.slot,+d.j))toast(`${chName(x.c)}을(를) 대기실로 돌려보냈습니다.`)},
-  merge(){const g=selRes()[0].g,src=grab(U.sel),x=BT.merge('me',U.sel);if(x){U.sel=[];setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0});toast(`${RN[g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)}},
+  merge(){const g=selRes()[0].g,src=grab(U.sel),x=BT.merge('me',U.sel);if(x){U.sel=[];setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:460,endS:.5,fade:.5,arc:0},'.sc.me small');toast(`${RN[g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)}},
   build(){const inds=BT.buildInds('me',U.sel);if(inds.length===1)U.modal={t:'offer',i:inds[0]};else if(inds.length)U.modal={t:'ind',inds}},
   ind(d){U.modal={t:'offer',i:+d.i}},
   choose(d){const i=U.modal.i,g=B();
@@ -406,7 +407,7 @@ const ACT={
   doStaff(d){tutDone('s');const o=todo().s[+d.n];if(!o)return;U.slot=o.i;ACT.put({id:o.id});U.slot=null},
   turnok(){stopShow();U.modal=null},
   doOut(d){const x=hand().find(y=>y.id===+d.id);if(x){dropOut(grab([x.id]));SND.out()}if(x&&BT.dismiss('me',x.id))toast(`${chName(x.c)}을(를) 내보냈습니다. 이제 시장에서 데려올 수 있습니다.`)},
-  doMerge(d){tutDone('m');const o=todo().m[+d.n];if(!o)return;const src=grab(o.ids),x=BT.merge('me',o.ids);if(x){setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0})}if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
+  doMerge(d){tutDone('m');const o=todo().m[+d.n];if(!o)return;const src=grab(o.ids),x=BT.merge('me',o.ids);if(x){setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:460,endS:.5,fade:.5,arc:0},'.sc.me small')}if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
   end(){const b=B();if(!BT.endTurn()){toast(b.msg);return}U.undo=null;U.sel=[];U.slot=null;U.peek=false;if(b.over)U.modal={t:'turn',items:b.news.slice()}}
 };
 // 되돌리기: 합치기·내보내기·직원 넣기와 빼기·짓기를 직전 한 번 되돌립니다. 데려오기와 차례 넘기기는 되돌릴 수 없습니다

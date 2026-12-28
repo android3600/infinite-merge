@@ -152,13 +152,22 @@ function slotW(w,i,L){
   if(m&&m.o===w)v+=.6;else if(!m)v+=.1;else if(L>=2)v+=.3; // 내 짝 완성 / 짝 가능성 / 상대 짝 끊기
   return v}
 // 시장의 주민이 얼마나 쓸모 있는가
+// 성격: rush 속공형(칸부터 빨리 채우고 무난한 건물), craft 품질형(★ 직원과 직급, 좋은 직원이 있으면 큰 건물),
+// block 견제형(상대가 모으는 업종의 주민과 칸을 먼저 잡음). 자동 대전의 'me' 쪽은 성격 없이 둡니다
+const styleOf=w=>w==='ai'?(B.opt.aiStyle!=null?B.opt.aiStyle:boss().style):(B.opt.meStyle||'');
+const oppCnt=(w,i)=>P(other(w)).rs.filter(y=>y.g===0&&canWork(y.c,i)).length;
 function aiVal(w,c,L){
   let v=0;const rs=P(w).rs,own=mine(w);
+  const st=styleOf(w);
   for(const b of own)if(b.staff.length<STAFF[b.g]&&canWork(c,b.i))v=Math.max(v,6+(chApt(c)===b.i?1:0)+(wanted(c,b)?2:0));
+  // 품질형: 자리가 차 있어도 ★이 될 주민이면 데려와 바꿔 넣으려 함
+  if(st==='craft')for(const b of own)if(wanted(c,b)&&!b.staff.some(x=>wanted(x.c,b)))v=Math.max(v,5);
   if(own.length<C.maxSlots){
-    for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)){const n=rs.filter(y=>y.g===0&&canWork(y.c,i)).length;v=Math.max(v,Math.min(n,5)+1+(chApt(c)===i?.5:0)+slotW(w,i,L))}
+    for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)){const n=rs.filter(y=>y.g===0&&canWork(y.c,i)).length;v=Math.max(v,Math.min(n,5)+1+(chApt(c)===i?.5:0)+slotW(w,i,L)+(st==='rush'?.6:0)+(st==='block'?oppCnt(w,i)*.25:0))}
   }else{const a=chApt(c);v=Math.max(v,own.some(b=>b.i===a)?3+rs.filter(y=>y.g===0&&chApt(y.c)===a).length:1)}
   // 어려움: 내게 별 쓸모가 없는 차례라면, 상대가 4명을 모은 빈 칸의 5번째가 될 주민을 먼저 데려감 (보이는 것은 업종별 인원수뿐)
+  // 견제형: 상대가 3명 넘게 모은 빈 칸의 주민을 먼저 채 감
+  if(st==='block'&&mine(other(w)).length<C.maxSlots)for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)){const n=oppCnt(w,i);if(n>=3)v=Math.max(v,2.4+n*.55)}
   if(L>=2){const o=other(w);if(mine(o).length<C.maxSlots)for(let i=0;i<10;i++)if(!B.slots[i]&&canWork(c,i)&&P(o).rs.filter(y=>y.g===0&&canWork(y.c,i)).length===4)v=Math.max(v,3.2)}
   return v}
 function aiPick(w,L){
@@ -185,7 +194,7 @@ function aiBuild(w,L){
   const rs=P(w).rs;let best=null;
   for(let g=4;g>=0;g--)for(let i=0;i<10;i++){
     if(!slotOk(w,i,g))continue;const ws=rs.filter(x=>x.g===g&&canWork(x.c,i)),nd=need(w,i);if(ws.length<nd)continue;
-    const sc=g*100+(B.slots[i]?0:50)+ws.length+slotW(w,i,L)*3;if(!best||sc>best.sc)best={sc,g,i,ws,nd}}
+    const sc=g*100+(B.slots[i]?0:50)+ws.length+slotW(w,i,L)*3+(styleOf(w)==='block'?oppCnt(w,i)*1.5:0);if(!best||sc>best.sc)best={sc,g,i,ws,nd}}
   if(!best)return false;
   // 재료는 부 적성·특기 없는 사람부터 쓰고, 잘 맞을 사람은 직원으로 남깁니다
   const mat=best.ws.slice().sort((a,b)=>keep(a,best.i)-keep(b,best.i)).slice(0,best.nd).map(x=>x.id);
@@ -193,7 +202,9 @@ function aiBuild(w,L){
   if(L>0){
     const old=B.slots[best.i],pool=rs.filter(x=>!mat.includes(x.id)).concat(old?old.staff:[]).filter(x=>canWork(x.c,best.i));
     const val=z=>{const b={o:w,i:best.i,k:z,g:0,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
-    k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
+    // 속공형은 늘 무난한 쪽. 품질형은 그 건물에 잘 맞는(★) 주민이 있으면 큰 쪽, 없으면 따져서. 그 밖에는 따져서 고름
+    const sty=styleOf(w),fitHi=pool.some(x=>wanted(x.c,{i:best.i,k:ks[1]})&&chApt(x.c)===best.i);
+    k=sty==='rush'?ks[0]:sty==='craft'&&fitHi?ks[1]:val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
   const pol=B.opt.typePol&&B.opt.typePol[w];if(pol)k=pol==='low'?ks[0]:ks[1]; // 밸런스 측정용: 늘 낮은/높은 유형만 고름
   const re=!!B.slots[best.i];build(w,mat,best.i,k);
   say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`,{t:'build',i:best.i,k,g:best.g,re});
@@ -205,7 +216,7 @@ function aiMerge(w){
     const G=rs.filter(x=>x.g===g);if(G.length<3)continue;
     const by={};for(const x of G)(by[chApt(x.c)]=by[chApt(x.c)]||[]).push(x);
     let tri=null;for(const a in by)if(by[a].length>=3&&(!tri||own.some(b=>b.i===+a)))tri=by[a].slice(0,3);
-    if(!tri&&rs.length>=C.cap-1)tri=G.slice().sort((a,b)=>use(w,a)-use(w,b)).slice(0,3);
+    if(!tri&&rs.length>=C.cap-1&&own.length>=C.maxSlots)tri=G.slice().sort((a,b)=>use(w,a)-use(w,b)).slice(0,3);
     if(tri){const x=merge(w,tri.map(y=>y.id));say(w,`${RN[g]} 3명을 합쳐 ${RN[g+1]} ${chName(x.c)}을(를) 얻었습니다.`,{t:'merge',c:x.c});return true}}
   return false}
 // 그 주민이 앞으로 쓸모 있는 정도 (낮은 사람부터 내보냄)
@@ -221,6 +232,7 @@ function simGame(opt,meLevel){
   newBattle(opt);if(meLevel==null)meLevel=B.opt.level;
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
-return{C,get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+const STYLE={rush:['속공형','칸부터 빨리 채웁니다'],craft:['품질형','잘 맞는 직원과 직급을 챙깁니다'],block:['견제형','내가 모으는 업종을 먼저 채 갑니다']};
+return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,mate,paired,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 if(typeof module!=='undefined')module.exports=BT;
