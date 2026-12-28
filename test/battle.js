@@ -11,7 +11,7 @@ ok(BT.pick(0)&&b.P.me.rs.length===C.start+1&&!BT.pick(1),'one pick per market');
 ok(BT.endTurn()&&b.n===1&&b.market.first==='ai'&&b.market.cards.filter(c=>c.by==='ai').length===1,'first pick alternates and the rival has already picked');
 ok(b.news.length>=2,'rival actions since my turn are reported');
 // 짓기: 같은 직급 5명, 업종마다 한 칸, 2장 중 1장
-b=BT.newBattle({days:3,first:'me'});b.P.me.rs=[];const mk=(c,g)=>{const x={id:b.nid++,c,g:g||0};b.P.me.rs.push(x);return x};
+b=BT.newBattle({days:3,first:'me',hot:8,cold:9});b.P.me.rs=[];const mk=(c,g)=>{const x={id:b.nid++,c,g:g||0};b.P.me.rs.push(x);return x};
 const five=[0,1,2,3,4].map(j=>mk(j));const ids=five.map(x=>x.id);
 ok(BT.buildInds('me',ids).includes(0),'five restaurant interns can build a restaurant');
 ok(BT.buildInds('me',ids.slice(0,4)).length===0,'four are not enough');
@@ -39,9 +39,19 @@ for(let i=2;i<6;i++)b.slots[i]={o:'me',i,k:2,g:0,staff:[]};b.P.me.rs=[];const fa
 // 보관 한도와 정산
 b=BT.newBattle({days:1,first:'me'});while(b.P.me.rs.length<C.cap)b.P.me.rs.push({id:b.nid++,c:140,g:0});
 ok(!BT.pick(0)&&BT.endTurn(),'a full hand cannot pick but may pass');
-b=BT.newBattle({days:1,first:'me',score:'profit'});b.slots[0]={o:'me',i:0,k:2,g:0,staff:[{id:500,c:0,g:0}]};const d0=BT.dayOf('me');
+b=BT.newBattle({days:1,first:'me',score:'profit',hot:8,cold:9});b.slots[0]={o:'me',i:0,k:2,g:0,staff:[{id:500,c:0,g:0}]};const d0=BT.dayOf('me');
 for(let t=0;t<3;t++){BT.pick(b.market.cards.findIndex(c=>!c.by));BT.endTurn()}
 ok(b.over&&Math.abs(b.P.me.rev-d0.rev)<1e-6&&Math.abs(BT.score('me')-(d0.rev-d0.cost))<1e-6&&BT.score('me','rev')===b.P.me.rev,'one day settles once; profit and revenue scores differ by costs');
+// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10%, 위아래 짝 +5%
+b=BT.newBattle({days:1,first:'me',hot:3,cold:7});ok(b.hot===3&&b.cold===7,'hot and cold slots can be fixed');
+{const r=BT.newBattle({days:1});ok(r.hot!==r.cold&&r.hot>=0&&r.hot<10&&r.cold>=0&&r.cold<10,'a match has one hot and one cold slot');b=BT.newBattle({days:1,first:'me',hot:3,cold:7})}
+const one=(i,o)=>(b.slots[i]={o,i,k:2,g:0,staff:[{id:900+i,c:i*15,g:0}]});
+const base1=i=>C.base*BT.abil(b.slots[i].staff[0],b.slots[i]);
+one(3,'me');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6,'the hot slot earns +10%');
+one(7,'ai');ok(Math.abs(BT.bRev(b.slots[7])/base1(7)-0.9)<1e-6,'the cold slot earns -10%');
+one(0,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6,'a lone building has no pair bonus');
+one(5,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1.05)<1e-6&&Math.abs(BT.bRev(b.slots[5])/base1(5)-1.05)<1e-6,'a vertical pair gives both buildings +5%');
+one(8,'ai');ok(Math.abs(BT.bRev(b.slots[3])/base1(3)-1.1)<1e-6&&Math.abs(BT.bRev(b.slots[8])/base1(8)-1)<1e-6,'a column split between the two companies is not a pair');
 // 같은 주민은 두 번 나오지 않음
 b=BT.newBattle({days:20,first:'me'});
 for(let t=0;t<40&&!b.over;t++){const used=new Set();for(const w of['me','ai'])for(const x of b.P[w].rs)used.add(x.c);for(const s of b.slots)if(s)for(const x of s.staff)used.add(x.c);

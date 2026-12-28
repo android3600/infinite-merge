@@ -268,6 +268,18 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 .settle b{font-size:20px;line-height:26px;font-weight:800;color:var(--ink)}
 .settle>span{white-space:nowrap}
 .tl.acts{margin-top:14px}
+.slot .hc{position:absolute;left:3px;top:3px;height:14px;padding:0 4px;border-radius:7px;font-size:9px;line-height:14px;font-weight:800;color:#fff;z-index:1}
+.slot .hc.hot{background:#E03131}
+.slot .hc.cold{background:#5C7C99}
+.slot.empty.mm{border-color:var(--me);border-style:solid}
+.slot.empty.ma{border-color:var(--ai);border-style:solid}
+.slot.pr{overflow:visible}
+.slot .lnk{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);height:16px;padding:0 6px;border-radius:8px;font-size:9px;line-height:16px;font-weight:800;color:#fff;white-space:nowrap;z-index:2;background:var(--me);box-shadow:0 0 0 2px var(--surf)}
+.slot.ai .lnk{background:var(--ai)}
+.board{row-gap:20px}
+.slot.me .hc,.slot.ai .hc{top:17px}
+.slot .gr{display:none}
+.fxnote{margin-top:4px;font-weight:700;color:#0B5E36}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
