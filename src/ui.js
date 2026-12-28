@@ -172,6 +172,10 @@ function render(){
   }else{
     const ks=Object.keys(S.bh).map(k=>k.split('-').map(Number)).sort((p,q)=>p[0]-q[0]||q[2]-p[2]||p[1]-q[1]);
     const seen=new Set();
+    // 업종이 섞여도 같은 등급 3장이면 합칠 수 있음: 장수가 적은 업종의 카드부터 골라, 같은 업종 3장 묶음은 남겨 둠
+    for(let gr=0;gr<4;gr++){const l=[];for(const [i,k,g2] of ks){if(g2!==gr)continue;const key=bk(i,k,g2);for(let x=lockN('b',key);x<S.bh[key];x++)l.push({i,s:key+':'+x})}
+      const cnt={};l.forEach(c=>cnt[c.i]=(cnt[c.i]||0)+1);l.sort((p,q)=>cnt[p.i]-cnt[q.i]);const pick=l.slice(0,3);
+      if(pick.length===3&&new Set(pick.map(c=>c.i)).size>1)ready+=`<button class="rchipbtn" data-a="fill" data-t="b" data-ks="${pick.map(c=>c.s).join(',')}" title="${GN[gr]} 건물 3장 합치기, 업종은 무작위" aria-label="${GN[gr]} 건물 3장 합치기, 나오는 업종은 무작위">${GN[gr]} 3장</button>`}
     cards=grouped('b',ks.flatMap(([i,k,gr])=>{const key=bk(i,k,gr),n=S.bh[key],has=SPR.b[i+'-'+k];
       const grp=ks.filter(q=>q[0]===i&&q[2]===gr).reduce((s,q)=>s+S.bh[bk(q[0],q[1],q[2])]-lockN('b',bk(q[0],q[1],q[2])),0);
       if(grp>=3&&gr<4&&!seen.has(i+'-'+gr)){seen.add(i+'-'+gr);ready+=`<button class="rchipbtn" data-a="fill" data-t="b" data-i="${i}" data-g="${gr}" title="${GN[gr]} ${IND[i]} 건물 합치기" aria-label="${GN[gr]} ${IND[i]} 건물 합치기">${IND[i]} ${GN[gr]}</button>`}
@@ -663,6 +667,7 @@ const ACT={
   sort:()=>{S.sort=((S.sort||0)+1)%3},sureNo:()=>{S.sure=null},sureYes:()=>{const s=S.sure;S.sure=null;s.go()},dBack:()=>{unassign(S.view.staff);S.view=null},dClose:()=>{S.view=null},
   fill:e=>{S.tray=[];if(e.dataset.t==='r'){for(const id of e.dataset.ids.split(','))tap('r',+id)}
     else if(e.dataset.t==='o'){if(e.dataset.ks)for(const s of e.dataset.ks.split(',')){const q=s.split(':');tap('o',q[0],+q[1])}else for(let x=0;x<3;x++)tap('o',e.dataset.k)}
+    else if(e.dataset.ks){for(const s of e.dataset.ks.split(',')){const q=s.split(':');tap('b',q[0],+q[1])}}
     else{const i=+e.dataset.i,gr=+e.dataset.g,ks=[0,1,2,3,4].map(k=>bk(i,k,gr)).filter(k=>S.bh[k]).sort((p,q)=>S.bh[q]-S.bh[p]);
       for(const k of ks)for(let x=lockN('b',k);x<S.bh[k]&&S.tray.length<3;x++)tap('b',k,x)}},untray:e=>untray(+e.dataset.j),
   merge:()=>squash(mergeRes),build:e=>squash(()=>build(null,e.dataset.i!=null?+e.dataset.i:null)),mergeB:()=>squash(()=>mergeB()),
