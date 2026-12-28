@@ -49,6 +49,16 @@ function fly(html,from,to,o){
   an.onfinish=()=>el.remove();setTimeout(()=>el.remove(),(o.ms||520)+(o.delay||0)+400);return an}
 function banner(text,cls){const el=document.createElement('div');el.className='banner '+cls;el.textContent=text;document.body.appendChild(el);setTimeout(()=>el.remove(),1700)}
 function tweenNum(el,from,to,ms){const t0=performance.now(),st=t=>{const k=Math.min(1,(t-t0)/ms),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=n0(v)+'원';if(k<1&&el.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}
+// 주민 카드의 화면 위치와 그림을 기억해 두었다가, 다시 그린 뒤 그 자리에서 날려 보냅니다
+const grab=ids=>calm()?[]:ids.map(id=>{const el=document.querySelector(`[data-a="card"][data-id="${id}"]`),im=el&&el.querySelector('img');return el&&im?{r:el.getBoundingClientRect(),src:im.src}:null}).filter(Boolean);
+const faceH=v=>`<img class="px" src="${v.src}" width="64" height="80" alt="">`;
+const flyTo=(src,sel,o)=>{if(src.length)AFTER.push(()=>{const to=document.querySelector(sel);if(!to)return;const tr=to.getBoundingClientRect();src.forEach((v,z)=>fly(faceH(v),v.r,tr,Object.assign({w:64,h:80,delay:z*40},o)))})};
+const dropOut=src=>{if(src.length)AFTER.push(()=>src.forEach((v,z)=>fly(faceH(v),v.r,{left:v.r.left+(z%2?24:-24),top:v.r.top+150,width:v.r.width,height:v.r.height},{w:64,h:80,delay:z*50,ms:480,endS:.7,fade:0,arc:-14})))};
+// 판 시작: 나와 사장님이 마주 서는 화면. 누르면 바로 넘어갑니다
+function vsIntro(done){
+  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>서산시의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i></div><span class="vt">누르면 시작합니다</span>`;
+  document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
+  el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
 const leadNow=()=>{const m=BT.score('me'),a=BT.score('ai');return m>a?'me':m<a?'ai':''};
 const STEP=()=>U.opt.pace==='slow'?750:480; // 연출 한 줄의 간격(ms)
 // 내 건물 가운데 이 주민을 찾는(★) 곳이 있는가
@@ -158,9 +168,9 @@ ${bo?`<button class="btn pri wide" data-a="doBuild" data-i="${i}">${IND[i]} 건�
 <div class="staffs">${st}</div>
 ${cs.length?`<p class="muted" style="margin-top:8px">${free?'누르면 직원으로 들어갑니다.':`누르면 ${chName(s.staff[weakest(s)].c)}와(과) 바꿉니다.`}</p><div class="cands">${cs.map(x=>`<button class="cand" data-a="put" data-id="${x.id}">${pimg(x.c,32,40)}<span><b>${chName(x.c)}${wanted(x.c,s)?' ★':''}</b><small>${RN[x.g]} · ${chApt(x.c)===s.i?'주 적성':'부 적성 0.9배'}</small></span>${(()=>{const d=free?gain(x,s):gain(x,s)-gain(s.staff[weakest(s)],s);return `<em class="${d>0?'up':'down'}">${free?'넣으면':'바꾸면'}<br>하루 ${sg(d)}원</em>`})()}</button>`).join('')}</div>`:me&&free?'<p style="margin-top:6px;color:var(--red);font-weight:700">직원이 없으면 매출이 없습니다. 이 업종에서 일할 수 있는 주민을 시장에서 데려오세요.</p>':''}
 <div class="rows"><span>칸 효과</span><b>${[s.i===B().hot?`잘되는 칸 +${Math.round(C.HOT*100)}%`:'',s.i===B().cold?`안되는 칸 −${Math.round(C.HOT*100)}%`:'',BT.paired(s.i,s.o)?`위아래 짝 +${Math.round(C.PAIR*100)}%`:''].filter(Boolean).join(' · ')||'없음'}</b><span>찾는 인재</span><b>${TRAIT[wantOf(s.i,s.k)]} (${IND[s.i]} 주 적성)</b><span>하루 매출</span><b>${n0(rev)}원</b><span>하루 급여·유지비</span><b>${n0(cost)}원</b><span>하루 이익</span><b>${sg(rev-cost)}원</b></div></section>`}
-function marketCards(){
+function marketCards(still){
   const b=B(),m=b.market;
-  return `<div class="cards three">${m.cards.map((cd,j)=>rcard({c:cd.c,g:0},{cls:cd.by?' gone':'',attrs:cd.by||b.picked||hand().length>=C.cap?'disabled':`data-a="pick" data-j="${j}"`,tags:cd.by?[]:tagsFor(cd.c),tag:cd.by?`<span class="tag ${cd.by}"><span>${cd.by==='me'?'내가 데려옴':'상대가 데려감'}</span></span>`:'',label:cd.by?(cd.by==='me'?', 내가 데려옴':', 상대가 데려감'):''})).join('')}</div>`}
+  return `<div class="cards three">${m.cards.map((cd,j)=>rcard({c:cd.c,g:0},{cls:cd.by==='ai'&&!still?' byai':cd.by?' gone':'',attrs:cd.by||b.picked||hand().length>=C.cap?'disabled':`data-a="pick" data-j="${j}"`,tags:cd.by?[]:tagsFor(cd.c),tag:cd.by?`<span class="tag ${cd.by}"><span>${cd.by==='me'?'내가 데려옴':'상대가 데려감'}</span></span>`:'',label:cd.by?(cd.by==='me'?', 내가 데려옴':', 상대가 데려감'):''})).join('')}</div>`}
 function buildWhy(){
   const b=B(),R=selRes(),g=R[0].g;if(!R.every(x=>x.g===g))return '직급이 같은 사람끼리만 건물을 지을 수 있습니다.';
   const com=[...Array(10).keys()].filter(i=>R.every(x=>canWork(x.c,i)));if(!com.length)return '이 5명이 함께 일할 수 있는 업종이 없습니다. 적성(주 · 부)이 겹쳐야 합니다.';
@@ -201,7 +211,7 @@ function gameH(){
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}
-<section class="box" id="handbox"><h2>내 주민 <small>${rs.length}/${C.cap}명 · 업종 순 · 길게 눌러 끌기</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===fresh?' new':'')+fit(x),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
+<section class="box" id="handbox"><h2>내 주민 <small>${rs.length}/${C.cap}명 · 업종 순 · 길게 눌러 끌기</small></h2>${rs.length?`<div class="cards">${rs.map(x=>rcard(x,{cls:(U.sel.includes(x.id)?' on':'')+(x.id===fresh?' new'+(U.fx&&U.fx.late?' late':'')+(U.fx&&U.fx.glow===x.id?' glow':''):'')+fit(x),attrs:`data-a="card" data-id="${x.id}" aria-pressed="${U.sel.includes(x.id)}"`})).join('')}</div>`:'<p class="muted">대기 중인 주민이 없습니다.</p>'}<p class="hint${hg?' go':''}">${josa(ht)}</p></section>
 ${b.over?'':`<div class="dock">${U.sel.length?`<div><button class="btn sec" data-a="merge" ${BT.canMerge('me',U.sel)?'':'disabled'}>합치기</button><button class="btn sec" data-a="build" ${BT.buildInds('me',U.sel).length?'':'disabled'}>짓기</button><button class="btn sec" data-a="dismiss">내보내기</button><button class="btn sec" data-a="clear">선택 취소</button></div>`:`<div class="one">${U.undo?'<button class="btn sec undo" data-a="undo">되돌리기</button>':''}<button class="btn sec" data-a="auto" aria-pressed="${!!U.opt.auto}">자동 넘김 ${U.opt.auto?'켬':'끔'}</button>${b.picked?'<button class="btn pri" data-a="end">차례 넘기기</button>':'<button class="btn pri" data-a="market">인재 시장 열기</button>'}</div>`}</div>`}`}
 // ----- 창 -----
 const TYPE_NOTE=['누가 일해도 무난합니다','무난한 편입니다','보통입니다','좋은 직원이면 이득입니다','좋은 직원이 있어야 이득입니다'];
@@ -240,14 +250,16 @@ function turnH(items){
   if(b.over){out.push(row('<b>대전이 끝났습니다</b>','hd','hd'));out.push(row('<button class="btn pri" data-a="turnok">결과 보기</button>','acts'))}
   else{const full=hand().length>=C.cap;
     out.push(row(`<span class="pickme">${full?`주민이 ${C.cap}명이라 데려올 수 없습니다. 먼저 합치거나, 짓거나, 내보내세요.`:'데려올 한 명을 누르세요.'}</span>`,'ask'+(full?' bad':''),'deal'));
-    out.push(row(marketCards(),'mk'));
+    out.push(row(marketCards(still||U.opt.pace==='off'),'mk','mk'));
     out.push(row(`<button class="btn sec" data-a="peek">${full?'주민 정리하러 가기':'판 먼저 보기'}</button>`,'acts'))}
   return `<div class="sheet turn${still?' still':''}" style="--step:${still||U.opt.pace==='off'?0:STEP()}ms">${out.join('')}</div>`}
 let turnT=[];
 const stopShow=()=>{turnT.forEach(clearTimeout);turnT=[]};
 function startTurnShow(){
   stopShow();const st=U.opt.pace==='off'?0:STEP(),rows=[...document.querySelectorAll('#modal .tl')];
-  rows.forEach((r,i)=>{turnT.push(setTimeout(()=>{const k=r.dataset.k;if(st&&SND[k])SND[k]();r.querySelectorAll('[data-cu]').forEach(el=>st?countUp(el,+el.dataset.cu,Math.min(900,st*1.4)):el.textContent=sg(+el.dataset.cu))},i*st+60))})}
+  rows.forEach((r,i)=>{turnT.push(setTimeout(()=>{const k=r.dataset.k;if(st&&SND[k])SND[k]();r.querySelectorAll('[data-cu]').forEach(el=>st?countUp(el,+el.dataset.cu,Math.min(900,st*1.4)):el.textContent=sg(+el.dataset.cu))},i*st+60));
+    // 상대가 먼저 고른 카드는 시장에 깔린 뒤 오른쪽 위로 채 갑니다
+    if(r.dataset.k==='mk')turnT.push(setTimeout(()=>r.querySelectorAll('.card.byai').forEach(c=>{const im=c.querySelector('img');if(im&&!calm())fly(faceH({src:im.src}),c.getBoundingClientRect(),{left:innerWidth-70,top:6,width:50,height:50},{w:64,h:80,ms:420,endS:.45,fade:0,arc:40});c.classList.add('tookoff');SND.ai()}),i*st+60+650))})}
 function modalH(){
   const m=U.modal,b=B();if(b&&b.over&&!m)return resultH();if(b&&!m&&!b.picked&&!U.peek)return turnH(b.news);if(!m)return '';
   if(m.t==='turn')return turnH(m.items);
@@ -273,15 +285,17 @@ function render(){
 // ----- 누르기 -----
 const ACT={
   opt(d){const v=d.v==='true'?true:d.v==='false'?false:isNaN(+d.v)?d.v:+d.v;U.opt[d.k]=v},
-  start(){BT.newBattle(U.opt);U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0)},
+  start(){BT.newBattle(U.opt);U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
+    if(!calm()){U.peek=true;vsIntro(()=>{U.peek=false;render()})}},
   again(){ACT.start()},
   tostart(){BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
-  pick(d){const b=B();if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
+  pick(d){const b=B(),pel=calm()?null:document.querySelector(`#modal [data-a="pick"][data-j="${d.j}"]`),pim=pel&&pel.querySelector('img'),psrc=pim?[{r:pel.getBoundingClientRect(),src:pim.src}]:[];
+    if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
     const sl={};let shake=false;const day=b.news.find(e=>e.t==='day');
     for(const e of b.news)if(e.t==='build'){const pr=BT.paired(e.i,'ai');sl[e.i]={cls:'fxa',label:pr?'상대 짝 완성':'상대 차지'};if(pr)sl[BT.mate(e.i)]={cls:'fxp',label:'상대 짝'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
-    U.fx={slots:sl};const was=U.lead,now=leadNow();U.lead=now;
+    U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:430,endS:.85,fade:.9,arc:16});const was=U.lead,now=leadNow();U.lead=now;
     U.hold=calm()?0:(shake?700:0)+(day?1000:0)+(was&&now&&was!==now?1200:0); // 효과가 보일 시간을 자동 넘김에 더함
     if(!calm())AFTER.push(()=>{
       if(shake){const bd=document.querySelector('.board');if(bd)bd.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:380,delay:250});setTimeout(SND.aib,250)}
@@ -297,7 +311,7 @@ const ACT={
     else if(BT.buildInds('me',U.sel).includes(i))U.modal={t:'offer',i};
     else U.slot=U.slot===i?null:i},
   out(d){const b=B().slots[U.slot],x=b&&b.staff[+d.j];if(x&&BT.unassign('me',U.slot,+d.j))toast(`${chName(x.c)}을(를) 대기실로 돌려보냈습니다.`)},
-  merge(){const g=selRes()[0].g,x=BT.merge('me',U.sel);if(x){U.sel=[];SND.merge();toast(`${RN[g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)}},
+  merge(){const g=selRes()[0].g,src=grab(U.sel),x=BT.merge('me',U.sel);if(x){U.sel=[];setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0});toast(`${RN[g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)}},
   build(){const inds=BT.buildInds('me',U.sel);if(inds.length===1)U.modal={t:'offer',i:inds[0]};else if(inds.length)U.modal={t:'ind',inds}},
   ind(d){U.modal={t:'offer',i:+d.i}},
   choose(d){const i=U.modal.i,g=B();
@@ -309,7 +323,7 @@ const ACT={
     AFTER.push(()=>{const to=document.querySelector(`.slot[data-i="${i}"]`);if(!to)return;const tr=to.getBoundingClientRect();
       src.forEach((s,z)=>{if(s.r.bottom>0&&s.r.top<innerHeight)fly(`<img class="px" src="${s.src}" width="64" height="80" alt="">`,s.r,tr,{w:64,h:80,delay:z*55,ms:460,endS:.3})})});
     toast(`${IND[i]} 칸에 ${BLD[i][b.k]}을(를) 지어 차지했습니다.`+(pr?' 위아래 짝이 완성되었습니다.':'')+(b.staff.length?'':' 직원을 넣어야 돈을 법니다.'))},
-  dismiss(){const n=U.sel.length;U.sel.forEach(id=>BT.dismiss('me',id));U.sel=[];toast(`주민 ${n}명을 내보냈습니다.`)},
+  dismiss(){const n=U.sel.length;dropOut(grab(U.sel));SND.out();U.sel.forEach(id=>BT.dismiss('me',id));U.sel=[];toast(`주민 ${n}명을 내보냈습니다.`)},
   undo(){if(!U.undo)return;clearTimeout(U.passT);U.busy=false;const keep=BT.B.offers,old=JSON.parse(U.undo);old.offers=Object.assign(old.offers||{},keep);BT.B=old;U.undo=null;U.sel=[];U.slot=null;U.modal=null;toast('방금 한 일을 되돌렸습니다.')},
   unslot(){U.slot=null},clear(){U.sel=[]},auto(){U.opt.auto=!U.opt.auto;toast(U.opt.auto?'할 일이 없으면 데려온 뒤 차례가 저절로 넘어갑니다.':'차례를 직접 넘깁니다.')},
   doBuild(d){const o=todo().b.find(v=>v.i===+d.i);if(o){U.sel=o.ids.slice();U.modal={t:'offer',i:o.i,auto:true}}},
@@ -320,8 +334,8 @@ const ACT={
   place(d){const id=U.sel[0];U.slot=+d.i;ACT.put({id});U.slot=null;U.sel=[]},
   doStaff(d){const o=todo().s[+d.n];if(!o)return;U.slot=o.i;ACT.put({id:o.id});U.slot=null},
   turnok(){stopShow();U.modal=null},
-  doOut(d){const x=hand().find(y=>y.id===+d.id);if(x&&BT.dismiss('me',x.id))toast(`${chName(x.c)}을(를) 내보냈습니다. 이제 시장에서 데려올 수 있습니다.`)},
-  doMerge(d){const o=todo().m[+d.n];if(!o)return;const x=BT.merge('me',o.ids);if(x)SND.merge();if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
+  doOut(d){const x=hand().find(y=>y.id===+d.id);if(x){dropOut(grab([x.id]));SND.out()}if(x&&BT.dismiss('me',x.id))toast(`${chName(x.c)}을(를) 내보냈습니다. 이제 시장에서 데려올 수 있습니다.`)},
+  doMerge(d){const o=todo().m[+d.n];if(!o)return;const src=grab(o.ids),x=BT.merge('me',o.ids);if(x){setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0})}if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
   end(){const b=B();if(!BT.endTurn()){toast(b.msg);return}U.undo=null;U.sel=[];U.slot=null;U.peek=false;if(b.over)U.modal={t:'turn',items:b.news.slice()}}
 };
 // 되돌리기: 합치기·내보내기·직원 넣기와 빼기·짓기를 직전 한 번 되돌립니다. 데려오기와 차례 넘기기는 되돌릴 수 없습니다

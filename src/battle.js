@@ -70,7 +70,9 @@ const cnt=(w,i)=>Math.max(0,...[0,1,2,3,4].map(g=>P(w).rs.filter(x=>x.g===g&&can
 // ----- 판 -----
 // 대전에서는 같은 주민이 두 번 나오지 않습니다: 두 회사의 대기실과 건물에 있는 주민은 시장과 합치기 결과에서 빠집니다
 const ALL=[...Array(150).keys()];
-const inPlay=()=>{const u=new Set();for(const w of['me','ai'])for(const x of P(w).rs)u.add(x.c);for(const b of B.slots)if(b)for(const x of b.staff)u.add(x.c);return u};
+const inPlay=()=>{const u=new Set();for(const w of['me','ai'])for(const x of P(w).rs)u.add(x.c);for(const b of B.slots)if(b)for(const x of b.staff)u.add(x.c);
+  if(B.market)for(const c of B.market.cards)if(!c.by)u.add(c.c); // 시장에 깔려 있는 주민도 합치기 결과로 나오지 않게
+  return u};
 const freshOf=(pool,skip)=>{const u=inPlay(),c=pool.filter(v=>!u.has(v)&&!(skip&&skip.includes(v)));return c.length?c[rnd(c.length)]:pool[rnd(pool.length)]};
 const give=(w,c,g)=>{const x={id:B.nid++,c,g};P(w).rs.push(x);return x};
 const take=(w,id)=>{const r=P(w).rs,i=r.findIndex(x=>x.id===id);return i<0?null:r.splice(i,1)[0]};
