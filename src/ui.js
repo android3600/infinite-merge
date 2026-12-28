@@ -37,13 +37,15 @@ const GROUP_MIN={r:11,b:7,o:9};
 function grouped(t,items){
   if(!items.length)return '';
   if(items.length<GROUP_MIN[t])return items.map(x=>x.h).join('');
-  const flat=!!S.flat,F=(S.fold&&S.fold[t])||{},gs=[...new Set(items.map(x=>x.g))].sort((a,b)=>a-b),all=gs.every(i=>F[i]);
-  // 보기 방식: 업종별로 묶기 / 한 번에 모두 보기
-  let out=`<div class="gbar"><span class="gseg" role="group" aria-label="카드 보기 방식"><button data-a="handView" data-v="0" class="${flat?'':'on'}" aria-pressed="${!flat}">업종별</button><button data-a="handView" data-v="1" class="${flat?'on':''}" aria-pressed="${flat}">전체</button></span>${flat?'':`<button class="glink" data-a="foldAll" data-t="${t}" data-v="${all?0:1}">${all?'모두 펼치기':'모두 접기'}</button>`}</div>`;
-  if(flat)return out+items.map(x=>x.h).join('');
-  for(const i of gs){const l=items.filter(x=>x.g===i),f=!!F[i],star=l.some(x=>/^<button class="[^"]*\bstar\b/.test(x.h)),isNew=l.some(x=>/^<button class="[^"]*\bnew\b/.test(x.h));
-    out+=`<button class="ghead${f?' off':''}${isNew?' gnew':''}" data-a="fold" data-t="${t}" data-g="${i}" aria-expanded="${!f}" aria-label="${IND[i]} ${l.length}${t==='r'?'명':'장'}, ${f?'접힘':'펼쳐짐'}"><b>${IND[i]}</b><small>${l.length}${t==='r'?'명':'장'}</small><i class="gdots">${l.slice(0,12).map(x=>`<u style="background:${GC[x.gr]}"></u>`).join('')}</i>${star?'<em>★</em>':''}<span class="chev">${f?'펼치기 ▸':'접기 ▾'}</span></button>`+(f?'':l.map(x=>x.h).join(''))}
+  const m=gmode(),fk=t+(m===1?'g':''),F=(S.fold&&S.fold[fk])||{},key=x=>m===1?x.gr:x.g,gs=[...new Set(items.map(key))].sort((a,b)=>m===1?b-a:a-b),all=gs.every(i=>F[i]);
+  const seg=(v,l)=>`<button data-a="handView" data-v="${v}" class="${m===v?'on':''}" aria-pressed="${m===v}">${l}</button>`;
+  // 보기 방식: 업종별로 묶기 / 직급(등급)별로 묶기 / 한 번에 모두 보기
+  let out=`<div class="gbar"><span class="gseg" role="group" aria-label="카드 보기 방식">${seg(0,'업종별')}${seg(1,t==='r'?'직급별':'등급별')}${seg(2,'전체')}</span>${m===2?'':`<button class="glink" data-a="foldAll" data-t="${fk}" data-v="${all?0:1}">${all?'모두 펼치기':'모두 접기'}</button>`}</div>`;
+  if(m===2)return out+items.map(x=>x.h).join('');
+  for(const i of gs){const l=items.filter(x=>key(x)===i),f=!!F[i],star=l.some(x=>/^<button class="[^"]*\bstar\b/.test(x.h)),isNew=l.some(x=>/^<button class="[^"]*\bnew\b/.test(x.h)),nm=m===1?(t==='r'?RN[i]:GN[i]):IND[i];
+    out+=`<button class="ghead${f?' off':''}${isNew?' gnew':''}" data-a="fold" data-t="${fk}" data-g="${i}" aria-expanded="${!f}" aria-label="${nm} ${l.length}${t==='r'?'명':'장'}, ${f?'접힘':'펼쳐짐'}">${m===1?`<u class="gsw" style="background:${GC[i]}"></u>`:''}<b>${nm}</b><small>${l.length}${t==='r'?'명':'장'}</small>${m===1?'':`<i class="gdots">${l.slice(0,12).map(x=>`<u style="background:${GC[x.gr]}"></u>`).join('')}</i>`}${star?'<em>★</em>':''}<span class="chev">${f?'펼치기 ▸':'접기 ▾'}</span></button>`+(f?'':l.map(x=>x.h).join(''))}
   return out}
+const gmode=()=>S.gmode!=null?S.gmode:S.flat?2:0;
 const LKB='<i class="lkb">'+LOCK+'</i>';
 const rcard=(x,cls,attrs,sub)=>`<button class="card r ${cls}${x.lock?' lk':''}" style="--gc:${GC[x.g]}" ${attrs} aria-label="${chName(x.c)}, ${IND[chApt(x.c)]} 적성 ${RN[x.g]}${chTrait(x.c)?', 특기 '+tname(chTrait(x.c)):''}${x.lock?', 잠김':''}">${x.lock?LKB:''}<span class="art pic" style="background:${tint(x.g,.18)};color:${GF[x.g]}">${pimg(x.c,64,80)||IND[chApt(x.c)]}${tbadge(x.c)}</span><span class="meta"><b>${chName(x.c)}</b><small>${sub}</small></span></button>`;
 const bimg=(i,k,w,h)=>SPR.b[i+'-'+k]?`<img class="px" draggable="false" src="${SPR.b[i+'-'+k]}" width="${w}" height="${h}" alt="">`:'';
@@ -456,7 +458,7 @@ function dismiss(){
   if(isCalm()){done();return}
   let left=els.length;
   els.forEach((el,n)=>{
-    const sel=el.dataset.t==='r'?`#hand .card[data-id="${el.dataset.id}"]`:`.card[data-t="${el.dataset.t}"][data-k="${el.dataset.k}"]`,lastOf=()=>{const l=document.querySelectorAll(sel);return l[l.length-1]},gi=el.dataset.t==='r'?(res(+el.dataset.id)?chApt(res(+el.dataset.id).c):-1):+String(el.dataset.k).split('-')[0],target=lastOf()||document.querySelector(`#hand .ghead[data-g="${gi}"]`)||document.querySelector(`#tabs [data-t="${el.dataset.t}"]`);
+    const sel=el.dataset.t==='r'?`#hand .card[data-id="${el.dataset.id}"]`:`.card[data-t="${el.dataset.t}"][data-k="${el.dataset.k}"]`,lastOf=()=>{const l=document.querySelectorAll(sel);return l[l.length-1]},gi=(()=>{const g1=gmode()===1,t=el.dataset.t;if(t==='r'){const x=res(+el.dataset.id);return x?(g1?x.g:chApt(x.c)):-1}const p=String(el.dataset.k).split('-');return +(g1?p[t==='o'?3:2]:p[0])})(),target=lastOf()||document.querySelector(`#hand .ghead[data-g="${gi}"]`)||document.querySelector(`#tabs [data-t="${el.dataset.t}"]`);
     const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
     const dx=b.left+b.width/2-(a.left+a.width/2),dy=Math.min(b.top+b.height/2,innerHeight-140)-(a.top+a.height/2),sc=Math.max(.2,b.width/a.width);
     el.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.3}],{duration:360,delay:n*70,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{
@@ -683,7 +685,7 @@ const ACT={
     const r0=q[0].r;S.tab=r0.t;S.tray=[];S.last=r0.t==='r'?r0.id:r0.key;S.page='city';S.toast=q.length>5?`보상 카드 ${q.length}장을 받았습니다. 나머지는 보관함에서 확인하세요.`:q.length>1?`보상 카드 ${q.length}장을 받았습니다.`:'보상 카드를 받았습니다.'},
   fold:e=>{const t=e.dataset.t,g=e.dataset.g;S.fold=S.fold||{};const F=S.fold[t]=S.fold[t]||{};if(F[g])delete F[g];else F[g]=1},
   clearTray:()=>{S.tray=[]},
-  handView:e=>{S.flat=e.dataset.v==='1'},
+  handView:e=>{S.gmode=+e.dataset.v;delete S.flat},
   foldAll:e=>{const t=e.dataset.t;S.fold=S.fold||{};S.fold[t]={};if(e.dataset.v==='1')for(let i=0;i<10;i++)S.fold[t][i]=1},
   cloudCancel:()=>{cloudAsk=null},
   cloudPull:()=>{if(cloud.st!=='on'||!cloud.get||cloud.busy)return;cloud.busy=true;redraw();(async()=>{try{const d=await cloud.get();if(d&&typeof d.s==='string'&&typeof d.n==='number'){cloud.n=d.n;cloud.at=d.at;cloudAsk={n:d.n,at:d.at,s:d.s,manual:true}}else S.toast='서버에 올린 저장이 없습니다.'}catch(e){S.toast='서버 저장을 가져오지 못했습니다. 잠시 뒤 다시 해 주세요.'}cloud.busy=false;redraw()})();return 'defer'},
