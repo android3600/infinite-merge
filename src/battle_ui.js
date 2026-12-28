@@ -17,7 +17,7 @@ const tname=t=>TRAIT[t.t]+(t.s?'+':'');
 const n0=v=>Math.round(v).toLocaleString('ko-KR');
 const sg=v=>(v<0?'−':'+')+n0(Math.abs(v)); // 부호를 붙인 금액
 const KEY='hapseong-battle-v1',OKEY='hapseong-battle-opt';
-const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0};
+const U={sel:[],slot:null,modal:null,todo:{b:[],s:[],m:[],d:[]},opt:{days:20,score:'profit',level:1,auto:true,pace:'normal',snd:true},fx:null,busy:false,peek:false,shownN:-1,undo:null,passT:0,lead:'',hold:0,lastN:-1,talk:0};
 const B=()=>BT.B,C=BT.C;
 const save=()=>{try{if(BT.B)localStorage.setItem(KEY,JSON.stringify(BT.B));else localStorage.removeItem(KEY);localStorage.setItem(OKEY,JSON.stringify(U.opt))}catch(e){}};
 try{const o=JSON.parse(localStorage.getItem(OKEY)||'null');if(o)Object.assign(U.opt,o);U.opt.score='profit'; // 점수는 이익으로만 셉니다
@@ -59,6 +59,28 @@ function vsIntro(done){
   const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>서산시의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i></div><span class="vt">누르면 시작합니다</span>`;
   document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
   el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
+// ----- 사장님 말풍선: 점수판의 사장님 쪽 아래에 잠깐 떴다 사라집니다 -----
+const TALK={
+  lost:['어이쿠, 거긴 내가 보던 자린데.','허허, 손이 빠르시네.','그 칸… 아깝구먼.'],
+  hotLost:['거긴 내가 찜해 둔 명당인데!','잘되는 자리를 채 가시다니.'],
+  built:['이게 장사지.','한 칸 접수했습니다.','자리는 먼저 앉는 사람이 임자요.'],
+  hotBuilt:['명당은 역시 내 차지지.','잘되는 자리는 놓칠 수 없지요.'],
+  pair:['위아래로 내 가게, 보기 좋구먼.'],
+  ahead:['역시 장사는 경력이지.','슬슬 차이가 나는구먼.'],
+  behind:['잠깐 방심했네…','어라, 언제 뒤집혔지?'],
+  last:['이제 사흘 남았소. 끝까지 가 봅시다.'],
+  win:['오늘은 내가 졌소. 다음엔 마늘 맛 좀 보여 주지.'],
+  lose:['장사는 내일도 합니다. 또 오시오.'],
+  draw:['허허, 비겼구먼. 한 판 더 합시다.']};
+const any=a=>a[rnd(a.length)];
+let bubT=0;
+function bossSay(text,delay){setTimeout(()=>{
+  document.querySelectorAll('.bubble').forEach(e=>e.remove());const at=document.querySelector('.sc.ai');if(!at||!B()||B().over)return;
+  const r=at.getBoundingClientRect(),el=document.createElement('div');el.className='bubble';el.innerHTML=`<b>${BT.AI_NAME}</b>${text}`;el.style.top=(r.bottom+10)+'px';document.body.appendChild(el);
+  tone(330,.05,'triangle',.05);tone(392,.07,'triangle',.05,.06);clearTimeout(bubT);bubT=setTimeout(()=>el.remove(),2600)},delay||0)}
+// 따라 하기: 처음 한 번씩만 할 일 단추에 설명을 붙입니다
+const TKEY='hapseong-battle-tut';let TUT={};try{TUT=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(e){}
+const tutDone=k=>{if(!TUT[k]){TUT[k]=1;try{localStorage.setItem(TKEY,JSON.stringify(TUT))}catch(e){}}};
 const leadNow=()=>{const m=BT.score('me'),a=BT.score('ai');return m>a?'me':m<a?'ai':''};
 const STEP=()=>U.opt.pace==='slow'?750:480; // 연출 한 줄의 간격(ms)
 // 내 건물 가운데 이 주민을 찾는(★) 곳이 있는가
@@ -189,9 +211,10 @@ function hint(){
 function todoH(){
   const b=B(),t=U.todo,n=t.b.length+t.s.length+t.m.length+t.d.length;
   const name=id=>{const x=hand().find(y=>y.id===id);return x?chName(x.c):''};
-  const items=t.b.map(o=>`<button data-a="doBuild" data-i="${o.i}"><b style="color:${IC[o.i]}">${IND[o.i]} ${o.re?'다시 짓기':'건물 짓기'}</b><small>${RN[o.g]} ${o.ids.length}명으로 칸 차지${o.i===b.hot?' · 잘되는 칸':o.i===b.cold?' · 안되는 칸':''}${b.slots[BT.mate(o.i)]&&b.slots[BT.mate(o.i)].o==='me'?' · 짝 완성':''}</small></button>`)
-    .concat(t.s.map((o,z)=>{const s=b.slots[o.i],x=hand().find(y=>y.id===o.id);return `<button data-a="doStaff" data-n="${z}"><b>${BLD[s.i][s.k]} ${o.swap<0?'직원 넣기':'직원 바꾸기'}</b><small>${chName(x.c)}${wanted(x.c,s)?' ★':''}${o.swap<0?'':` ← ${chName(s.staff[o.swap].c)}`} · 하루 ${sg(gain(x,s)-(o.swap<0?0:gain(s.staff[o.swap],s)))}원</small></button>`}))
-    .concat(t.m.map((o,z)=>`<button data-a="doMerge" data-n="${z}"><b style="color:${IC[o.a]}">${IND[o.a]} ${RN[o.g]} 3명 합치기</b><small>${o.ids.map(name).join(', ')} → ${RN[o.g+1]} 1명</small></button>`))
+  const coach=(k,txt,z)=>!TUT[k]&&z===0?`<i class="coach">${txt}</i>`:'';
+  const items=t.b.map((o,z)=>`<button data-a="doBuild" data-i="${o.i}"${!TUT.b&&z===0?' class="co"':''}>${coach('b','여기를 누르면 5명으로 건물을 지어 칸을 차지합니다',z)}<b style="color:${IC[o.i]}">${IND[o.i]} ${o.re?'다시 짓기':'건물 짓기'}</b><small>${RN[o.g]} ${o.ids.length}명으로 칸 차지${o.i===b.hot?' · 잘되는 칸':o.i===b.cold?' · 안되는 칸':''}${b.slots[BT.mate(o.i)]&&b.slots[BT.mate(o.i)].o==='me'?' · 짝 완성':''}</small></button>`)
+    .concat(t.s.map((o,z)=>{const s=b.slots[o.i],x=hand().find(y=>y.id===o.id);return `<button data-a="doStaff" data-n="${z}"${!TUT.s&&z===0?' class="co"':''}>${coach('s','건물은 직원이 있어야 돈을 법니다. 눌러서 넣으세요',z)}<b>${BLD[s.i][s.k]} ${o.swap<0?'직원 넣기':'직원 바꾸기'}</b><small>${chName(x.c)}${wanted(x.c,s)?' ★':''}${o.swap<0?'':` ← ${chName(s.staff[o.swap].c)}`} · 하루 ${sg(gain(x,s)-(o.swap<0?0:gain(s.staff[o.swap],s)))}원</small></button>`}))
+    .concat(t.m.map((o,z)=>`<button data-a="doMerge" data-n="${z}"${!TUT.m&&z===0?' class="co"':''}>${coach('m','세 명을 합치면 직급이 올라 더 잘 법니다',z)}<b style="color:${IC[o.a]}">${IND[o.a]} ${RN[o.g]} 3명 합치기</b><small>${o.ids.map(name).join(', ')} → ${RN[o.g+1]} 1명</small></button>`))
     .concat(t.d.map(o=>`<button data-a="doOut" data-id="${o.id}" class="warn"><b>자리가 꽉 찼습니다 · ${name(o.id)} 내보내기</b><small>쓸 곳이 가장 적은 주민입니다. 다른 사람은 직접 골라 내보내세요</small></button>`));
   return `<section class="box"><h2>지금 할 수 있는 일 <small>누르면 바로 됩니다</small></h2>${n?`<div class="todo">${items.join('')}</div>`:`<p class="muted">${b.picked?'없습니다. 차례를 넘기세요.':'아직 없습니다. 시장에서 한 명을 데려오세요.'}</p>`}</section>`}
 function placeH(){
@@ -228,7 +251,15 @@ function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
   const v=m>a?['승리','win']:m<a?['패배','lose']:['무승부',''],gap=Math.min(m,a)>0?`점수 차이는 ${(Math.max(m,a)/Math.min(m,a)).toFixed(2)}배입니다.`:`점수 차이는 ${n0(Math.abs(m-a))}원입니다.`;
   const up=w=>BT.mine(w).reduce((n,s)=>n+s.staff.filter(x=>x.g>0).length,0);
+  // 날짜별 점수 그래프와 승부처
+  const H=b.hist||[],W=320,GH=110,mx=Math.max(1,...H.map(h=>Math.max(h[0],h[1]))),mn=Math.min(0,...H.map(h=>Math.min(h[0],h[1])));
+  const X=d=>H.length>1?8+d*(W-16)/(H.length-1):W/2,Y=v=>GH-8-(v-mn)/(mx-mn)*(GH-16),line=k=>H.map((h,d)=>`${X(d).toFixed(1)},${Y(h[k]).toFixed(1)}`).join(' ');
+  let flipDay=-1;for(let d=1;d<H.length;d++){const p=Math.sign(H[d-1][0]-H[d-1][1]),q=Math.sign(H[d][0]-H[d][1]);if(p&&q&&p!==q)flipDay=d}
+  const story=!H.length?'':flipDay<0?(m>a?'처음부터 끝까지 앞섰습니다.':m<a?'한 번도 앞서지 못했습니다. 초반에 칸을 더 빨리 잡아 보세요.':''):`승부처는 ${flipDay+1}일째입니다. 그날 ${H[flipDay][0]>H[flipDay][1]?'내가 역전했고':'상대가 역전했고'}, 그 뒤로 뒤집히지 않았습니다.`;
+  const graph=H.length>1?`<svg class="graph" viewBox="0 0 ${W} ${GH}" role="img" aria-label="날짜별 점수 그래프. 보라색이 나, 주황색이 상대">${flipDay>=0?`<line x1="${X(flipDay)}" y1="4" x2="${X(flipDay)}" y2="${GH-4}" stroke="#A4AABB" stroke-dasharray="3 3"/>`:''}<polyline points="${line(1)}" fill="none" stroke="#E0672A" stroke-width="2.5" stroke-linejoin="round"/><polyline points="${line(0)}" fill="none" stroke="#5B4BD6" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][0])}" r="4" fill="#5B4BD6"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][1])}" r="4" fill="#E0672A"/></svg><p class="gcap"><i style="background:#5B4BD6"></i>나 <i style="background:#E0672A"></i>${BT.AI_NAME} · 1일째부터 ${H.length}일째까지</p>`:'';
   return `<div class="sheet"><p class="verdict ${v[1]}">${v[0]}</p><p>${b.opt.days}일 동안의 ${profit()?'이익(매출 − 급여·유지비)':'매출'}으로 겨뤘습니다. ${gap}</p>
+<p class="quote">“${any(m>a?TALK.win:m<a?TALK.lose:TALK.draw)}” <small>— ${BT.AI_FULL}</small></p>
+${graph}${story?`<p class="story">${story}</p>`:''}
 <div class="res"><span></span><b class="h me">나</b><b class="h ai">${BT.AI_NAME}</b>
 <span>매출 합계</span><b>${n0(P.me.rev)}</b><b>${n0(P.ai.rev)}</b>
 <span>급여·유지비</span><b>${n0(P.me.cost)}</b><b>${n0(P.ai.cost)}</b>
@@ -271,6 +302,7 @@ function modalH(){
 // 새로 온 주민의 등장 움직임은 처음 그릴 때 한 번만 (화면을 다시 그릴 때마다 되풀이되지 않게)
 let fresh=null,seen=null;
 function render(){
+  {const g=B();document.documentElement.classList.toggle('lastdays',!!(g&&!g.over&&Math.floor(g.n/C.perDay)+1>g.opt.days-3))}
   U.todo=todo();
   const last=B()?B().last:null;fresh=last!==seen?last:null;seen=last;
   if(B())U.sel=U.sel.filter(id=>B().P.me.rs.some(x=>x.id===id));
@@ -296,7 +328,11 @@ const ACT={
     const sl={};let shake=false;const day=b.news.find(e=>e.t==='day');
     for(const e of b.news)if(e.t==='build'){const pr=BT.paired(e.i,'ai');sl[e.i]={cls:'fxa',label:pr?'상대 짝 완성':'상대 차지'};if(pr)sl[BT.mate(e.i)]={cls:'fxp',label:'상대 짝'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
     U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:430,endS:.85,fade:.9,arc:16});const was=U.lead,now=leadNow();U.lead=now;
-    U.hold=calm()?0:(shake?700:0)+(day?1000:0)+(was&&now&&was!==now?1200:0); // 효과가 보일 시간을 자동 넘김에 더함
+    {const bd=b.news.filter(e=>e.t==='build'),d=Math.floor(b.n/C.perDay)+1,flip=was&&now&&was!==now,enter=d===b.opt.days-2&&b.n%C.perDay===0&&U.lastN!==b.n;
+      if(enter){U.lastN=b.n;setTimeout(()=>{banner('막판 3일!','last');SND.warn()},flip?2300:day?1000:300)}
+      const line=flip?any(now==='ai'?TALK.ahead:TALK.behind):enter?any(TALK.last):bd.length?any(bd.some(e=>BT.paired(e.i,'ai'))?TALK.pair:bd.some(e=>e.i===b.hot)?TALK.hotBuilt:TALK.built):'';
+      if(line)bossSay(line,flip?(day?1700:1000):enter?(day?1500:800):600);U.talk=line?1600:0}
+    U.hold=(U.talk||0)+(calm()?0:(shake?700:0)+(day?1000:0)+(was&&now&&was!==now?1200:0)); // 효과와 말풍선이 보일 시간을 자동 넘김에 더함
     if(!calm())AFTER.push(()=>{
       if(shake){const bd=document.querySelector('.board');if(bd)bd.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:380,delay:250});setTimeout(SND.aib,250)}
       if(day){for(const w of['me','ai']){const tgt=document.querySelector(`.sc.${w} b`);if(!tgt)continue;const tr=tgt.getBoundingClientRect(),gain=profit()?day[w].rev-day[w].cost:day[w].rev;
@@ -322,20 +358,21 @@ const ACT={
     setTimeout(SND.build,src.length?380:0);
     AFTER.push(()=>{const to=document.querySelector(`.slot[data-i="${i}"]`);if(!to)return;const tr=to.getBoundingClientRect();
       src.forEach((s,z)=>{if(s.r.bottom>0&&s.r.top<innerHeight)fly(`<img class="px" src="${s.src}" width="64" height="80" alt="">`,s.r,tr,{w:64,h:80,delay:z*55,ms:460,endS:.3})})});
+    bossSay(any(i===g.hot?TALK.hotLost:TALK.lost),900);
     toast(`${IND[i]} 칸에 ${BLD[i][b.k]}을(를) 지어 차지했습니다.`+(pr?' 위아래 짝이 완성되었습니다.':'')+(b.staff.length?'':' 직원을 넣어야 돈을 법니다.'))},
   dismiss(){const n=U.sel.length;dropOut(grab(U.sel));SND.out();U.sel.forEach(id=>BT.dismiss('me',id));U.sel=[];toast(`주민 ${n}명을 내보냈습니다.`)},
   undo(){if(!U.undo)return;clearTimeout(U.passT);U.busy=false;const keep=BT.B.offers,old=JSON.parse(U.undo);old.offers=Object.assign(old.offers||{},keep);BT.B=old;U.undo=null;U.sel=[];U.slot=null;U.modal=null;toast('방금 한 일을 되돌렸습니다.')},
   unslot(){U.slot=null},clear(){U.sel=[]},auto(){U.opt.auto=!U.opt.auto;toast(U.opt.auto?'할 일이 없으면 데려온 뒤 차례가 저절로 넘어갑니다.':'차례를 직접 넘깁니다.')},
-  doBuild(d){const o=todo().b.find(v=>v.i===+d.i);if(o){U.sel=o.ids.slice();U.modal={t:'offer',i:o.i,auto:true}}},
+  doBuild(d){tutDone('b');const o=todo().b.find(v=>v.i===+d.i);if(o){U.sel=o.ids.slice();U.modal={t:'offer',i:o.i,auto:true}}},
   put(d){const i=U.slot,s=B().slots[i],x=hand().find(y=>y.id===+d.id);if(!s||!x)return;let old=null;
     if(s.staff.length>=STAFF[s.g]){const j=weakest(s);old=s.staff[j];BT.unassign('me',i,j)}
     if(BT.assign('me',x.id,i)){SND.put();U.fx={slots:{[i]:{cls:'fxs',label:`하루 ${sg(gain(x,s))}원`}}}}
     if(s.staff.includes(x))toast(`${chName(x.c)}을(를) ${BLD[s.i][s.k]}에 넣었습니다.`+(old?` ${chName(old.c)}은(는) 대기실로 돌아왔습니다.`:wanted(x.c,s)?' 잘 맞는 자리입니다(★).':''))},
   place(d){const id=U.sel[0];U.slot=+d.i;ACT.put({id});U.slot=null;U.sel=[]},
-  doStaff(d){const o=todo().s[+d.n];if(!o)return;U.slot=o.i;ACT.put({id:o.id});U.slot=null},
+  doStaff(d){tutDone('s');const o=todo().s[+d.n];if(!o)return;U.slot=o.i;ACT.put({id:o.id});U.slot=null},
   turnok(){stopShow();U.modal=null},
   doOut(d){const x=hand().find(y=>y.id===+d.id);if(x){dropOut(grab([x.id]));SND.out()}if(x&&BT.dismiss('me',x.id))toast(`${chName(x.c)}을(를) 내보냈습니다. 이제 시장에서 데려올 수 있습니다.`)},
-  doMerge(d){const o=todo().m[+d.n];if(!o)return;const src=grab(o.ids),x=BT.merge('me',o.ids);if(x){setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0})}if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
+  doMerge(d){tutDone('m');const o=todo().m[+d.n];if(!o)return;const src=grab(o.ids),x=BT.merge('me',o.ids);if(x){setTimeout(SND.merge,src.length?300:0);U.fx={late:src.length>0,glow:x.id};flyTo(src,`[data-a="card"][data-id="${x.id}"]`,{ms:400,endS:.5,fade:.5,arc:0})}if(x)toast(`${RN[o.g]} 3명을 합쳐 ${RN[x.g]} ${chName(x.c)}(${IND[chApt(x.c)]})이(가) 되었습니다.`)},
   end(){const b=B();if(!BT.endTurn()){toast(b.msg);return}U.undo=null;U.sel=[];U.slot=null;U.peek=false;if(b.over)U.modal={t:'turn',items:b.news.slice()}}
 };
 // 되돌리기: 합치기·내보내기·직원 넣기와 빼기·짓기를 직전 한 번 되돌립니다. 데려오기와 차례 넘기기는 되돌릴 수 없습니다
