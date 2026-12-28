@@ -24,7 +24,8 @@ const other=w=>w==='me'?'ai':'me';
 const P=w=>B.P[w];
 const mine=w=>B.slots.filter(s=>s&&s.o===w);
 const fail=t=>{B.msg=josa(t);return false};
-const say=(w,t)=>{if(w==='ai')B.news.push(josa(t))};
+// 상대가 한 일을 차례대로 남깁니다. s = 보여 줄 글, t = 종류(pick·build·staff·merge·out), 그 밖에 화면 연출에 쓸 값
+const say=(w,t,ev)=>{if(w==='ai')B.news.push(Object.assign({s:josa(t)},ev))};
 const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
 const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]:chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
@@ -48,6 +49,7 @@ function newBattle(opt){
 function openMarket(){
   const cs=[];while(cs.length<3){const c=rnd(150);if(!cs.includes(c))cs.push(c)}
   B.market={first:B.first,cards:cs.map(c=>({c,by:null}))};B.picked=false;B.offers={};
+  B.news.push({t:'market',first:B.first});
   if(B.first==='ai')aiTurn('ai')}
 // 시장에서 한 명 데려오기 (플레이어)
 function pick(j){
@@ -65,7 +67,7 @@ function endTurn(){
   closeMarket();return true}
 function closeMarket(){
   B.n++;B.dayNote=null;
-  if(B.n%C.perDay===0){const d={day:B.n/C.perDay};for(const w of['me','ai']){const r=dayOf(w);P(w).rev+=r.rev;P(w).cost+=r.cost;d[w]=r}B.dayNote=d;B.hist.push([score('me'),score('ai')])}
+  if(B.n%C.perDay===0){const d={day:B.n/C.perDay};for(const w of['me','ai']){const r=dayOf(w);P(w).rev+=r.rev;P(w).cost+=r.cost;d[w]=r}B.dayNote=d;B.news.push({t:'day',day:d.day,me:d.me,ai:d.ai});B.hist.push([score('me'),score('ai')])}
   if(B.n>=B.opt.days*C.perDay){B.over=true;B.market=null;return}
   B.first=other(B.first);openMarket()}
 // ----- 행동 (w = 'me' 또는 'ai') -----
@@ -108,7 +110,7 @@ function aiPick(w,L){
   if(P(w).rs.length>=C.cap)aiTrim(w);
   let cd=free[rnd(free.length)];
   if(Math.random()>=[.5,.2,0][L]){let best=-1;for(const c of free){const v=aiVal(w,c.c,L)+Math.random()*.01;if(v>best){best=v;cd=c}}}
-  cd.by=w;give(w,cd.c,0);say(w,`시장에서 ${nameOf(cd.c)}을(를) 데려갔습니다.`)}
+  cd.by=w;give(w,cd.c,0);say(w,`시장에서 ${nameOf(cd.c)}을(를) 데려갔습니다.`,{t:'pick',c:cd.c})}
 function aiAct(w,L){for(let z=0;z<40;z++){if(aiStaff(w)||aiBuild(w,L)||aiMerge(w))continue;break}aiTrim(w)}
 const net=(x,b)=>C.base*C.GM[b.g]*C.TR[b.k]*abil(x,b)-pay(x,b);
 // 빈자리를 채우고, 더 나은 사람이 있으면 바꿔 넣음
@@ -117,9 +119,9 @@ function aiStaff(w){
   for(const b of mine(w)){
     const cs=rs.filter(x=>x.g<=b.g&&canWork(x.c,b.i));if(!cs.length)continue;
     const top=cs.reduce((a,x)=>net(x,b)>net(a,b)?x:a);
-    if(b.staff.length<STAFF[b.g]){if(net(top,b)>0){assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}에 ${chName(top.c)}을(를) 앉혔습니다.`);return true}continue}
+    if(b.staff.length<STAFF[b.g]){if(net(top,b)>0){assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}에 ${chName(top.c)}을(를) 앉혔습니다.`,{t:'staff',i:b.i,c:top.c});return true}continue}
     const j=b.staff.reduce((m,x,z)=>net(x,b)<net(b.staff[m],b)?z:m,0);
-    if(net(top,b)>net(b.staff[j],b)+1){unassign(w,b.i,j);assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}의 직원을 ${chName(top.c)}(으)로 바꿨습니다.`);return true}
+    if(net(top,b)>net(b.staff[j],b)+1){unassign(w,b.i,j);assign(w,top.id,b.i);say(w,`${BLD[b.i][b.k]}의 직원을 ${chName(top.c)}(으)로 바꿨습니다.`,{t:'staff',i:b.i,c:top.c});return true}
   }
   return false}
 const keep=(x,i)=>(chApt(x.c)===i?2:0)+(chTrait(x.c)?1:0); // 직원으로 남기고 싶은 정도
@@ -137,7 +139,7 @@ function aiBuild(w,L){
     const val=z=>{const b={i:best.i,k:z,g:best.g,staff:[]};return -C.UP[z]*C.GM[b.g]+Math.max(net({c:best.i*15,g:0},b)*.5,...pool.map(x=>net(x,b)))};
     k=val(ks[0])>=val(ks[1])?ks[0]:ks[1]}
   const re=!!B.slots[best.i];build(w,mat,best.i,k);
-  say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`);
+  say(w,re?`${IND[best.i]} 칸을 ${GN[best.g]} ${BLD[best.i][k]}(${TYPE[k]})(으)로 다시 지었습니다.`:`${IND[best.i]} 칸에 ${BLD[best.i][k]}(${TYPE[k]})을(를) 지어 차지했습니다.`,{t:'build',i:best.i,k,g:best.g,re});
   return true}
 // 5칸을 다 채운 뒤에만 합칩니다. 내 업종 적성 3명을 먼저, 없고 자리가 모자라면 아무 3명
 function aiMerge(w){
@@ -147,7 +149,7 @@ function aiMerge(w){
     const by={};for(const x of G)(by[chApt(x.c)]=by[chApt(x.c)]||[]).push(x);
     let tri=null;for(const a in by)if(by[a].length>=3&&(!tri||own.some(b=>b.i===+a)))tri=by[a].slice(0,3);
     if(!tri&&rs.length>=C.cap-1)tri=G.slice().sort((a,b)=>use(w,a)-use(w,b)).slice(0,3);
-    if(tri){const x=merge(w,tri.map(y=>y.id));say(w,`${RN[g]} 3명을 합쳐 ${RN[g+1]} ${chName(x.c)}을(를) 얻었습니다.`);return true}}
+    if(tri){const x=merge(w,tri.map(y=>y.id));say(w,`${RN[g]} 3명을 합쳐 ${RN[g+1]} ${chName(x.c)}을(를) 얻었습니다.`,{t:'merge',c:x.c});return true}}
   return false}
 // 그 주민이 앞으로 쓸모 있는 정도 (낮은 사람부터 내보냄)
 function use(w,x){
@@ -156,7 +158,7 @@ function use(w,x){
   else if(own.some(b=>b.i===chApt(x.c)))v+=3+rs.filter(y=>y.g===x.g&&chApt(y.c)===chApt(x.c)).length;
   for(const b of own)if(b.staff.length<STAFF[b.g]&&x.g<=b.g&&canWork(x.c,b.i))v+=5;
   return v}
-function aiTrim(w){const rs=P(w).rs;while(rs.length>=C.cap){const x=rs.reduce((a,y)=>use(w,y)<use(w,a)?y:a);dismiss(w,x.id);say(w,`${chName(x.c)}을(를) 내보냈습니다.`)}}
+function aiTrim(w){const rs=P(w).rs;while(rs.length>=C.cap){const x=rs.reduce((a,y)=>use(w,y)<use(w,a)?y:a);dismiss(w,x.id);say(w,`${chName(x.c)}을(를) 내보냈습니다.`,{t:'out',c:x.c})}}
 // 밸런스 계산용: 양쪽 모두 컴퓨터가 굴리는 한 판. meLevel 은 'me' 쪽 실력
 function simGame(opt,meLevel){
   newBattle(opt);if(meLevel==null)meLevel=B.opt.level;

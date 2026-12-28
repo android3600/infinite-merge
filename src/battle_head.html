@@ -185,7 +185,7 @@ i,em,u{font-style:normal;text-decoration:none}
 .slot{height:78px}
 .slot>span.ind{font-weight:800}
 .slot.lack .seat{visibility:hidden}
-.slot.lack::after{content:"빈자리";position:absolute;left:50%;transform:translateX(-50%);bottom:2px;height:14px;padding:0 4px;border-radius:7px;background:var(--red);color:#fff;font-size:9px;line-height:14px;font-weight:800}
+.slot.lack::after{content:"빈자리";white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);top:30px;height:14px;padding:0 4px;border-radius:7px;background:var(--red);color:#fff;font-size:9px;line-height:14px;font-weight:800}
 .todo{display:flex;flex-wrap:wrap;gap:6px}
 .todo button{flex:1 1 150px;min-height:48px;padding:6px 12px;border-radius:14px;background:#E6F6EC;text-align:left;transition:transform .12s ease}
 .todo button:active{transform:scale(.97)}
@@ -225,6 +225,49 @@ body.dragging.outable .dock.hover::before{border-color:var(--red);color:var(--re
 #tip.on{opacity:1}
 .cand em.up{color:#0E7A45}.cand em.down{color:var(--red)}
 .cand em{text-align:right;line-height:16px}
+/* 연출: 칸 효과, 시장 깔리기, 차례 창 */
+.slot.fx{overflow:visible;z-index:3}
+.slot.fxb,.slot.fxa{animation:stamp .55s cubic-bezier(.3,1.6,.5,1)}
+.slot.fxs{animation:nudge .4s ease}
+@keyframes stamp{0%{transform:scale(1.6);opacity:0}55%{transform:scale(.92);opacity:1}100%{transform:none}}
+@keyframes nudge{40%{transform:translateY(-6px) scale(1.06)}}
+.slot.fxb::before,.slot.fxa::before{content:"";position:absolute;inset:-3px;border-radius:17px;border:3px solid var(--me);animation:ring .7s ease-out .15s both;pointer-events:none}
+.slot.fxa::before{border-color:var(--ai)}
+@keyframes ring{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.5)}}
+.slot .pop{position:absolute;left:50%;top:38%;padding:3px 8px;border-radius:10px;background:var(--ink);color:#fff;font-size:11px;line-height:15px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:4;animation:floatup 1.7s ease both}
+.slot.fxb .pop{background:var(--me)}.slot.fxa .pop{background:var(--ai)}.slot.fxs .pop{background:#0E7A45}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,-10%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.12)}75%{opacity:1;transform:translate(-50%,-90%)}100%{opacity:0;transform:translate(-50%,-150%)}}
+.cards.three.deal .card{animation:deal .4s cubic-bezier(.3,1.4,.5,1) both}
+.cards.three.deal .card:nth-child(2){animation-delay:.12s}
+.cards.three.deal .card:nth-child(3){animation-delay:.24s}
+@keyframes deal{from{opacity:0;transform:translateY(-26px) rotate(-7deg) scale(.8)}}
+.card .tag span{animation:stampin .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stampin{from{transform:scale(1.8);opacity:0}}
+.sheet.turn .tl.mk{display:block;margin-top:8px}
+.sheet.turn .tl.mk .card{animation:deal .4s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--n)*var(--step))}
+.sheet.turn .tl.mk .card:nth-child(2){animation-delay:calc(var(--n)*var(--step) + .12s)}
+.sheet.turn .tl.mk .card:nth-child(3){animation-delay:calc(var(--n)*var(--step) + .24s)}
+.sheet.turn.still .tl,.sheet.turn.still .tl.mk .card{animation:none}
+.tl.ask{margin-top:12px;font-size:13px;font-weight:700;color:#0B5E36}
+.tl.ask.bad{color:var(--red)}
+.tl.acts .btn{flex:1}
+.tl{display:flex;align-items:center;gap:10px;animation:rise .32s ease both;animation-delay:calc(var(--n)*var(--step))}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.tl.hd{display:block;font-size:14px;line-height:20px;color:var(--sub);margin-top:14px;padding-bottom:4px}
+.tl.hd:first-child{margin-top:0}
+.tl.hd b{color:var(--ink)}
+.tl.hd.ai b{color:var(--ai)}.tl.hd.me b{color:var(--me)}
+.tl.ev{min-height:52px;margin-top:6px;padding:4px 12px 4px 6px;border-radius:14px;background:var(--aibg);color:#5C2C10;font-size:13px;line-height:19px}
+.tl.ev .fc{flex:none;width:48px;height:44px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.tl.ev.big{background:var(--ai);color:#fff;font-weight:800}
+.tl.day{flex-direction:column;align-items:stretch;gap:6px;margin-top:14px;padding:12px;border-radius:16px;background:var(--soft);font-size:14px}
+.settle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.settle>span{padding:8px 10px;border-radius:12px;background:var(--surf);font-size:12px;font-weight:700;display:flex;flex-direction:column}
+.settle>span.me{color:var(--me)}.settle>span.ai{color:var(--ai)}
+.settle small{font-size:12px;font-weight:800}
+.settle b{font-size:20px;line-height:26px;font-weight:800;color:var(--ink)}
+.settle>span{white-space:nowrap}
+.tl.acts{margin-top:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
