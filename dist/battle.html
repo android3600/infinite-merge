@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light only">
-<title>대전 모드 체험판 · 무한 합성</title>
+<title>대전 모드 · 무한 합성</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#5B4BD6">
@@ -479,6 +479,12 @@ s.on{color:#F5B400}
 .vsx .vr .vp{display:block;margin-top:6px;font-size:12px;line-height:17px;font-weight:700;text-decoration:none;opacity:.95}
 .lvs button.lk{opacity:.5}
 .lvs button.lk small{font-size:9px;letter-spacing:-.02em}
+/* 시작 화면을 한 화면에: 지도와 안내 줄을 조금 낮춤 */
+.cmapv{max-width:340px}
+.cloudl{margin-bottom:4px}
+.ccard{margin-top:8px;padding-top:10px}
+.start h1{display:flex;align-items:center;gap:10px}
+.start h1 .mini{margin-left:auto}
 /* 사장님 그림 */
 .kface{display:inline-block;position:relative;overflow:hidden;border-radius:50%;background:var(--aibg);box-shadow:0 0 0 2.5px var(--ai);flex:none}
 .kface img{position:absolute;max-width:none}
@@ -1276,7 +1282,7 @@ async function cloudSync(){
 async function codeLogin(code){
   try{if(!SE)await sbAuth('signup',{});await sbRpc('merge_login',{p_code:code});U.modal=null;cloud.st='wait';await cloudSync();if(cloud.st==='on')toast(`${cloud.who||'번호'} 확인됨. 별을 서버에도 저장합니다.`);render()}
   catch(e){const m=e.message||'';U.modal={t:'code',msg:m==='INVALID_ACCESS_CODE'?'번호가 다릅니다. 다시 넣어 주세요.':m==='DEVICE_ALREADY_LINKED_TO_ANOTHER_PLAYER'?'이 기기는 다른 번호에 연결되어 있습니다. 무한 모드 설정에서 "다른 번호로"를 누른 뒤 다시 넣어 주세요.':'연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'};render()}}
-const cloudH=()=>cloud.st==='on'?`<p class="cloudl on">서버 저장 켜짐${cloud.who?' · '+cloud.who:''} <small>다른 기기에서도 별이 이어집니다</small></p>`:cloud.st==='login'?`<p class="cloudl">별은 이 기기에만 저장됩니다. <button class="mini" data-a="codeAsk">번호 넣기</button><small>4자리 번호를 넣으면 다른 기기에서도 이어집니다</small></p>`:cloud.st==='wait'?'<p class="cloudl">서버 저장을 확인하는 중입니다.</p>':cloud.msg?`<p class="cloudl">${cloud.msg}</p>`:'';
+const cloudH=()=>cloud.st==='on'?`<p class="cloudl on">서버 저장 켜짐${cloud.who?' · '+cloud.who:''}</p>`:cloud.st==='login'?`<p class="cloudl">별은 이 기기에만 저장됩니다. <button class="mini" data-a="codeAsk">번호 넣기</button></p>`:cloud.st==='wait'?'<p class="cloudl">서버 저장을 확인하는 중입니다.</p>':cloud.msg?`<p class="cloudl">${cloud.msg}</p>`:'';
 // 도시마다 [쉬움, 보통, 어려움, 매우 어려움]. 앞의 셋은 별, 매우 어려움은 왕관으로 보여 줍니다
 const starsOf=i=>[0,1,2,3].map(j=>!!(CAMP.stars[i]&&CAMP.stars[i][j])),starN=i=>starsOf(i).slice(0,3).filter(Boolean).length,crownN=()=>BT.BOSSES.filter((_,i)=>starsOf(i)[3]).length;
 const isWon=i=>starsOf(i).some(Boolean),isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
@@ -1308,15 +1314,17 @@ const RULES=`<ol>
 <li>같은 직급 5명으로 그 업종 건물을 짓습니다. 업종마다 칸은 하나이고 <b>먼저 지은 쪽이 차지</b>합니다. 각자 5칸까지입니다.</li>
 <li>지을 때 건물 2장이 나오고 그중 1장을 고릅니다.</li>
 <li>건물에 직원을 넣어야 돈을 법니다. 건물이 찾는 특기와 주 적성이 모두 맞으면 ★(능력 +10%, 급여 절반)입니다.</li>
-<li>같은 직급 3명을 합치면 한 직급 위 1명이 됩니다. 직급이 한 단계 오르면 능력 1.2배, 급여 1.5배이고, 어느 건물에나 들어갑니다.</li>
+<li>같은 직급 3명을 합치면 한 직급 위 1명이 됩니다. 직급이 한 단계 오르면 능력 1.2배, 급여 1.3배이고, 어느 건물에나 들어갑니다.</li>
 <li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다. 점수는 <b>이익</b>(매출 − 급여·유지비)입니다.</li>
 <li>상대가 업종마다 몇 명을 모았는지 숫자로 보입니다. 5명이 되면 그 칸을 지을 수 있다는 뜻입니다.</li>
-<li><b>재고용</b>: 시장의 주민이 마음에 안 들면 새로 뽑습니다. 쉬움 2번, 보통 1번, 어려움은 없습니다.</li>
+<li><b>재고용</b>: 시장의 주민이 마음에 안 들면 새로 뽑습니다. 쉬움 2번, 보통 1번, 어려움과 매우 어려움은 없습니다.</li>
+<li><b>정복전</b>: 이기면 이웃 도시가 열립니다. 쉬움·보통·어려움을 이길 때마다 그 도시에 별이 하나씩 붙습니다(도시마다 3개).</li>
+<li><b>매우 어려움</b>: 그 도시의 어려움을 깨면 열립니다. 실력은 어려움과 같고 사장님 <b>특기</b>가 붙습니다(속공형: 주민 1명 더 데리고 시작, 품질형: ★ 직원 매출 +5%p, 견제형: 사흘 중 이틀은 하루의 첫 시장을 먼저 고름). 이기면 왕관(♛)을 받습니다.</li>
 <li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. 판은 위에서부터 <b>내 건물</b>, <b>빈 칸</b>, <b>상대 건물</b> 순서로 보입니다.</li>
 </ol>`;
 function startH(){return `<div class="start">
-<h1>대전 모드 <small>체험판</small></h1>
-<p class="lead">한 도시의 10칸을 그 도시 사장님과 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
+<h1>대전 모드 <button class="mini" data-a="help">규칙 보기</button></h1>
+<p class="lead">충남 15개 시·군의 사장님과 한 도시씩 겨룹니다. 도시의 10칸을 나눠 갖고, 정해진 날까지 더 많이 번 쪽이 이깁니다.</p>
 ${reduced()?'<div class="motionnote"><b>움직임 효과가 꺼져 있습니다</b>이 기기(윈도우·휴대폰)의 "애니메이션 효과" 또는 "움직임 줄이기" 설정 때문에 카드가 날아가는 효과, 건물이 솟는 효과가 보이지 않습니다.<button class="btn" data-a="opt" data-k="motion" data-v="on">이 게임에서는 효과 켜기</button></div>':''}
 ${campH()}
 <section class="box"><h2>설정</h2>
@@ -1430,9 +1438,9 @@ function offerH(i){
     return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><span class="tn">${TYPE_NOTE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>★ 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?'지금 '+chName(best.c)+' 넣으면':'지금 넣으면'}</span><b>${est}</b></li><li><span>나중에 ★ 사원이면</span><b>${n0(C.base*C.TR[k]*BT.slotMul({o:'me',i})*C.RK[1]*(1+C.STAR)-(profit()?up+C.SALB*C.SALR*C.STARPAY:0))}원</b></li></ul>${best?'':`<span class="wn">넣을 직원이 없습니다. 직원이 없는 동안 ${up?`하루 ${sg(-up)}원`:'수입이 없습니다'}${up?'입니다':''}.</span>`}<button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
 <div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`}
 function celeH(){
-  if(!U.cele)return '';const total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),all=U.cele==='all',CC=['#F5B400','#E03131','#5B4BDB','#0E9F6E','#FF7A4D','#2F80ED'];
+  if(!U.cele)return '';const total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),all=U.cele!=='map',cr=U.cele==='crown',CC=['#F5B400','#E03131','#5B4BDB','#0E9F6E','#FF7A4D','#2F80ED'];
   return `<div class="cele${all?' all':''}"><div class="conf" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="left:${(k*37+11)%100}%;background:${CC[k%6]};animation-delay:${(k%7)*.18}s;animation-duration:${2.2+(k%5)*.3}s"></i>`).join('')}</div>
-<b>${all?'별 45개 완성!':'충남 정복!'}</b><span>${all?'15개 시·군을 쉬움, 보통, 어려움으로 모두 이겼습니다. 충남에서 가장 큰 회장님입니다.':'15개 시·군의 사장님을 모두 이겼습니다.'}</span>
+<b>${cr?'왕관 15개 완성!':all?'별 45개 완성!':'충남 정복!'}</b><span>${cr?'15개 시·군의 사장님을 특기까지 모두 꺾었습니다. 충남에는 더 오를 곳이 없습니다.':all?'15개 시·군을 쉬움, 보통, 어려움으로 모두 이겼습니다. 충남에서 가장 큰 회장님입니다.':'15개 시·군의 사장님을 모두 이겼습니다.'}</span>
 <div class="cbos">${BT.BOSSES.map((x,i)=>`<i>${x.city.slice(0,2)}<u class="stars">${starH(i)}</u></i>`).join('')}</div>
 <small>${all?'':`별 ${total}/45 · 남은 별 ${45-total}개는 더 높은 난이도에서 모을 수 있습니다.`}</small></div>`}
 function resultH(){
@@ -1443,7 +1451,7 @@ function resultH(){
       const openedI=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?i:-1).filter(i=>i>=0),opened=openedI.map(i=>BT.BOSSES[i].city),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0);
       if(fresh&&U.just)U.just.open=openedI;
       // 처음으로 15개 도시를 다 이겼거나 별 45개를 다 모은 순간에만 축하 화면을 띄움
-      if(fresh&&(total>=45||(cities>=15&&st.filter(Boolean).length===1))){U.cele=total>=45?'all':'map';if(!calm())setTimeout(()=>seq([523,659,784,1047,784,1047,1319],.13),500)}
+      if(fresh&&(b.opt.level===3?crownN()>=15:total>=45||(cities>=15&&st.filter(Boolean).length===1))){U.cele=b.opt.level===3?'crown':total>=45?'all':'map';if(!calm())setTimeout(()=>seq([523,659,784,1047,784,1047,1319],.13),500)}
       campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}</p>`+celeH()}
     else campMsg=`<p class="story">${c.city}은(는) 아직 ${BT.fullOf(c)}의 땅입니다. 다시 도전해 보세요.</p>`}
   const v=m>a?['승리','win']:m<a?['패배','lose']:['무승부',''],gap=Math.min(m,a)>0?`점수 차이는 ${(Math.max(m,a)/Math.min(m,a)).toFixed(2)}배입니다.`:`점수 차이는 ${n0(Math.abs(m-a))}원입니다.`;
