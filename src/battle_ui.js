@@ -64,7 +64,7 @@ const flyTo=(src,sel,o,alt)=>{if(src.length)AFTER.push(()=>{let to=document.quer
 const dropOut=src=>{if(src.length)AFTER.push(()=>src.forEach((v,z)=>fly(faceH(v),v.r,{left:v.r.left+(z%2?24:-24),top:v.r.top+150,width:v.r.width,height:v.r.height},{w:64,h:80,delay:z*50,ms:480,endS:.7,fade:0,arc:-14})))};
 // 판 시작: 나와 사장님이 마주 서는 화면. 누르면 바로 넘어갑니다
 function vsIntro(done){
-  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr">${kimg(KI(),96,120)}<small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i>${BT.STYLE[BT.AI_STYLE]?`<em>${BT.STYLE[BT.AI_STYLE][0]}</em>`:''}</div><span class="vt">누르면 시작합니다</span>`;
+  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr">${kimg(KI(),96,120)}<small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i>${BT.STYLE[BT.AI_STYLE]?`<em>${BT.STYLE[BT.AI_STYLE][0]}</em>`:''}${BT.PERK_ON&&BT.PERK[BT.AI_STYLE]?`<u class="vp">특기: ${BT.PERK[BT.AI_STYLE]}</u>`:''}</div><span class="vt">누르면 시작합니다</span>`;
   document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
   el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
 // ----- 사장님 말풍선: 점수판의 사장님 쪽 아래에 잠깐 떴다 사라집니다 -----
@@ -152,7 +152,7 @@ const sbToken=()=>SE&&SE.x-Date.now()>60000?Promise.resolve(SE):renewing||(renew
 async function sbRpc(f,args){const s=await sbToken(),r=await fetch(CF.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:CF.key,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
   if(r.status===204)return null;const j=await r.json().catch(()=>null);if(r.ok)return j;if(r.status===401&&SE)SE.x=0;throw Object.assign(new Error((j&&j.message)||'HTTP '+r.status),{status:r.status,code:j&&j.code})}
 const cloud={st:'wait',who:'',msg:'',busy:false,again:false}; // st: wait 확인 중 | login 번호 필요 | on | off
-const starOr=(a,b)=>{const o={};for(let i=0;i<15;i++){const p=a&&a[i],q=b&&b[i];if(!Array.isArray(p)&&!Array.isArray(q))continue;const v=[0,1,2].map(j=>!!(p&&p[j]===true)||!!(q&&q[j]===true));if(v.some(Boolean))o[i]=v}return o};
+const starOr=(a,b)=>{const o={};for(let i=0;i<15;i++){const p=a&&a[i],q=b&&b[i];if(!Array.isArray(p)&&!Array.isArray(q))continue;const v=[0,1,2,3].map(j=>!!(p&&p[j]===true)||!!(q&&q[j]===true));if(v.some(Boolean))o[i]=v}return o};
 const hubDraw=()=>{if(!BT.B&&!(U.modal&&U.modal.t==='code'&&!U.modal.busy))render()};
 async function cloudSync(){
   if((window.claude&&window.claude.use)||!CF.key||typeof fetch!=='function'){cloud.st='off';return}
@@ -169,26 +169,28 @@ async function codeLogin(code){
   try{if(!SE)await sbAuth('signup',{});await sbRpc('merge_login',{p_code:code});U.modal=null;cloud.st='wait';await cloudSync();if(cloud.st==='on')toast(`${cloud.who||'번호'} 확인됨. 별을 서버에도 저장합니다.`);render()}
   catch(e){const m=e.message||'';U.modal={t:'code',msg:m==='INVALID_ACCESS_CODE'?'번호가 다릅니다. 다시 넣어 주세요.':m==='DEVICE_ALREADY_LINKED_TO_ANOTHER_PLAYER'?'이 기기는 다른 번호에 연결되어 있습니다. 무한 모드 설정에서 "다른 번호로"를 누른 뒤 다시 넣어 주세요.':'연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'};render()}}
 const cloudH=()=>cloud.st==='on'?`<p class="cloudl on">서버 저장 켜짐${cloud.who?' · '+cloud.who:''} <small>다른 기기에서도 별이 이어집니다</small></p>`:cloud.st==='login'?`<p class="cloudl">별은 이 기기에만 저장됩니다. <button class="mini" data-a="codeAsk">번호 넣기</button><small>4자리 번호를 넣으면 다른 기기에서도 이어집니다</small></p>`:cloud.st==='wait'?'<p class="cloudl">서버 저장을 확인하는 중입니다.</p>':cloud.msg?`<p class="cloudl">${cloud.msg}</p>`:'';
-const starsOf=i=>CAMP.stars[i]||[false,false,false],starN=i=>starsOf(i).filter(Boolean).length;
-const isWon=i=>starN(i)>0,isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
-const starH=i=>starsOf(i).map(v=>`<s class="${v?'on':''}">★</s>`).join('');
+// 도시마다 [쉬움, 보통, 어려움, 매우 어려움]. 앞의 셋은 별, 매우 어려움은 왕관으로 보여 줍니다
+const starsOf=i=>[0,1,2,3].map(j=>!!(CAMP.stars[i]&&CAMP.stars[i][j])),starN=i=>starsOf(i).slice(0,3).filter(Boolean).length,crownN=()=>BT.BOSSES.filter((_,i)=>starsOf(i)[3]).length;
+const isWon=i=>starsOf(i).some(Boolean),isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
+const starH=i=>{const s=starsOf(i);return s.slice(0,3).map(v=>`<s class="${v?'on':''}">★</s>`).join('')+(s[3]?'<s class="on cr">♛</s>':'')};
 // 지도: 시·군의 실제 위치를 본뜬 그림. 자료는 tools/art/cmap.py 가 만듭니다(p 시·군 15곳, g 세종·대전 빈 자리, c 글자 자리 %)
 const CMAPV={"w":435,"h":383,"p":["M58 35L67 31L76 28L153 112L151 122L101 158L99 153L97 145L94 142L91 143L88 147L48 40L50 39Z","M88 147L87 148L85 156L83 167L81 181L81 193L76 204L63 213L61 208L58 200L56 190L52 180L47 170L39 160L30 150L23 140L18 130L15 120L14 111L15 101L16 92L18 83L22 75L25 67L29 60L33 54L38 48L44 43L48 40Z","M76 28L86 25L96 21L108 18L120 16L134 15L150 16L166 17L180 21L192 26L201 33L208 42L211 46L197 84L153 112Z","M102 207L103 199L104 187L104 176L102 164L101 158L151 122L192 175L154 214Z","M192 175L151 122L153 112L197 84L253 153L229 176Z","M211 46L215 49L223 53L232 54L242 52L252 50L262 48L265 47L276 138L264 150L253 153L197 84Z","M265 47L272 46L282 43L292 43L303 45L313 48L324 54L333 61L342 69L349 78L356 87L360 97L361 107L360 117L276 138Z","M305 234L268 256L260 256L237 238L229 176L253 153L264 150L314 215Z","M179 256L154 214L192 175L229 176L237 238Z","M110 304L110 296L109 283L107 271L105 259L102 246L101 234L100 222L101 210L102 207L154 214L179 256L170 288Z","M226 335L221 334L217 335L170 288L179 256L237 238L260 256Z","M217 335L213 336L204 341L194 349L184 354L173 358L160 360L147 360L136 358L128 354L121 347L117 339L114 330L112 319L110 308L110 304L170 288Z","M318 343L309 341L299 339L289 338L280 338L271 339L262 341L254 341L246 340L237 338L229 335L226 335L260 256L268 256L324 310Z","M342 289L324 310L268 256L305 234Z","M400 272L402 277L406 286L411 295L415 303L419 312L421 321L422 330L422 338L419 346L414 353L408 360L400 364L392 367L382 367L371 365L361 363L352 360L344 356L336 351L327 347L318 343L318 343L324 310L342 289Z"],"g":["M360 117L356 127L354 137L353 148L354 159L357 171L361 182L366 193L367 194L314 215L264 150L276 138Z","M367 194L373 203L381 213L387 223L392 234L395 245L396 257L398 267L400 272L342 289L305 234L314 215Z"],"c":[[22.5,24.5],[11.7,32.7],[34.7,14.3],[32.6,45.3],[46.1,35.2],[55.6,24.6],[70.9,23.5],[61.2,53.9],[45.7,55.9],[31.3,66.4],[49.4,73.5],[36.3,85.2],[63.4,80.5],[70.7,70.7],[85.9,84.3]],"gc":[[73.6,43.1],[81.4,63.3]]};
 function cmapH(ci){
   const st=i=>isWon(i)?'won':isOpen(i)?'open':'lock',J=U.just||{},jo=i=>J.open&&J.open.includes(i),W=CMAPV.w,H=CMAPV.h,pc=(v,t)=>((v/100*t+4)/(t+8)*100).toFixed(1);
   return `<div class="cmapv"><svg viewBox="-4 -4 ${W+8} ${H+8}" role="group" aria-label="충남 지도">${CMAPV.g.map(d=>`<path class="gap" d="${d}"/>`).join('')}${CMAPV.p.map((d,i)=>`<path d="${d}" class="${st(i)}${jo(i)?' justopen':''}" style="--d:${jo(i)?J.open.indexOf(i)*.18:0}s" ${isOpen(i)?`data-a="city" data-i="${i}" tabindex="0" role="button"`:''} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}"/>`).join('')}<path class="selp" d="${CMAPV.p[ci]}"/></svg>${CMAPV.c.map((c,i)=>`<i class="cml ${st(i)}${jo(i)?' justopen':''}${J.star&&J.star[0]===i?' juststar':''}" style="left:${pc(c[0],W)}%;top:${pc(c[1],H)}%;--d:${jo(i)?J.open.indexOf(i)*.18:0}s">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></i>`).join('')}${CMAPV.gc.map((c,k)=>`<i class="cml gapl" style="left:${pc(c[0],W)}%;top:${pc(c[1],H)}%">${['세종','대전'][k]}</i>`).join('')}</div>`}
-const LV=['쉬움','보통','어려움'];
+const LV=['쉬움','보통','어려움','매우 어려움'];
 function campH(){
   let ci=U.city!=null&&isOpen(U.city)?U.city:BT.BOSSES.findIndex((c,i)=>isOpen(i)&&!isWon(i));if(ci<0)ci=BT.BOSSES.findIndex((c,i)=>starN(i)<3);if(ci<0)ci=0;
   const c=BT.bossOf(ci),st=starsOf(ci),lv=U.clv!=null?U.clv:Math.max(0,st.indexOf(false)),L=lv<0?0:lv;
   const cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),opens=c.next.filter(j=>!isOpen(j)).map(j=>BT.BOSSES[j].city);
-  return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${cities>=15?' · 충남 정복!':''}</small></h2>
+  return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${crownN()?` · 왕관 ${crownN()}/15`:''}${cities>=15?' · 충남 정복!':''}</small></h2>
 ${cloudH()}
 ${cmapH(ci)}
 <div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
 <div class="qrow">${kface(ci,58)}<p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p></div>
 <div class="fxl"><i class="sty">${BT.STYLE[c.style][0]} · ${BT.STYLE[c.style][1]}</i><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
-<div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}">★</s><b>${n}</b><small>재고용 ${BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음'}</small></button>`).join('')}</div>
+<div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}${k===3?' cr':''}">${k===3?'♛':'★'}</s><b>${n}</b><small>${k===3?'사장님 특기':'재고용 '+(BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음')}</small></button>`).join('')}</div>
+${L===3?`<p class="perkn"><b>사장님 특기</b> ${BT.PERK[c.style]}. 실력은 어려움과 같고 재고용은 없습니다.</p>`:''}
 ${opens.length?`<p class="muted">처음 이기면 ${opens.join(', ')}이(가) 열립니다.</p>`:''}
 <button class="btn pri" data-a="camp" data-i="${ci}" data-v="${L}">${c.city} · ${LV[L]} ${st[L]?'다시 겨루기':'도전하기'}</button></div></section>`}
 // ----- 시작 화면 -----
@@ -217,7 +219,7 @@ ${campH()}
 <div class="optrow"><span>자동 넘김<small>할 일이 없으면 데려온 뒤 저절로 다음 시장</small></span>${seg('auto',[[true,'켬'],[false,'끔']])}</div>
 </section>
 <section class="box"><h2>자유 대전 <small>서산시에서 연습. 칸 효과는 판마다 바뀝니다</small></h2>
-<div class="optrow"><span>경쟁사 실력<small>재고용: 쉬움 2번, 보통 1번, 어려움 없음</small></span>${seg('level',[[0,'쉬움'],[1,'보통'],[2,'어려움']])}</div>
+<div class="optrow"><span>경쟁사 실력<small>재고용: 쉬움 2번, 보통 1번, 그 위는 없음. 매우 어려움은 사장님 특기가 붙습니다</small></span>${seg('level',[[0,'쉬움'],[1,'보통'],[2,'어려움'],[3,'매우 어려움']])}</div>
 <button class="btn sec" data-a="start" style="margin-top:10px">자유 대전 시작</button></section>
 <section class="box"><h2>규칙</h2>${RULES}</section>
 <a class="link" href="index.html">무한 모드로 돌아가기</a>
@@ -302,7 +304,7 @@ function gameH(){
   return `<header class="top"><div class="trow"><b>${BT.CITY}${b.opt.camp?' · '+LV[b.opt.level]:''}</b><span>${day}일째 / ${b.opt.days}일 · 시장 ${k}/${C.perDay}${!b.over&&day>b.opt.days-3?' <i class="last">막판</i>':''}</span><button class="mini" data-a="help">규칙</button><button class="mini" data-a="quit">그만두기</button></div>
 <div class="score"><div class="sc me"><small>나 · ${BT.mine('me').length}칸 · 대기 ${hand().length}명</small><b>${n0(m)}원</b><i>${BT.mine('me').length?`하루 ${sg(dm)}원`:'아직 건물 없음'}</i></div><div class="vs">vs</div><div class="sc ai"><small>${BT.AI_NAME} · ${BT.mine('ai').length}칸 · 대기 ${b.P.ai.rs.length}명</small><b>${n0(a)}원</b><i>${BT.mine('ai').length?`하루 ${sg(da)}원`:'아직 건물 없음'}</i></div><div class="bar" aria-hidden="true"><u style="width:${pct}%"></u></div></div></header>
 ${reduced()?'<div class="motionbar"><span>기기 설정 때문에 움직임 효과가 꺼져 있습니다</span><button data-a="opt" data-k="motion" data-v="on">효과 켜기</button></div>':''}
-<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i></div>`:''}${boardH(ok)}</section>
+<section class="box">${b.hot!=null?`<div class="fxl"><i class="hot">잘되는 칸 · ${IND[b.hot]} ▲${PCT()}%</i><i class="cold">안되는 칸 · ${IND[b.cold]} ▼${PCT()}%</i>${BT.PERK_ON&&BT.PERK[BT.AI_STYLE]?`<i class="sty">사장님 특기 · ${BT.PERK[BT.AI_STYLE]}</i>`:''}</div>`:''}${boardH(ok)}</section>
 ${U.slot!=null?infoH(U.slot):''}
 ${!b.over&&U.sel.length===1?placeH():''}
 ${b.over||U.sel.length?'':todoH()}

@@ -61,6 +61,13 @@ one(5,'me');ok(Math.abs(BT.bRev(b.slots[0])/base1(0)-1)<1e-6&&Math.abs(BT.bRev(b
 {b=BT.newBattle({days:3,first:'me',level:0});ok(b.rr===2,'easy gets two rehires');const before=b.market.cards.map(c=>c.c);ok(BT.rehire()&&b.rr===1&&b.market.cards.every(c=>!before.includes(c.c)),'rehire replaces every untaken card');
  BT.pick(0);ok(!BT.rehire(),'no rehire after picking');
  ok(BT.newBattle({level:1}).rr===1&&BT.newBattle({level:2}).rr===0&&!BT.rehire(),'normal gets one, hard gets none');
+ // 매우 어려움(3): 실력은 어려움과 같고 사장님 특기가 붙음. 그 아래 난이도에는 특기가 없음
+ {const g=BT.newBattle({level:3,aiStyle:'rush'});ok(g.rr===0&&g.opt.perk===true&&BT.PERK_ON&&g.P.ai.rs.length===C.start+1&&g.P.me.rs.length===C.start,'very hard: a rush boss starts with one more resident');
+  ok(BT.newBattle({level:2,aiStyle:'rush'}).P.ai.rs.length===C.start&&!BT.PERK_ON,'hard has no boss specialty');
+  const c=[...Array(150).keys()].find(x=>wanted(x,{o:'ai',i:chApt(x),k:2,g:0,staff:[]})),mk=o=>({o,i:chApt(c),k:2,g:0,staff:[]});BT.newBattle({level:3,aiStyle:'craft'});
+  ok(Math.abs(BT.abil({c,g:0},mk('ai'))/BT.abil({c,g:0},mk('me'))-(1+C.STAR+C.PSTAR)/(1+C.STAR))<1e-9,'very hard: a craft boss gets a bigger bonus from well-matched staff');
+  const h=BT.newBattle({level:3,aiStyle:'block',days:6,first:'me'});const firsts=[];while(!h.over){if(h.n%C.perDay===0)firsts.push(h.market.first);if(!h.picked)BT.pick(h.market.cards.findIndex(x=>!x.by));BT.endTurn()}
+  ok(firsts.slice(1).join()==='ai,me,ai,ai,me','very hard: a block boss picks first on two days out of three (got '+firsts.join()+')')}
  b=BT.newBattle({days:3,first:'ai',level:0});const taken=b.market.cards.find(c=>c.by==='ai').c;BT.rehire();ok(b.market.cards.find(c=>c.by==='ai').c===taken,'a card the rival already took stays');
  b=BT.newBattle({city:1,level:2});ok(b.hot===BT.BOSSES[1].hot&&b.cold===BT.BOSSES[1].cold&&b.opt.level===2&&BT.CITY==='태안군'&&BT.AI_NAME==='게장수 사장','a campaign city fixes its slots and boss, the level is chosen');
  ok(BT.BOSSES.every((c,i)=>c.hot!==c.cold&&c.next.every(j=>BT.BOSSES[j].next.includes(i))),'city neighbours are mutual');

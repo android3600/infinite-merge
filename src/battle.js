@@ -44,7 +44,9 @@ const BOSSES=[
   {city:'계룡시',hot:2,cold:4,next:[7,12],tag:'별 셋',name:'장군감',tier:2,style:'block',line:'작전은 이미 끝났습니다.'},
   {city:'금산군',hot:1,cold:4,next:[12],tag:'6년근',name:'인삼근',tier:2,style:'craft',line:'장사는 6년은 묵어야 맛이 납니다.'}
 ];
-const REHIRE=[2,1,0]; // 재고용(시장의 주민을 새로 뽑기) 횟수: 쉬움 2번, 보통 1번, 어려움 없음
+const REHIRE=[2,1,0,0]; // 재고용(시장의 주민을 새로 뽑기) 횟수: 쉬움 2번, 보통 1번, 어려움·매우 어려움 없음
+// 난이도 3(매우 어려움)은 어려움과 같은 실력에 사장님 특기가 붙습니다
+const PERK={rush:'주민 1명을 더 데리고 시작합니다',craft:'잘 맞는 직원(★)의 매출이 5%p 더 붙습니다',block:'사흘 중 이틀은 하루의 첫 시장을 먼저 고릅니다'};
 const bossOf=i=>BOSSES[i]||BOSSES[0],boss=()=>bossOf(B&&B.opt.city!=null?B.opt.city:0);
 const nameOf2=b=>b.name+' 사장',fullOf=b=>`'${b.tag}' ${b.name} 사장`;
 let B=null;
@@ -81,6 +83,7 @@ function newBattle(opt){
   opt=Object.assign({days:20,score:'profit',level:1,first:'me'},opt||{});
   // 정복전: 도시가 정해지면 잘되는 칸·안되는 칸이 그 도시 것으로 고정됩니다. 난이도(쉬움·보통·어려움)는 도전할 때 고릅니다
   if(opt.city!=null){const c=bossOf(opt.city);opt.hot=c.hot;opt.cold=c.cold}
+  if(opt.level>=3&&opt.perk==null)opt.perk=true;
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
   // 잘되는 칸과 안되는 칸을 한 칸씩 정합니다 (정복전에서는 도시마다 고정해 넘겨줄 수 있음)
   B.hot=opt.hot!=null?opt.hot:rnd(10);B.cold=opt.cold!=null?opt.cold:(B.hot+1+rnd(9))%10;B.rr=REHIRE[opt.level]||0;
@@ -115,7 +118,7 @@ function closeMarket(){
   B.n++;B.dayNote=null;
   if(B.n%C.perDay===0){const d={day:B.n/C.perDay};for(const w of['me','ai']){const r=dayOf(w);P(w).rev+=r.rev;P(w).cost+=r.cost;d[w]=r}B.dayNote=d;B.news.push({t:'day',day:d.day,me:d.me,ai:d.ai});B.hist.push([score('me'),score('ai')])}
   if(B.n>=B.opt.days*C.perDay){B.over=true;B.market=null;return}
-  B.first=other(B.first);if(perk('block')&&B.n%C.perDay===0)B.first='ai';openMarket()}
+  B.first=other(B.first);if(perk('block')&&B.n%C.perDay===0&&Math.floor(B.n/C.perDay)%3!==2)B.first='ai';openMarket()}
 // ----- 행동 (w = 'me' 또는 'ai') -----
 const sel=(w,ids)=>ids.map(id=>P(w).rs.find(x=>x.id===id)).filter(Boolean);
 function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4}
@@ -143,14 +146,14 @@ function assign(w,id,i){const x=P(w).rs.find(y=>y.id===id);if(!seatOk(w,x,i))ret
 function unassign(w,i,j){const b=B.slots[i];if(!b||b.o!==w||!b.staff[j])return false;P(w).rs.push(b.staff.splice(j,1)[0]);return true}
 function dismiss(w,id){return !!take(w,id)}
 // ----- 컴퓨터 경쟁사 (level 0 쉬움: 절반은 아무나 데려감, 1 보통: 다섯 번에 한 번, 2 어려움: 늘 따져서 고름). 밸런스 계산에서는 'me' 쪽도 이 코드로 굴립니다 -----
-function aiTurn(w,L){if(L==null)L=B.opt.level;aiPick(w,L);aiAct(w,L)}
+function aiTurn(w,L){if(L==null)L=Math.min(2,B.opt.level);aiPick(w,L);aiAct(w,L)}
 // 그 빈 칸이 얼마나 탐나는가 (쉬움은 칸 효과를 따지지 않음)
 function slotW(w,i,L){
   if(L<1)return 0;return (i===B.hot?.8:0)-(i===B.cold?.8:0)}
 // 시장의 주민이 얼마나 쓸모 있는가
 // 성격: rush 속공형(칸부터 빨리 채우고 무난한 건물), craft 품질형(★ 직원과 직급, 좋은 직원이 있으면 큰 건물),
 // block 견제형(상대가 모으는 업종의 주민과 칸을 먼저 잡음). 자동 대전의 'me' 쪽은 성격 없이 둡니다
-// 사장님 특기(opt.perk 가 켜진 판에서만): 속공형은 주민 한 명을 더 데리고 시작, 품질형은 ★ 직원 매출 +5%p, 견제형은 하루의 첫 시장을 늘 먼저 고름
+// 사장님 특기(opt.perk 가 켜진 판에서만): 속공형은 주민 한 명을 더 데리고 시작, 품질형은 ★ 직원 매출 +5%p, 견제형은 사흘 중 이틀 하루의 첫 시장을 먼저 고름(차례는 원래 번갈아 돌아가므로, 이틀에 한 번은 아무 효과가 없음)
 const perk=s=>!!(B&&B.opt.perk&&styleOf('ai')===s);
 const styleOf=w=>w==='ai'?(B.opt.aiStyle!=null?B.opt.aiStyle:boss().style):(B.opt.meStyle||'');
 const oppCnt=(w,i)=>P(other(w)).rs.filter(y=>y.g===0&&canWork(y.c,i)).length;
@@ -231,6 +234,6 @@ function simGame(opt,meLevel){
   while(!B.over){aiPick('me',meLevel);aiAct('me',meLevel);B.picked=true;endTurn()}
   return B}
 const STYLE={rush:['속공형','칸부터 빨리 채웁니다'],craft:['품질형','잘 맞는 직원과 직급을 챙깁니다'],block:['견제형','내가 모으는 업종을 먼저 채 갑니다']};
-return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,bossOf,fullOf,rehire,need,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
+return{C,STYLE,get AI_STYLE(){return styleOf('ai')},get AI_NAME(){return nameOf2(boss())},get AI_FULL(){return fullOf(boss())},get AI_LINE(){return boss().line},get CITY(){return boss().city},BOSSES,REHIRE,PERK,get PERK_ON(){return !!(B&&B.opt.perk)},bossOf,fullOf,rehire,need,slotMul,get B(){return B},set B(v){B=v},newBattle,pick,endTurn,canMerge,merge,slotOk,buildInds,offer,build,seatOk,assign,unassign,dismiss,mine,cnt,abil,pay,bRev,bCost,dayOf,score,dayScore,net,aiTurn,simGame,other};
 })();
 if(typeof module!=='undefined')module.exports=BT;
