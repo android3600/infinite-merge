@@ -48,7 +48,11 @@ for i in range(10):
     for k in range(5):
         g=BF[BLD[i][k]]();out['b']['%d-%d'%(i,k)]=enc(lambda x,y:g.get((x,y)),48,40)
 assert len(out['b'])==50
-import optall
+import optall,boss
+# 대전 모드 사장님 15명 (BOSSES 순서)
+out['k']=[]
+for i in range(15):
+    kimg=boss.render(i);out['k'].append(enc(lambda x,y:kimg[y][x],32,40))
 out['o']={}
 for (i,k,j),fn in optall.ART.items():
     g=fn();out['o']['%d-%d-%d'%(i,k,j)]=enc(lambda x,y:g.get((x,y)),24,24)

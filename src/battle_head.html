@@ -443,6 +443,40 @@ s.on{color:#F5B400}
 .zone.ai .slot.ai .seat .rk2{width:8px;height:8px;padding:0;border-radius:4px;font-size:0}
 .zone.ai .slot.ph{height:76px}
 .zone.ai .board.none .slot.ph{height:26px}
+/* 충남 지도 (실제 위치를 본뜬 그림) */
+.cmapv{position:relative;max-width:420px;margin:0 auto}
+.cmapv svg{display:block;width:100%;height:auto;overflow:visible}
+.cmapv path{stroke:var(--surf);stroke-width:3;stroke-linejoin:round;transition:filter .12s ease}
+.cmapv path.gap{fill:#F6F7FA;stroke:#D3D7E2;stroke-width:1.5;stroke-dasharray:4 4}
+.cmapv path.lock{fill:#D9DDE7}
+.cmapv path.open{fill:#FFE08A;cursor:pointer}
+.cmapv path.won{fill:#A99EF2;cursor:pointer}
+.cmapv path[data-a]:hover{filter:brightness(1.06)}
+.cmapv path[data-a]:active{filter:brightness(.92)}
+.cmapv path[data-a]:focus-visible{outline:none;stroke:var(--ink);stroke-width:4}
+.cmapv path.selp{fill:none;stroke:var(--ink);stroke-width:4;pointer-events:none}
+.cmapv path.justopen{animation:mapopen .9s ease calc(.3s + var(--d,0s)) both}
+@keyframes mapopen{0%{fill:#D9DDE7}35%{fill:#fff}100%{fill:#FFE08A}}
+.cml{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-style:normal;font-size:12px;line-height:14px;font-weight:800;white-space:nowrap;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cml u{text-decoration:none;font-size:9px;line-height:11px;font-weight:700}
+.cml s{text-decoration:none;font-size:10px;letter-spacing:-1px}
+.cml.lock{color:#7C8396}
+.cml.open{color:#6B4700}.cml.open s{color:#D9BE7A}
+.cml.won{color:#fff;text-shadow:0 1px 0 #5B4BD6}.cml.won s{color:rgba(255,255,255,.5)}
+.cml.won s.on,.cml.open s.on{color:#FFD23F;text-shadow:0 1px 0 rgba(0,0,0,.28)}
+.cml.gapl{color:#B0B6C6;font-size:10px;font-weight:700}
+.cml.justopen{animation:lblpop .6s cubic-bezier(.3,1.7,.5,1) calc(.5s + var(--d,0s)) both}
+.cml.juststar u{animation:starpop .8s cubic-bezier(.3,1.9,.5,1) .15s both}
+@keyframes lblpop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (max-width:379px){.cml{font-size:11px}.cml u{font-size:8px}}
+/* 사장님 그림 */
+.kface{display:inline-block;position:relative;overflow:hidden;border-radius:50%;background:var(--aibg);box-shadow:0 0 0 2.5px var(--ai);flex:none}
+.kface img{position:absolute;max-width:none}
+.qrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.qrow .quote{margin-top:0;flex:1}
+.bubble{display:flex;align-items:center;gap:8px;max-width:290px}
+.vsx .vr img{display:block;margin:0 0 6px auto;filter:drop-shadow(0 6px 0 rgba(21,26,45,.35));animation:kpop .5s cubic-bezier(.3,1.6,.5,1) .35s both}
+@keyframes kpop{0%{transform:translateY(30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 /* 서버 저장 줄과 번호 넣기 */
 .cloudl{font-size:12px;line-height:18px;color:var(--sub);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .cloudl.on{color:#0B5E36;font-weight:700}

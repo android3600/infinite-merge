@@ -443,6 +443,40 @@ s.on{color:#F5B400}
 .zone.ai .slot.ai .seat .rk2{width:8px;height:8px;padding:0;border-radius:4px;font-size:0}
 .zone.ai .slot.ph{height:76px}
 .zone.ai .board.none .slot.ph{height:26px}
+/* 충남 지도 (실제 위치를 본뜬 그림) */
+.cmapv{position:relative;max-width:420px;margin:0 auto}
+.cmapv svg{display:block;width:100%;height:auto;overflow:visible}
+.cmapv path{stroke:var(--surf);stroke-width:3;stroke-linejoin:round;transition:filter .12s ease}
+.cmapv path.gap{fill:#F6F7FA;stroke:#D3D7E2;stroke-width:1.5;stroke-dasharray:4 4}
+.cmapv path.lock{fill:#D9DDE7}
+.cmapv path.open{fill:#FFE08A;cursor:pointer}
+.cmapv path.won{fill:#A99EF2;cursor:pointer}
+.cmapv path[data-a]:hover{filter:brightness(1.06)}
+.cmapv path[data-a]:active{filter:brightness(.92)}
+.cmapv path[data-a]:focus-visible{outline:none;stroke:var(--ink);stroke-width:4}
+.cmapv path.selp{fill:none;stroke:var(--ink);stroke-width:4;pointer-events:none}
+.cmapv path.justopen{animation:mapopen .9s ease calc(.3s + var(--d,0s)) both}
+@keyframes mapopen{0%{fill:#D9DDE7}35%{fill:#fff}100%{fill:#FFE08A}}
+.cml{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-style:normal;font-size:12px;line-height:14px;font-weight:800;white-space:nowrap;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cml u{text-decoration:none;font-size:9px;line-height:11px;font-weight:700}
+.cml s{text-decoration:none;font-size:10px;letter-spacing:-1px}
+.cml.lock{color:#7C8396}
+.cml.open{color:#6B4700}.cml.open s{color:#D9BE7A}
+.cml.won{color:#fff;text-shadow:0 1px 0 #5B4BD6}.cml.won s{color:rgba(255,255,255,.5)}
+.cml.won s.on,.cml.open s.on{color:#FFD23F;text-shadow:0 1px 0 rgba(0,0,0,.28)}
+.cml.gapl{color:#B0B6C6;font-size:10px;font-weight:700}
+.cml.justopen{animation:lblpop .6s cubic-bezier(.3,1.7,.5,1) calc(.5s + var(--d,0s)) both}
+.cml.juststar u{animation:starpop .8s cubic-bezier(.3,1.9,.5,1) .15s both}
+@keyframes lblpop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (max-width:379px){.cml{font-size:11px}.cml u{font-size:8px}}
+/* 사장님 그림 */
+.kface{display:inline-block;position:relative;overflow:hidden;border-radius:50%;background:var(--aibg);box-shadow:0 0 0 2.5px var(--ai);flex:none}
+.kface img{position:absolute;max-width:none}
+.qrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.qrow .quote{margin-top:0;flex:1}
+.bubble{display:flex;align-items:center;gap:8px;max-width:290px}
+.vsx .vr img{display:block;margin:0 0 6px auto;filter:drop-shadow(0 6px 0 rgba(21,26,45,.35));animation:kpop .5s cubic-bezier(.3,1.6,.5,1) .35s both}
+@keyframes kpop{0%{transform:translateY(30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 /* 서버 저장 줄과 번호 넣기 */
 .cloudl{font-size:12px;line-height:18px;color:var(--sub);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .cloudl.on{color:#0B5E36;font-weight:700}
@@ -1063,11 +1097,15 @@ const GC=['#8A93A5','#22A565','#3B82F6','#9B5DE5','#F0A51E'];
 const tint=(g,a)=>{const h=GC[g];return `rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`};
 const IS=['요식','소매','서비','농업','어업','제조','숙박','교육','오락','문화'];
 // 도트 그림을 한 번만 그려 두고 주소로 씁니다
-const SPR={r:[],b:{}};
+const SPR={r:[],b:{},k:[]};
 function toUrl(s){const c=document.createElement('canvas');c.width=s.w;c.height=s.h;const x=c.getContext('2d');
   for(let i=0;i<s.w*s.h;i++){const t=s.d.substr(i*2,2);if(t==='..')continue;x.fillStyle=s.p[parseInt(t,16)];x.fillRect(i%s.w,Math.floor(i/s.w),1,1)}
   return c.toDataURL()}
-try{SPR.r=SPRD.r.map(toUrl);for(const k in SPRD.b)SPR.b[k]=toUrl(SPRD.b[k])}catch(e){}
+try{SPR.r=SPRD.r.map(toUrl);for(const k in SPRD.b)SPR.b[k]=toUrl(SPRD.b[k]);SPR.k=(SPRD.k||[]).map(toUrl)}catch(e){}
+// 사장님 그림: 전신(kimg)과 동그랗게 자른 얼굴(kface). 번호는 BOSSES 순서
+const kimg=(i,w,h)=>SPR.k[i]?`<img class="px" draggable="false" src="${SPR.k[i]}" width="${w}" height="${h}" alt="">`:'';
+const kface=(i,z)=>{if(!SPR.k[i])return '';const k=z/24;return `<span class="kface" style="width:${z}px;height:${z}px" aria-hidden="true"><img class="px" draggable="false" src="${SPR.k[i]}" style="width:${(32*k).toFixed(1)}px;height:${(40*k).toFixed(1)}px;left:${(z/2-15.5*k).toFixed(1)}px;top:${(z/2-11.5*k).toFixed(1)}px" alt=""></span>`};
+const KI=()=>{const g=BT.B;return g&&g.opt.city!=null?g.opt.city:0};
 const pimg=(c,w,h)=>SPR.r[c]?`<img class="px" draggable="false" src="${SPR.r[c]}" width="${w}" height="${h}" alt="">`:'';
 const bimg=(i,k,w,h)=>SPR.b[i+'-'+k]?`<img class="px" draggable="false" src="${SPR.b[i+'-'+k]}" width="${w}" height="${h}" alt="">`:'';
 const apts=c=>{const s=chSub(c);return IS[chApt(c)]+(s==null?'':' · '+IS[s])};
@@ -1118,7 +1156,7 @@ const flyTo=(src,sel,o,alt)=>{if(src.length)AFTER.push(()=>{let to=document.quer
 const dropOut=src=>{if(src.length)AFTER.push(()=>src.forEach((v,z)=>fly(faceH(v),v.r,{left:v.r.left+(z%2?24:-24),top:v.r.top+150,width:v.r.width,height:v.r.height},{w:64,h:80,delay:z*50,ms:480,endS:.7,fade:0,arc:-14})))};
 // 판 시작: 나와 사장님이 마주 서는 화면. 누르면 바로 넘어갑니다
 function vsIntro(done){
-  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr"><small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i>${BT.STYLE[BT.AI_STYLE]?`<em>${BT.STYLE[BT.AI_STYLE][0]}</em>`:''}</div><span class="vt">누르면 시작합니다</span>`;
+  const el=document.createElement('div');el.className='vsx';el.innerHTML=`<div class="vl"><small>도전자</small><b>나</b></div><div class="vv">VS</div><div class="vr">${kimg(KI(),96,120)}<small>${BT.CITY}의 경쟁사</small><b>${BT.AI_FULL}</b><i>“${BT.AI_LINE}”</i>${BT.STYLE[BT.AI_STYLE]?`<em>${BT.STYLE[BT.AI_STYLE][0]}</em>`:''}</div><span class="vt">누르면 시작합니다</span>`;
   document.body.appendChild(el);let fin=false;const end=()=>{if(fin)return;fin=true;el.classList.add('out');setTimeout(()=>{el.remove();done()},240)};
   el.addEventListener('click',e=>{e.stopPropagation();end()});setTimeout(end,2600);setTimeout(()=>seq([196,196,262,392],.16,'square',.05,.13),250)}
 // ----- 사장님 말풍선: 점수판의 사장님 쪽 아래에 잠깐 떴다 사라집니다 -----
@@ -1137,7 +1175,7 @@ const any=a=>a[rnd(a.length)];
 let bubT=0;
 function bossSay(text,delay){setTimeout(()=>{
   document.querySelectorAll('.bubble').forEach(e=>e.remove());const at=document.querySelector('.sc.ai');if(!at||!B()||B().over)return;
-  const r=at.getBoundingClientRect(),el=document.createElement('div');el.className='bubble';el.innerHTML=`<b>${BT.AI_NAME}</b>${text}`;el.style.top=(r.bottom+10)+'px';document.body.appendChild(el);
+  const r=at.getBoundingClientRect(),el=document.createElement('div');el.className='bubble';el.innerHTML=`${kface(KI(),34)}<span><b>${BT.AI_NAME}</b>${text}</span>`;el.style.top=(r.bottom+10)+'px';document.body.appendChild(el);
   tone(330,.05,'triangle',.05);tone(392,.07,'triangle',.05,.06);clearTimeout(bubT);bubT=setTimeout(()=>el.remove(),2600)},delay||0)}
 // 따라 하기: 처음 한 번씩만 할 일 단추에 설명을 붙입니다
 const TKEY='hapseong-battle-tut';let TUT={};try{TUT=JSON.parse(localStorage.getItem(TKEY)||'{}')||{}}catch(e){}
@@ -1226,8 +1264,11 @@ const cloudH=()=>cloud.st==='on'?`<p class="cloudl on">서버 저장 켜짐${clo
 const starsOf=i=>CAMP.stars[i]||[false,false,false],starN=i=>starsOf(i).filter(Boolean).length;
 const isWon=i=>starN(i)>0,isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
 const starH=i=>starsOf(i).map(v=>`<s class="${v?'on':''}">★</s>`).join('');
-// 지도: 5칸 × 5줄에 대략의 위치로 놓음 (-1 은 빈자리)
-const CMAP=[-1,2,5,6,-1, 1,0,4,-1,-1, -1,3,8,7,13, -1,9,10,12,14, -1,11,-1,-1,-1];
+// 지도: 시·군의 실제 위치를 본뜬 그림. 자료는 tools/art/cmap.py 가 만듭니다(p 시·군 15곳, g 세종·대전 빈 자리, c 글자 자리 %)
+const CMAPV={"w":435,"h":383,"p":["M58 35L67 31L76 28L153 112L151 122L101 158L99 153L97 145L94 142L91 143L88 147L48 40L50 39Z","M94 164L88 147L87 148L85 156L83 167L81 181L81 193L76 204L63 213L61 208L58 200L56 190L52 180L47 170L39 160L30 150L23 140L18 130L15 120L14 111L15 101L16 92L18 83L22 75L25 67L29 60L33 54L38 48L44 43L48 40L94 164Z","M76 28L76 28L86 25L96 21L108 18L120 16L134 15L150 16L166 17L180 21L192 26L201 33L208 42L211 46L197 84L153 112Z","M102 207L103 199L104 187L104 176L102 164L101 158L94 164L81 193L81 198L80 205L76 204L94 164L151 122L192 175L154 214Z","M192 175L151 122L153 112L197 84L253 153L229 176Z","M211 46L215 49L223 53L232 54L242 52L252 50L262 48L265 47L276 138L264 150L253 153L197 84Z","M265 47L272 46L282 43L292 43L303 45L313 48L324 54L333 61L342 69L349 78L356 87L360 97L361 107L360 117L276 138Z","M305 234L268 256L260 256L237 238L229 176L253 153L264 150L314 215Z","M179 256L154 214L192 175L229 176L237 238Z","M110 304L110 296L109 283L107 271L105 259L102 246L101 234L100 222L101 210L102 207L80 205L79 211L76 218L73 221L68 218L64 214L63 213L76 204L154 214L179 256L170 288Z","M226 335L221 334L217 335L170 288L179 256L237 238L260 256Z","M217 335L213 336L204 341L194 349L184 354L173 358L160 360L147 360L136 358L128 354L121 347L117 339L114 330L112 319L110 308L110 304L170 288Z","M318 343L309 341L299 339L289 338L280 338L271 339L262 341L254 341L246 340L237 338L229 335L226 335L260 256L268 256L324 310Z","M342 289L324 310L268 256L305 234Z","M400 272L402 277L406 286L411 295L415 303L419 312L421 321L422 330L422 338L419 346L414 353L408 360L400 364L392 367L382 367L371 365L361 363L352 360L344 356L336 351L327 347L318 343L318 343L324 310L342 289Z"],"g":["M360 117L360 117L356 127L354 137L353 148L354 159L357 171L361 182L366 193L367 194L314 215L264 150L276 138Z","M367 194L373 203L381 213L387 223L392 234L395 245L396 257L398 267L400 272L342 289L305 234L314 215Z"],"c":[[22.5,24.5],[11.7,32.7],[34.6,14.3],[32.6,45.3],[46.1,35.2],[55.6,24.6],[70.9,23.5],[61.2,53.9],[45.7,55.9],[30.9,66.1],[49.4,73.5],[36.3,85.2],[63.4,80.5],[70.7,70.7],[85.9,84.3]],"gc":[[73.6,43.1],[81.4,63.3]]};
+function cmapH(ci){
+  const st=i=>isWon(i)?'won':isOpen(i)?'open':'lock',J=U.just||{},jo=i=>J.open&&J.open.includes(i),W=CMAPV.w,H=CMAPV.h,pc=(v,t)=>((v/100*t+4)/(t+8)*100).toFixed(1);
+  return `<div class="cmapv"><svg viewBox="-4 -4 ${W+8} ${H+8}" role="group" aria-label="충남 지도">${CMAPV.g.map(d=>`<path class="gap" d="${d}"/>`).join('')}${CMAPV.p.map((d,i)=>`<path d="${d}" class="${st(i)}${jo(i)?' justopen':''}" style="--d:${jo(i)?J.open.indexOf(i)*.18:0}s" ${isOpen(i)?`data-a="city" data-i="${i}" tabindex="0" role="button"`:''} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}"/>`).join('')}<path class="selp" d="${CMAPV.p[ci]}"/></svg>${CMAPV.c.map((c,i)=>`<i class="cml ${st(i)}${jo(i)?' justopen':''}${J.star&&J.star[0]===i?' juststar':''}" style="left:${pc(c[0],W)}%;top:${pc(c[1],H)}%;--d:${jo(i)?J.open.indexOf(i)*.18:0}s">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></i>`).join('')}${CMAPV.gc.map((c,k)=>`<i class="cml gapl" style="left:${pc(c[0],W)}%;top:${pc(c[1],H)}%">${['세종','대전'][k]}</i>`).join('')}</div>`}
 const LV=['쉬움','보통','어려움'];
 function campH(){
   let ci=U.city!=null&&isOpen(U.city)?U.city:BT.BOSSES.findIndex((c,i)=>isOpen(i)&&!isWon(i));if(ci<0)ci=BT.BOSSES.findIndex((c,i)=>starN(i)<3);if(ci<0)ci=0;
@@ -1235,9 +1276,9 @@ function campH(){
   const cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),opens=c.next.filter(j=>!isOpen(j)).map(j=>BT.BOSSES[j].city);
   return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${cities>=15?' · 충남 정복!':''}</small></h2>
 ${cloudH()}
-<div class="cmap">${CMAP.map(i=>i<0?'<i></i>':`<button data-a="city" data-i="${i}" class="${isWon(i)?'won':isOpen(i)?'open':'lock'}${i===ci?' sel':''}${U.just&&U.just.open&&U.just.open.includes(i)?' justopen':''}${U.just&&U.just.star&&U.just.star[0]===i?' juststar':''}" style="--d:${U.just&&U.just.open?U.just.open.indexOf(i)*.18:0}s" ${isOpen(i)?'':'disabled'} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></button>`).join('')}</div>
+${cmapH(ci)}
 <div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
-<p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p>
+<div class="qrow">${kface(ci,58)}<p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p></div>
 <div class="fxl"><i class="sty">${BT.STYLE[c.style][0]} · ${BT.STYLE[c.style][1]}</i><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
 <div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}">★</s><b>${n}</b><small>재고용 ${BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음'}</small></button>`).join('')}</div>
 ${opens.length?`<p class="muted">처음 이기면 ${opens.join(', ')}이(가) 열립니다.</p>`:''}
@@ -1397,7 +1438,7 @@ function resultH(){
   const graph=H.length>1?`<svg class="graph" viewBox="0 0 ${W} ${GH}" role="img" aria-label="날짜별 점수 그래프. 보라색이 나, 주황색이 상대">${flipDay>=0?`<line x1="${X(flipDay)}" y1="4" x2="${X(flipDay)}" y2="${GH-4}" stroke="#A4AABB" stroke-dasharray="3 3"/>`:''}<polyline points="${line(1)}" fill="none" stroke="#E0672A" stroke-width="2.5" stroke-linejoin="round"/><polyline points="${line(0)}" fill="none" stroke="#5B4BD6" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][0])}" r="4" fill="#5B4BD6"/><circle cx="${X(H.length-1)}" cy="${Y(H[H.length-1][1])}" r="4" fill="#E0672A"/></svg><p class="gcap"><i style="background:#5B4BD6"></i>나 <i style="background:#E0672A"></i>${BT.AI_NAME} · 1일째부터 ${H.length}일째까지</p>`:'';
   return `<div class="sheet"><p class="verdict ${v[1]}">${v[0]}</p><p>${b.opt.days}일 동안의 ${profit()?'이익(매출 − 급여·유지비)':'매출'}으로 겨뤘습니다. ${gap}</p>
 ${josa(campMsg)}
-<p class="quote">“${any(m>a?TALK.win:m<a?TALK.lose:TALK.draw)}” <small>— ${BT.AI_FULL}</small></p>
+<div class="qrow">${kface(KI(),52)}<p class="quote">“${any(m>a?TALK.win:m<a?TALK.lose:TALK.draw)}” <small>— ${BT.AI_FULL}</small></p></div>
 ${graph}${story?`<p class="story">${story}</p>`:''}
 <div class="res"><span></span><b class="h me">나</b><b class="h ai">${BT.AI_NAME}</b>
 <span>매출 합계</span><b>${n0(P.me.rev)}</b><b>${n0(P.ai.rev)}</b>
@@ -1595,6 +1636,7 @@ document.addEventListener('contextmenu',ev=>{if(drag||pend)ev.preventDefault()})
 document.addEventListener('click',e=>{if(skipClick){skipClick=false;return}if(U.busy&&!e.target.closest('[data-a="undo"]'))return;
   if(e.target.id==='modal'&&!U.modal&&B()&&!B().over&&!B().picked){ACT.peek();render();return}
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,f=ACT[a];if(!f)return;const before=UNDOABLE.has(a)&&B()?snap():null;f(el.dataset);if(before)keepUndo(before);if(PASS.has(a))autoPass();save();render()});
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.tagName==='path'&&t.dataset&&t.dataset.a){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='codein'){const b=document.querySelector('[data-a="codeOk"]');if(b)b.click()}});
 render();cloudSync();
 })();

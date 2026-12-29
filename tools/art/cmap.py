@@ -33,7 +33,7 @@ def grid():
 def center(g,i):
     P=[(c,r) for r in range(GH) for c in range(GW) if g[r][c]==i];return (sum(p[0] for p in P)/len(P)+.5,sum(p[1] for p in P)/len(P)+.5,len(P))
 # ----- 매끈한 지도: 테두리를 둥글린 뒤, 시·군마다 "다른 곳보다 내 쪽이 가까운 땅"을 잘라 다각형으로 만듭니다 -----
-WGT={13:-0.012}  # 계룡은 실제로 아주 작은 시라서 몫을 줄임
+WGT={13:-0.005}  # 계룡은 실제로 아주 작은 시라서 몫을 줄임
 def smooth(P,n=2):
     for _ in range(n):
         Q=[]
@@ -66,8 +66,14 @@ def centroid(P):
     for i in range(len(P)):
         x1,y1=P[i];x2,y2=P[(i+1)%len(P)];c=x1*y2-x2*y1;A+=c;cx+=(x1+x2)*c;cy+=(y1+y2)*c
     return cx/(3*A),cy/(3*A)
+def js(scale=330):
+    # 게임에 넣을 자료: 시·군 15곳과 빈 자리 2곳의 경로, 글자 놓을 자리(%)
+    PL,(mw,mh)=polys(scale);pth=lambda P:'M'+'L'.join('%.0f %.0f'%p for p in P)+'Z'
+    pc=[centroid(p) for p in PL]
+    return 'const CMAPV='+json.dumps({'w':round(mw),'h':round(mh),'p':[pth(p) for p in PL[:15]],'g':[pth(p) for p in PL[15:]],'c':[[round(x/mw*100,1),round(y/mh*100,1)] for x,y in pc[:15]],'gc':[[round(x/mw*100,1),round(y/mh*100,1)] for x,y in pc[15:]]},separators=(',',':'))+';'
 if __name__=='__main__':
     from PIL import Image
+    print(len(js()),'bytes of map data');open(os.path.join(HERE,'out','cmapv.js'),'w').write(js()) if os.path.isdir(os.path.join(HERE,'out')) else None
     g=grid();os.makedirs(os.path.join(HERE,'out'),exist_ok=True)
     cs=[center(g,i) for i in range(15)];gs=[center(g,-2-i) for i in range(2)]
     json.dump({'w':GW,'h':GH,'rows':[''.join('.' if v==-1 else '_' if v<-1 else chr(97+v) for v in row) for row in g],'c':[[round(a,1),round(b,1)] for a,b,_ in cs],'gap':[[round(a,1),round(b,1)] for a,b,_ in gs]},open(os.path.join(HERE,'out','cmap.json'),'w'))
