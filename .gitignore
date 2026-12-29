@@ -3,3 +3,4 @@ __pycache__/
 preview_*.png
 node_modules/
 .DS_Store
+tools/art/out/
