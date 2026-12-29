@@ -10,7 +10,7 @@ const E=process.env,RUNS=+(E.RUNS||300),DAYS=+(E.DAYS||20),ME=+(E.ME??1),AI=+(E.
 const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]},avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 let win=0,draw=0;const ratio=[],fullDay=[],sm=[],sa=[],grade=[],slots=[],pairs=[];let hotMe=0,coldMe=0,hotWin=0,coldWin=0,pairLead=0,pairLeadWin=0,split=0,kWin=0,kLose=0,kN=0;
 for(let r=0;r<RUNS;r++){
-  let full=null;const b=BT.newBattle({days:DAYS,score:SCORE,level:AI,first:r%2?'me':'ai',typePol:TP,aiStyle:STYLE});
+  let full=null;const b=BT.newBattle({days:DAYS,score:SCORE,level:AI,first:r%2?'me':'ai',typePol:TP,aiStyle:STYLE,perk:!!+(E.PERK||0)});
   while(!b.over){BT.aiTurn('me',ME);b.picked=true;BT.endTurn();if(full==null&&BT.mine('me').length>=5&&BT.mine('ai').length>=5)full=Math.ceil(b.n/3)}
   const m=BT.score('me'),a=BT.score('ai');if(m>a)win++;else if(m===a)draw++;
   ratio.push(Math.max(m,a)/Math.max(1,Math.min(m,a)));sm.push(m);sa.push(a);fullDay.push(full==null?DAYS+1:full);

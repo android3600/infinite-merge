@@ -21,6 +21,7 @@ const C={
   HOT:.1,       // 잘되는 칸 매출 +10%, 안되는 칸 −10% (판마다 한 칸씩)
   SALB:100,     // 인턴 하루 급여 (특기에 따라 0.7 / 1 / 1.4배)
   SALR:1.3,     // 직급 한 단계마다 급여 1.3배
+  PSTAR:.05,    // 품질형 사장님 특기: ★ 직원 매출 보너스에 더하는 값
   SOLO:.05      // 한 우물(부 적성 없음)은 주 적성 건물에서 능력 +5%
 };
 // 충남 15개 시·군의 경쟁사 사장님. tier 0 초반 · 1 중반 · 2 후반(서산에서 먼 정도. 지금은 쓰지 않음), style 은 성격(안): rush 속공형 · craft 품질형 · block 견제형
@@ -55,7 +56,7 @@ const fail=t=>{B.msg=josa(t);return false};
 const say=(w,t,ev)=>{if(w==='ai')B.news.push(Object.assign({s:josa(t)},ev))};
 const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
-const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
+const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR+(b.o==='ai'&&perk('craft')?C.PSTAR:0);return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
 // 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10% (칸의 위치는 뜻이 없습니다. 화면은 내 건물·빈 칸·상대 건물 세 줄로 보여 줍니다)
 const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0);
@@ -83,7 +84,7 @@ function newBattle(opt){
   B={v:1,opt,n:0,nid:1,first:opt.first,slots:IND.map(()=>null),P:{me:{rs:[],rev:0,cost:0},ai:{rs:[],rev:0,cost:0}},market:null,picked:false,offers:{},news:[],hist:[],over:false,last:null,msg:''};
   // 잘되는 칸과 안되는 칸을 한 칸씩 정합니다 (정복전에서는 도시마다 고정해 넘겨줄 수 있음)
   B.hot=opt.hot!=null?opt.hot:rnd(10);B.cold=opt.cold!=null?opt.cold:(B.hot+1+rnd(9))%10;B.rr=REHIRE[opt.level]||0;
-  for(const w of['me','ai'])for(let j=0;j<C.start;j++)give(w,freshOf(ALL),0);
+  for(const w of['me','ai'])for(let j=0;j<C.start+(w==='ai'&&perk('rush')?1:0);j++)give(w,freshOf(ALL),0);
   openMarket();return B}
 function openMarket(){
   const cs=[];while(cs.length<3)cs.push(freshOf(ALL,cs));
@@ -114,7 +115,7 @@ function closeMarket(){
   B.n++;B.dayNote=null;
   if(B.n%C.perDay===0){const d={day:B.n/C.perDay};for(const w of['me','ai']){const r=dayOf(w);P(w).rev+=r.rev;P(w).cost+=r.cost;d[w]=r}B.dayNote=d;B.news.push({t:'day',day:d.day,me:d.me,ai:d.ai});B.hist.push([score('me'),score('ai')])}
   if(B.n>=B.opt.days*C.perDay){B.over=true;B.market=null;return}
-  B.first=other(B.first);openMarket()}
+  B.first=other(B.first);if(perk('block')&&B.n%C.perDay===0)B.first='ai';openMarket()}
 // ----- 행동 (w = 'me' 또는 'ai') -----
 const sel=(w,ids)=>ids.map(id=>P(w).rs.find(x=>x.id===id)).filter(Boolean);
 function canMerge(w,ids){const R=sel(w,ids);return ids.length===3&&R.length===3&&R.every(x=>x.g===R[0].g)&&R[0].g<4}
@@ -149,6 +150,8 @@ function slotW(w,i,L){
 // 시장의 주민이 얼마나 쓸모 있는가
 // 성격: rush 속공형(칸부터 빨리 채우고 무난한 건물), craft 품질형(★ 직원과 직급, 좋은 직원이 있으면 큰 건물),
 // block 견제형(상대가 모으는 업종의 주민과 칸을 먼저 잡음). 자동 대전의 'me' 쪽은 성격 없이 둡니다
+// 사장님 특기(opt.perk 가 켜진 판에서만): 속공형은 주민 한 명을 더 데리고 시작, 품질형은 ★ 직원 매출 +5%p, 견제형은 하루의 첫 시장을 늘 먼저 고름
+const perk=s=>!!(B&&B.opt.perk&&styleOf('ai')===s);
 const styleOf=w=>w==='ai'?(B.opt.aiStyle!=null?B.opt.aiStyle:boss().style):(B.opt.meStyle||'');
 const oppCnt=(w,i)=>P(other(w)).rs.filter(y=>y.g===0&&canWork(y.c,i)).length;
 function aiVal(w,c,L){

@@ -50,6 +50,16 @@ def clip(P,f):
         if (fa>=0)!=(fb>=0):
             t=fa/(fa-fb);out.append((a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))
     return out
+def despike(P):
+    # 갔다가 그대로 되돌아오는 실 같은 꼭짓점을 지움
+    ch=True
+    while ch and len(P)>3:
+        ch=False
+        for i in range(len(P)):
+            a,b,c=P[i-1],P[i],P[(i+1)%len(P)];ux,uy,vx,vy=a[0]-b[0],a[1]-b[1],c[0]-b[0],c[1]-b[1]
+            lu,lv=(ux*ux+uy*uy)**.5,(vx*vx+vy*vy)**.5
+            if lu<.5 or lv<.5 or (ux*vx+uy*vy)/(lu*lv)>.985: P=P[:i]+P[i+1:];ch=True;break
+    return P
 def polys(scale=330):
     xy=lambda lon,lat:((lon-X0)*K*scale,(Y1-lat)*scale)
     seeds=[xy(c[1],c[2]) for c in CITY+GAP];out=smooth([xy(*p) for p in OUT])
@@ -59,7 +69,9 @@ def polys(scale=330):
         for j,t in enumerate(seeds):
             if i==j or not P: continue
             P=clip(P,lambda p,s=s,t=t,i=i,j=j:((p[0]-t[0])**2+(p[1]-t[1])**2-w[j])-((p[0]-s[0])**2+(p[1]-s[1])**2-w[i]))
-        res.append(P)
+        # 홍성과 보령은 천수만 동쪽 땅만 가짐 (만 건너 안면도 끝이 실처럼 붙어 나오는 것을 막음)
+        if i in (3,9) and P: xm=xy(126.43,0)[0];P=clip(P,lambda p:p[0]-xm)
+        res.append(despike(P))
     return res,((X1-X0)*K*scale,(Y1-Y0)*scale)
 def centroid(P):
     A=cx=cy=0
