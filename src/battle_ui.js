@@ -135,6 +135,36 @@ function tagsFor(c){
 // 별을 하나라도 딴 도시는 클리어로 보고 이웃 도시가 열립니다 -----
 const CKEY='hapseong-battle-camp';let CAMP={stars:{}};try{const c=JSON.parse(localStorage.getItem(CKEY)||'null');if(c&&c.stars)CAMP=c}catch(e){}
 const campSave=()=>{try{localStorage.setItem(CKEY,JSON.stringify(CAMP))}catch(e){}};
+// ----- 서버 저장 (정복전의 별) -----
+// 무한 모드와 같은 Supabase, 같은 4자리 번호를 씁니다(같은 주소라 들어온 기록도 함께 씁니다). sql/03_battle_add.sql 을 실행해 둬야 동작합니다.
+// 기기의 별과 서버의 별은 합칩니다(어느 한쪽에서 딴 별은 딴 것). 다른 사람 번호로 바꿔 들어오면 그 사람의 별로 바꿉니다.
+const CF=window.CF||{url:'https://wyimraoomowewnsrjdnu.supabase.co',key:'sb_publishable_yA0zBBBnj96RnMztHzCvxw_PpINuHeG'};
+const SKEY='hapseong-session';let SE=null,renewing=null;try{SE=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+const keepSE=()=>{try{SE?localStorage.setItem(SKEY,JSON.stringify(SE)):localStorage.removeItem(SKEY)}catch(e){}};
+async function sbAuth(path,body){const r=await fetch(CF.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:CF.key,'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw Object.assign(new Error(j.error_code||j.msg||'AUTH'),{status:r.status});SE={a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||3600)*1000};keepSE();return SE}
+const needLogin=()=>new Error('LOGIN_REQUIRED');
+const sbToken=()=>SE&&SE.x-Date.now()>60000?Promise.resolve(SE):renewing||(renewing=(SE?sbAuth('token?grant_type=refresh_token',{refresh_token:SE.r}).catch(e=>{if(e.status>=400&&e.status<500){SE=null;keepSE();throw needLogin()}throw e}):Promise.reject(needLogin())).finally(()=>{renewing=null}));
+async function sbRpc(f,args){const s=await sbToken(),r=await fetch(CF.url+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:CF.key,Authorization:'Bearer '+s.a,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  if(r.status===204)return null;const j=await r.json().catch(()=>null);if(r.ok)return j;if(r.status===401&&SE)SE.x=0;throw Object.assign(new Error((j&&j.message)||'HTTP '+r.status),{status:r.status,code:j&&j.code})}
+const cloud={st:'wait',who:'',msg:'',busy:false,again:false}; // st: wait 확인 중 | login 번호 필요 | on | off
+const starOr=(a,b)=>{const o={};for(let i=0;i<15;i++){const p=a&&a[i],q=b&&b[i];if(!Array.isArray(p)&&!Array.isArray(q))continue;const v=[0,1,2].map(j=>!!(p&&p[j]===true)||!!(q&&q[j]===true));if(v.some(Boolean))o[i]=v}return o};
+const hubDraw=()=>{if(!BT.B&&!(U.modal&&U.modal.t==='code'&&!U.modal.busy))render()};
+async function cloudSync(){
+  if((window.claude&&window.claude.use)||!CF.key||typeof fetch!=='function'){cloud.st='off';return}
+  if(!SE){cloud.st='login';return hubDraw()}
+  if(cloud.busy){cloud.again=true;return}cloud.busy=true;
+  try{const d=await sbRpc('battle_load'),js=JSON.stringify,sv=starOr(d&&d.data&&d.data.stars,null),other=CAMP.owner&&d&&d.name&&CAMP.owner!==d.name;
+    const m=other?sv:starOr(CAMP.stars,sv);
+    if(js(m)!==js(sv))await sbRpc('battle_save',{p_data:{v:1,stars:m}});
+    if(js(m)!==js(starOr(CAMP.stars,null))||(d&&d.name&&CAMP.owner!==d.name)){CAMP.stars=m;if(d&&d.name)CAMP.owner=d.name;campSave()}
+    cloud.who=(d&&d.name)||'';cloud.st='on';cloud.msg=''}
+  catch(e){if(e.message==='LOGIN_REQUIRED'){cloud.st='login';cloud.msg=''}else{cloud.st='off';cloud.msg=e.code==='PGRST202'||e.status===404?'서버에 대전 모드 저장이 아직 준비되지 않았습니다.':'서버 저장에 연결하지 못했습니다. 별은 이 기기에 저장됩니다.'}}
+  cloud.busy=false;if(cloud.again){cloud.again=false;return cloudSync()}hubDraw()}
+async function codeLogin(code){
+  try{if(!SE)await sbAuth('signup',{});await sbRpc('merge_login',{p_code:code});U.modal=null;cloud.st='wait';await cloudSync();if(cloud.st==='on')toast(`${cloud.who||'번호'} 확인됨. 별을 서버에도 저장합니다.`);render()}
+  catch(e){const m=e.message||'';U.modal={t:'code',msg:m==='INVALID_ACCESS_CODE'?'번호가 다릅니다. 다시 넣어 주세요.':m==='DEVICE_ALREADY_LINKED_TO_ANOTHER_PLAYER'?'이 기기는 다른 번호에 연결되어 있습니다. 무한 모드 설정에서 "다른 번호로"를 누른 뒤 다시 넣어 주세요.':'연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'};render()}}
+const cloudH=()=>cloud.st==='on'?`<p class="cloudl on">서버 저장 켜짐${cloud.who?' · '+cloud.who:''} <small>다른 기기에서도 별이 이어집니다</small></p>`:cloud.st==='login'?`<p class="cloudl">별은 이 기기에만 저장됩니다. <button class="mini" data-a="codeAsk">번호 넣기</button><small>4자리 번호를 넣으면 다른 기기에서도 이어집니다</small></p>`:cloud.st==='wait'?'<p class="cloudl">서버 저장을 확인하는 중입니다.</p>':cloud.msg?`<p class="cloudl">${cloud.msg}</p>`:'';
 const starsOf=i=>CAMP.stars[i]||[false,false,false],starN=i=>starsOf(i).filter(Boolean).length;
 const isWon=i=>starN(i)>0,isOpen=i=>i===0||isWon(i)||BT.BOSSES.some((c,j)=>isWon(j)&&c.next.includes(i));
 const starH=i=>starsOf(i).map(v=>`<s class="${v?'on':''}">★</s>`).join('');
@@ -146,7 +176,8 @@ function campH(){
   const c=BT.bossOf(ci),st=starsOf(ci),lv=U.clv!=null?U.clv:Math.max(0,st.indexOf(false)),L=lv<0?0:lv;
   const cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),opens=c.next.filter(j=>!isOpen(j)).map(j=>BT.BOSSES[j].city);
   return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${cities>=15?' · 충남 정복!':''}</small></h2>
-<div class="cmap">${CMAP.map(i=>i<0?'<i></i>':`<button data-a="city" data-i="${i}" class="${isWon(i)?'won':isOpen(i)?'open':'lock'}${i===ci?' sel':''}" ${isOpen(i)?'':'disabled'} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></button>`).join('')}</div>
+${cloudH()}
+<div class="cmap">${CMAP.map(i=>i<0?'<i></i>':`<button data-a="city" data-i="${i}" class="${isWon(i)?'won':isOpen(i)?'open':'lock'}${i===ci?' sel':''}${U.just&&U.just.open&&U.just.open.includes(i)?' justopen':''}${U.just&&U.just.star&&U.just.star[0]===i?' juststar':''}" style="--d:${U.just&&U.just.open?U.just.open.indexOf(i)*.18:0}s" ${isOpen(i)?'':'disabled'} aria-label="${BT.BOSSES[i].city}, ${isOpen(i)?`별 ${starN(i)}개`:'잠김'}">${BT.BOSSES[i].city.slice(0,2)}<u>${isOpen(i)?starH(i):'잠김'}</u></button>`).join('')}</div>
 <div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
 <p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p>
 <div class="fxl"><i class="sty">${BT.STYLE[c.style][0]} · ${BT.STYLE[c.style][1]}</i><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
@@ -206,10 +237,6 @@ function boardH(ok){
     return `<div class="zone ${w}"><h4>${w==='me'?'내 건물':BT.AI_NAME+' 건물'} <small>${L.length}/${C.maxSlots}</small></h4><div class="board${L.length?'':' none'}">${L.map(i=>slotH(i,ok)).join('')}${Array.from({length:C.maxSlots-L.length},()=>'<span class="slot ph" aria-hidden="true"></span>').join('')}</div></div>`};
   const E=INDS.filter(i=>!b.slots[i]),meFull=BT.mine('me').length>=C.maxSlots;
   return row('me')+(E.length?`<div class="zone lots"><h4>빈 칸 <small>${meFull?'나는 5칸을 다 채웠습니다':'같은 직급 5명으로 지으면 내 건물이 됩니다'}</small></h4><div class="board">${E.map(i=>slotH(i,ok)).join('')}</div></div>`:'')+row('ai')}
-// 지은 건물이 빈 칸에서 자기 줄로 옮겨 가는 움직임 (before = 짓기 전 칸 위치)
-const lotRects=()=>{const m={};if(!calm())document.querySelectorAll('.slot.empty[data-i]').forEach(e=>m[e.dataset.i]=e.getBoundingClientRect());return m};
-const moveIn=(before,is)=>{if(!calm())AFTER.push(()=>is.forEach(i=>{const el=document.querySelector(`.slot[data-i="${i}"]`),a=before[i];if(!el||!a)return;const r=el.getBoundingClientRect();
-  el.animate([{transform:`translate(${a.left-r.left}px,${a.top-r.top}px)`},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.3,1.2,.5,1)'})}))};
 const mini=x=>`<span>${pimg(x.c,32,40)}${chName(x.c)}</span>`;
 function infoH(i){
   const s=B().slots[i],bo=U.todo.b.find(o=>o.i===i);
@@ -295,8 +322,9 @@ function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
   // 정복전: 이기면 클리어로 기록하고 새로 열린 도시를 알려 줌
   let campMsg='';if(b.opt.camp){const ci=b.opt.city,c=BT.bossOf(ci);
-    if(m>a){const before=BT.BOSSES.map((_,i)=>isOpen(i)),st=starsOf(ci).slice(),fresh=!st[b.opt.level];st[b.opt.level]=true;if(fresh){CAMP.stars[ci]=st;campSave()}
-      const opened=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?x.city:'').filter(Boolean),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0);
+    if(m>a){const before=BT.BOSSES.map((_,i)=>isOpen(i)),st=starsOf(ci).slice(),fresh=!st[b.opt.level];st[b.opt.level]=true;if(fresh){CAMP.stars[ci]=st;campSave();cloudSync();U.just={star:[ci,b.opt.level]}}
+      const openedI=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?i:-1).filter(i=>i>=0),opened=openedI.map(i=>BT.BOSSES[i].city),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0);
+      if(fresh&&U.just)U.just.open=openedI;
       // 처음으로 15개 도시를 다 이겼거나 별 45개를 다 모은 순간에만 축하 화면을 띄움
       if(fresh&&(total>=45||(cities>=15&&st.filter(Boolean).length===1))){U.cele=total>=45?'all':'map';if(!calm())setTimeout(()=>seq([523,659,784,1047,784,1047,1319],.13),500)}
       campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}</p>`+celeH()}
@@ -318,7 +346,7 @@ ${graph}${story?`<p class="story">${story}</p>`:''}
 <span>급여·유지비</span><b>${n0(P.me.cost)}</b><b>${n0(P.ai.cost)}</b>
 <span>차지한 칸</span><b>${BT.mine('me').length}칸</b><b>${BT.mine('ai').length}칸</b>
 <span>사원 이상 직원</span><b>${up('me')}명</b><b>${up('ai')}명</b>
-<span class="tot">점수</span><b class="tot">${n0(m)}</b><b class="tot">${n0(a)}</b></div>
+<span class="tot">점수</span><b class="tot" data-n="${m}">${n0(m)}</b><b class="tot" data-n="${a}">${n0(a)}</b></div>
 <div class="acts"><button class="btn sec" data-a="${b.opt.camp&&m>a?'again':'tostart'}">${b.opt.camp?(m>a?'한 판 더':'지도로'):'처음 화면으로'}</button><button class="btn pri" data-a="${b.opt.camp&&m>a?'tostart':'again'}">${b.opt.camp?(m>a?'지도에서 다음 고르기':'다시 도전'):'같은 설정으로 다시'}</button></div></div>`}
 // 차례 창: 상대가 한 일 → 정산 → 다음 시장의 세 명을 한 줄씩 차례대로 보여 주고, 여기서 바로 데려옵니다
 function turnH(items){
@@ -349,12 +377,20 @@ function modalH(){
   if(m.t==='turn')return turnH(m.items);
   if(m.t==='offer')return offerH(m.i);
   if(m.t==='ind')return `<div class="sheet"><h2>어느 업종에 지을까요?</h2><p>고른 주민들이 일할 수 있는 업종이 여러 곳입니다.</p><div class="indlist">${m.inds.map(i=>`<button class="btn sec" data-a="ind" data-i="${i}">${IND[i]}${B().slots[i]?' (다시 짓기)':''}</button>`).join('')}</div><div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`;
+  if(m.t==='code')return `<div class="sheet"><h2>4자리 번호 넣기</h2><p>무한 모드와 같은 번호입니다. 넣으면 정복전의 별이 서버에도 저장되어 다른 기기에서 이어집니다.</p><input id="codein" class="codein" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4자리 번호" ${m.busy?'disabled':''}>${m.msg?`<p class="codemsg">${m.msg}</p>`:''}<div class="acts"><button class="btn sec" data-a="close">취소</button><button class="btn pri" data-a="codeOk" ${m.busy?'disabled':''}>확인</button></div></div>`;
   if(m.t==='help')return `<div class="sheet"><h2>대전 규칙</h2>${RULES}<div class="acts"><button class="btn pri" data-a="close">닫기</button></div></div>`;
   if(m.t==='quit')return `<div class="sheet"><h2>이 판을 그만둘까요?</h2><p>지금까지의 진행이 지워지고 설정 화면으로 돌아갑니다.</p><div class="acts"><button class="btn sec" data-a="close">계속하기</button><button class="btn pri" data-a="tostart">그만두기</button></div></div>`;
   return ''}
 // 새로 온 주민의 등장 움직임은 처음 그릴 때 한 번만 (화면을 다시 그릴 때마다 되풀이되지 않게)
 let fresh=null,seen=null;
+// 다시 그리기 전후로 칸과 주민 카드의 자리를 견주어, 자리가 바뀐 것은 예전 자리에서 미끄러져 오게 합니다
+const POSQ='#root .slot[data-i],#root [data-a="card"][data-id]',posKey=e=>e.dataset.a==='card'?'c'+e.dataset.id:'s'+e.dataset.i;
+const posOf=()=>{const m=new Map();if(calm()||!B())return m;document.querySelectorAll(POSQ).forEach(e=>m.set(posKey(e),e.getBoundingClientRect()));return m};
+function slide(before){if(!before.size)return;document.querySelectorAll(POSQ).forEach(e=>{const a=before.get(posKey(e));if(!a)return;const r=e.getBoundingClientRect(),dx=a.left-r.left,dy=a.top-r.top,far=Math.abs(dx)+Math.abs(dy);
+  if(far<3||far>900)return;e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}],{duration:far>120?420:260,easing:'cubic-bezier(.3,1.15,.5,1)'})})}
+function numUp(el,to,ms){const t0=performance.now(),st=t=>{const k=Math.min(1,(t-t0)/ms);el.textContent=n0(to*(1-Math.pow(1-k,3)));if(k<1&&el.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}
 function render(){
+  const before=posOf();
   document.documentElement.classList.toggle('nomotion',reduced());
   {const g=B();document.documentElement.classList.toggle('lastdays',!!(g&&!g.over&&Math.floor(g.n/C.perDay)+1>g.opt.days-3))}
   U.todo=todo();
@@ -366,8 +402,14 @@ function render(){
   if((now==='turn'||now==='market')&&(U.shownN!==g.n||now==='turn'&&was!=='turn')){startTurnShow();U.shownN=g.over?-2:g.n}
   else if(now==='market')document.querySelectorAll('#modal [data-cu]').forEach(el=>el.textContent=sg(+el.dataset.cu));
   if(now==='result'&&was!=='result'){const m=BT.score('me'),a=BT.score('ai');(m>=a?SND.win:SND.lose)()}
+  if(now==='result'&&was!=='result'&&!calm())document.querySelectorAll('#modal .res .tot[data-n]').forEach(e=>numUp(e,+e.dataset.n,900));
   U.fx=null;
-  while(AFTER.length){const f=AFTER.shift();try{f()}catch(e){}}}
+  while(AFTER.length){const f=AFTER.shift();try{f()}catch(e){}}
+  slide(before);
+  // 점수 막대는 예전 길이에서 새 길이로 늘어나게
+  {const u=document.querySelector('#root .bar u');if(u){const p=parseFloat(u.style.width);if(U.barP!=null&&Math.abs(U.barP-p)>.4&&!calm())u.animate([{width:U.barP+'%'},{width:p+'%'}],{duration:520,easing:'ease-out'});U.barP=p}else U.barP=null}
+  // 지도로 돌아왔을 때 새로 열린 도시와 새 별은 한 번만 움직임
+  if(!g&&U.just){const j=U.just;U.just=null;if(!calm()&&j.open&&j.open.length)setTimeout(()=>seq([523,659,784],.1),350)}}
 // ----- 누르기 -----
 const ACT={
   opt(d){const v=d.v==='true'?true:d.v==='false'?false:isNaN(+d.v)?d.v:+d.v;U.opt[d.k]=v},
@@ -378,10 +420,12 @@ const ACT={
     if(!calm()){U.peek=true;vsIntro(()=>{U.peek=false;render()})}},
   again(){const b=B();ACT.start(b&&b.opt.camp?{city:b.opt.city,level:b.opt.level}:null)},
   tostart(){U.cele=null;document.querySelectorAll('.banner,.bubble').forEach(e=>e.remove());const g=B();U.city=g&&g.opt.camp?g.opt.city:null;U.clv=null;BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
+  codeAsk(){U.modal={t:'code',msg:''};AFTER.push(()=>{const e=$('codein');if(e)e.focus()})},
+  codeOk(){const v=(($('codein')||{}).value||'').trim();if(!/^\d{4}$/.test(v)){U.modal={t:'code',msg:'숫자 4자리를 넣어 주세요.'};return}U.modal={t:'code',busy:true,msg:'확인하는 중입니다.'};codeLogin(v)},
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
   pick(d){const b=B(),pel=calm()?null:document.querySelector(`#modal [data-a="pick"][data-j="${d.j}"]`),pim=pel&&pel.querySelector('img'),psrc=pim?[{r:pel.getBoundingClientRect(),src:pim.src}]:[];
-    const lots=lotRects();if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;moveIn(lots,b.news.filter(e=>e.t==='build').map(e=>e.i));stopShow();U.peek=false;SND.pick();
+    if(!BT.pick(+d.j)){toast(b.msg);return}U.undo=null;stopShow();U.peek=false;SND.pick();
     const sl={};let shake=false;const day=b.news.find(e=>e.t==='day');
     for(const e of b.news)if(e.t==='build'){sl[e.i]={cls:'fxa',label:'상대 차지'};shake=true}else if(e.t==='staff'&&!sl[e.i])sl[e.i]={cls:'fxs',label:'상대 직원'};
     U.fx={slots:sl,late:psrc.length>0};flyTo(psrc,`[data-a="card"][data-id="${b.last}"]`,{ms:620,midS:1.3,endS:.8,fade:.9,arc:46},'.sc.me small');const was=U.lead,now=leadNow();U.lead=now;
@@ -409,7 +453,7 @@ const ACT={
   ind(d){U.modal={t:'offer',i:+d.i}},
   choose(d){const i=U.modal.i,g=B();
     const src=calm()?[]:U.sel.map(id=>{const el=document.querySelector(`[data-a="card"][data-id="${id}"]`),im=el&&el.querySelector('img');return el&&im?{r:el.getBoundingClientRect(),src:im.src}:null}).filter(Boolean);
-    const lots=lotRects(),b=BT.build('me',U.sel,i,+d.k);if(!b)return;moveIn(lots,[i]);
+    const b=BT.build('me',U.sel,i,+d.k);if(!b)return;
     U.sel=[];U.slot=i;U.modal=null;U.fx={slots:{[i]:{cls:'fxb',label:'차지!'+(i===g.hot?` ▲${PCT()}%`:'')}}};
     setTimeout(SND.build,src.length?380:0);
     AFTER.push(()=>{const to=document.querySelector(`.slot[data-i="${i}"]`);if(!to)return;const tr=to.getBoundingClientRect();
@@ -420,9 +464,9 @@ const ACT={
   undo(){if(!U.undo)return;clearTimeout(U.passT);U.busy=false;const keep=BT.B.offers,old=JSON.parse(U.undo);old.offers=Object.assign(old.offers||{},keep);BT.B=old;U.undo=null;U.sel=[];U.slot=null;U.modal=null;toast('방금 한 일을 되돌렸습니다.')},
   unslot(){U.slot=null},clear(){U.sel=[]},auto(){U.opt.auto=!U.opt.auto;toast(U.opt.auto?'할 일이 없으면 데려온 뒤 차례가 저절로 넘어갑니다.':'차례를 직접 넘깁니다.')},
   doBuild(d){tutDone('b');const o=todo().b.find(v=>v.i===+d.i);if(o){U.sel=o.ids.slice();U.modal={t:'offer',i:o.i,auto:true}}},
-  put(d){const i=U.slot,s=B().slots[i],x=hand().find(y=>y.id===+d.id);if(!s||!x)return;let old=null;
+  put(d){const i=U.slot,s=B().slots[i],x=hand().find(y=>y.id===+d.id);if(!s||!x)return;let old=null;const src=d.nofly?[]:grab([x.id]);
     if(s.staff.length>=STAFF[s.g]){const j=weakest(s);old=s.staff[j];BT.unassign('me',i,j)}
-    if(BT.assign('me',x.id,i)){SND.put();U.fx={slots:{[i]:{cls:'fxs',label:`하루 ${sg(gain(x,s))}원`}}}}
+    if(BT.assign('me',x.id,i)){SND.put();U.fx={slots:{[i]:{cls:'fxs',label:`하루 ${sg(gain(x,s))}원`}}};flyTo(src,`.slot[data-i="${i}"]`,{ms:380,endS:.35,fade:.5,arc:26})}
     if(s.staff.includes(x))toast(`${chName(x.c)}을(를) ${BLD[s.i][s.k]}에 넣었습니다.`+(old?` ${chName(old.c)}은(는) 대기실로 돌아왔습니다.`:wanted(x.c,s)?' 잘 맞는 자리입니다(★).':''))},
   place(d){const id=U.sel[0];U.slot=+d.i;ACT.put({id});U.slot=null;U.sel=[]},
   doStaff(d){tutDone('s');const o=todo().s[+d.n];if(!o)return;U.slot=o.i;ACT.put({id:o.id});U.slot=null},
@@ -473,7 +517,7 @@ function endDrag(cancel){
   const info=d.info;if(cancel||!info)return;
   let id=d.id;const before=snap();
   if(d.kind==='pick'){if(!BT.pick(d.j)){toast(B().msg);render();return}id=B().last}
-  if(info.t==='staff'){U.slot=info.i;ACT.put({id});U.slot=null;U.sel=[]}
+  if(info.t==='staff'){U.slot=info.i;ACT.put({id,nofly:1});U.slot=null;U.sel=[]}
   else if(info.t==='empty'){if(todo().b.some(o=>o.i===info.i))ACT.doBuild({i:info.i});else U.slot=info.i}
   else if(info.t==='out'){const x=hand().find(y=>y.id===id);BT.dismiss('me',id);U.sel=[];SND.out();toast(`${chName(x.c)}을(를) 내보냈습니다.`)}
   if(d.kind==='card')keepUndo(before);autoPass();save();render()}
@@ -493,5 +537,6 @@ document.addEventListener('contextmenu',ev=>{if(drag||pend)ev.preventDefault()})
 document.addEventListener('click',e=>{if(skipClick){skipClick=false;return}if(U.busy&&!e.target.closest('[data-a="undo"]'))return;
   if(e.target.id==='modal'&&!U.modal&&B()&&!B().over&&!B().picked){ACT.peek();render();return}
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,f=ACT[a];if(!f)return;const before=UNDOABLE.has(a)&&B()?snap():null;f(el.dataset);if(before)keepUndo(before);if(PASS.has(a))autoPass();save();render()});
-render();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='codein'){const b=document.querySelector('[data-a="codeOk"]');if(b)b.click()}});
+render();cloudSync();
 })();

@@ -443,6 +443,20 @@ s.on{color:#F5B400}
 .zone.ai .slot.ai .seat .rk2{width:8px;height:8px;padding:0;border-radius:4px;font-size:0}
 .zone.ai .slot.ph{height:76px}
 .zone.ai .board.none .slot.ph{height:26px}
+/* 서버 저장 줄과 번호 넣기 */
+.cloudl{font-size:12px;line-height:18px;color:var(--sub);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.cloudl.on{color:#0B5E36;font-weight:700}
+.cloudl small{font-size:11px;font-weight:400;color:var(--sub)}
+.codein{width:100%;height:56px;margin-top:10px;border-radius:14px;border:2px solid #B9BFCE;background:var(--surf);font-size:28px;font-weight:800;letter-spacing:.4em;text-align:center;color:var(--ink)}
+.codein:focus{outline:none;border-color:var(--acc)}
+.codemsg{margin-top:8px;font-weight:700;color:var(--red)}
+/* 결과와 지도의 움직임 */
+.sheet .verdict{transform-origin:left center;animation:celepop .55s cubic-bezier(.3,1.7,.5,1) both}
+.sheet .story .stars s.on{display:inline-block;animation:starpop .7s cubic-bezier(.3,1.9,.5,1) .5s both}
+.cmap button.justopen{animation:unlock .75s cubic-bezier(.3,1.7,.5,1) calc(.3s + var(--d,0s)) both}
+.cmap button.juststar u{animation:starpop .8s cubic-bezier(.3,1.9,.5,1) .15s both}
+@keyframes unlock{0%{transform:scale(.55) rotate(-7deg);filter:brightness(2.2)}60%{transform:scale(1.14) rotate(3deg);filter:brightness(1.2)}100%{transform:none;filter:none}}
+@keyframes starpop{0%{transform:scale(.3)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
 /* 정복 축하 */
 .cele{position:relative;overflow:hidden;margin-top:10px;padding:16px 12px 12px;border-radius:18px;background:linear-gradient(160deg,#FFF3D6,#FFE1A6);color:#5C3D00;text-align:center;display:flex;flex-direction:column;gap:4px}
 .cele.all{background:linear-gradient(160deg,#EDE9FF,#FFE1A6)}
