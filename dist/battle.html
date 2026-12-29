@@ -430,8 +430,7 @@ s.on{color:#F5B400}
 .zone.lots .slot.empty{height:44px;border-radius:12px}
 .zone.lots .slot.empty em{margin-top:2px;gap:2px;flex-direction:row}
 .zone.lots .slot.empty em u{padding:0 4px}
-.slot s{text-decoration:none}
-@media (max-width:479px){.zone.lots .slot s{display:none}.zone.lots .slot.empty em u{padding:0 3px}}
+@media (max-width:479px){.zone.lots .slot .w{display:none}.zone.lots .slot.empty em u{padding:0 3px}}
 .zone.lots .slot.empty em u{line-height:13px}
 .zone.lots .slot.ishot,.zone.lots .slot.iscold{padding-top:17px}
 .zone.lots .board{gap:4px}
@@ -444,6 +443,20 @@ s.on{color:#F5B400}
 .zone.ai .slot.ai .seat .rk2{width:8px;height:8px;padding:0;border-radius:4px;font-size:0}
 .zone.ai .slot.ph{height:76px}
 .zone.ai .board.none .slot.ph{height:26px}
+/* 정복 축하 */
+.cele{position:relative;overflow:hidden;margin-top:10px;padding:16px 12px 12px;border-radius:18px;background:linear-gradient(160deg,#FFF3D6,#FFE1A6);color:#5C3D00;text-align:center;display:flex;flex-direction:column;gap:4px}
+.cele.all{background:linear-gradient(160deg,#EDE9FF,#FFE1A6)}
+.cele>b{font-size:24px;line-height:30px;font-weight:800;animation:celepop .7s cubic-bezier(.3,1.8,.5,1) .2s both}
+.cele>span{font-size:13px;line-height:19px;font-weight:700}
+.cele>small{font-size:12px;line-height:17px}
+.cbos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 4px}
+.cbos i{font-style:normal;font-size:11px;line-height:15px;font-weight:800;background:rgba(255,255,255,.7);border-radius:10px;padding:4px 0;display:flex;flex-direction:column;align-items:center}
+.cbos .stars s{font-size:10px}
+.conf{position:absolute;inset:0;pointer-events:none}
+.conf i{position:absolute;top:-12px;width:7px;height:11px;border-radius:2px;animation:conf 2.4s linear infinite}
+@keyframes conf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(260px) rotate(540deg);opacity:0}}
+@keyframes celepop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+html.nomotion .conf{display:none}
 /* 움직임 효과 끄기: 기기의 '움직임 줄이기' 설정이 켜져 있고 게임에서 '항상 켬'을 고르지 않았을 때 (battle_ui.js 가 html 에 nomotion 을 붙임) */
 html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
 .motionbar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 12px;border-radius:14px;background:#FFF3D6;color:#5C3D00;font-size:12px;line-height:17px;font-weight:700}
@@ -1226,7 +1239,7 @@ const fxWord=i=>i===B().hot?`, 잘되는 칸 매출 +${Math.round(C.HOT*100)}%`:
 function slotH(i,ok){
   const s=B().slots[i],fx=U.fx&&U.fx.slots&&U.fx.slots[i],cls=(ok.has(i)?' ok':'')+(U.slot===i?' sel':'')+(fx?' fx '+fx.cls:''),pop=fx?`<i class="pop">${fx.label}</i>${fx.cls==='fxa'?'<i class="flag"></i>':''}${(fx.cls==='fxa'||fx.cls==='fxb')&&i===B().hot?[0,1,2,3,4,5,6,7].map(k=>`<i class="spk" style="--a:${k*45+20}deg"></i>`).join(''):''}`:'';
   if(!s){const m=BT.cnt('me',i),a=BT.cnt('ai',i);
-    return `<button class="slot empty${cls}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상<s>대</s> ${a}</u></em></button>`}
+    return `<button class="slot empty${cls}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상<span class="w">대</span> ${a}</u></em></button>`}
   // 직원 자리: 직급 이름을 직급 색 딱지로 보여 주고, 잘 맞는 직원은 ★을 붙임
   const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return x?`<i class="rk2" style="background:${GC[x.g]}">${wanted(x.c,s)?'★ ':''}${RN[x.g]}</i>`:''}).join('');
   const lack=s.o==='me'&&s.staff.length<STAFF[s.g];
@@ -1316,13 +1329,21 @@ function offerH(i){
     let est='직원 후보 없음';if(best){nb.staff=[best];est=n0(profit()?BT.bRev(nb)-BT.bCost(nb):BT.bRev(nb))+'원'}
     return `<div class="offer" style="--gc:${GC[g]}"><span class="pic">${bimg(i,k,96,80)}</span><b>${BLD[i][k]}</b><span class="chip">${TYPE[k]}</span><span class="tn">${TYPE_NOTE[k]}</span><ul><li><span>매출</span><b>${C.TR[k]}배</b></li><li><span>하루 유지비</span><b>${n0(up)}원</b></li><li><span>찾는 인재</span><b>${TRAIT[wantOf(i,k)]}</b></li><li><span>★ 주민</span><b>${stars.length?stars.map(x=>chName(x.c)).join(', '):'없음'}</b></li><li><span>${best?'지금 '+chName(best.c)+' 넣으면':'지금 넣으면'}</span><b>${est}</b></li><li><span>나중에 ★ 사원이면</span><b>${n0(C.base*C.TR[k]*BT.slotMul({o:'me',i})*C.RK[1]*(1+C.STAR)-(profit()?up+C.SALB*C.SALR*C.STARPAY:0))}원</b></li></ul>${best?'':`<span class="wn">넣을 직원이 없습니다. 직원이 없는 동안 ${up?`하루 ${sg(-up)}원`:'수입이 없습니다'}${up?'입니다':''}.</span>`}<button class="pickb" data-a="choose" data-k="${k}">이 건물로 짓기</button></div>`}).join('')}</div>
 <div class="acts"><button class="btn sec" data-a="close">취소</button></div></div>`}
+function celeH(){
+  if(!U.cele)return '';const total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),all=U.cele==='all',CC=['#F5B400','#E03131','#5B4BDB','#0E9F6E','#FF7A4D','#2F80ED'];
+  return `<div class="cele${all?' all':''}"><div class="conf" aria-hidden="true">${Array.from({length:28},(_,k)=>`<i style="left:${(k*37+11)%100}%;background:${CC[k%6]};animation-delay:${(k%7)*.18}s;animation-duration:${2.2+(k%5)*.3}s"></i>`).join('')}</div>
+<b>${all?'별 45개 완성!':'충남 정복!'}</b><span>${all?'15개 시·군을 쉬움, 보통, 어려움으로 모두 이겼습니다. 충남에서 가장 큰 회장님입니다.':'15개 시·군의 사장님을 모두 이겼습니다.'}</span>
+<div class="cbos">${BT.BOSSES.map((x,i)=>`<i>${x.city.slice(0,2)}<u class="stars">${starH(i)}</u></i>`).join('')}</div>
+<small>${all?'':`별 ${total}/45 · 남은 별 ${45-total}개는 더 높은 난이도에서 모을 수 있습니다.`}</small></div>`}
 function resultH(){
   const b=B(),m=BT.score('me'),a=BT.score('ai'),o=b.opt.score==='rev'?'profit':'rev',m2=BT.score('me',o),a2=BT.score('ai',o),P=b.P;
   // 정복전: 이기면 클리어로 기록하고 새로 열린 도시를 알려 줌
   let campMsg='';if(b.opt.camp){const ci=b.opt.city,c=BT.bossOf(ci);
     if(m>a){const before=BT.BOSSES.map((_,i)=>isOpen(i)),st=starsOf(ci).slice(),fresh=!st[b.opt.level];st[b.opt.level]=true;if(fresh){CAMP.stars[ci]=st;campSave()}
-      const opened=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?x.city:'').filter(Boolean),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length;
-      campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}${cities>=15?' 충남 15개 시·군을 모두 정복했습니다!':''}</p>`}
+      const opened=BT.BOSSES.map((x,i)=>!before[i]&&isOpen(i)?x.city:'').filter(Boolean),cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0);
+      // 처음으로 15개 도시를 다 이겼거나 별 45개를 다 모은 순간에만 축하 화면을 띄움
+      if(fresh&&(total>=45||(cities>=15&&st.filter(Boolean).length===1))){U.cele=total>=45?'all':'map';if(!calm())setTimeout(()=>seq([523,659,784,1047,784,1047,1319],.13),500)}
+      campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}</p>`+celeH()}
     else campMsg=`<p class="story">${c.city}은(는) 아직 ${BT.fullOf(c)}의 땅입니다. 다시 도전해 보세요.</p>`}
   const v=m>a?['승리','win']:m<a?['패배','lose']:['무승부',''],gap=Math.min(m,a)>0?`점수 차이는 ${(Math.max(m,a)/Math.min(m,a)).toFixed(2)}배입니다.`:`점수 차이는 ${n0(Math.abs(m-a))}원입니다.`;
   const up=w=>BT.mine(w).reduce((n,s)=>n+s.staff.filter(x=>x.g>0).length,0);
@@ -1397,10 +1418,10 @@ const ACT={
   city(d){U.city=+d.i;U.clv=null},clv(d){U.clv=+d.v},
   camp(d){ACT.start({city:+d.i,level:+d.v})},
   rehire(){const b=B();if(!BT.rehire()){toast(b.msg);return}U.undo=null;stopShow();U.fx={deal:true};seq([440,587,740],.07);toast(`시장의 주민을 새로 뽑았습니다. 재고용이 ${b.rr}번 남았습니다.`)},
-  start(o){const camp=o&&o.city!=null;BT.newBattle(Object.assign({},U.opt,camp?{city:o.city,level:o.level,camp:true}:{city:null,camp:false,hot:null,cold:null}));U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
+  start(o){U.cele=null;const camp=o&&o.city!=null;BT.newBattle(Object.assign({},U.opt,camp?{city:o.city,level:o.level,camp:true}:{city:null,camp:false,hot:null,cold:null}));U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
     if(!calm()){U.peek=true;vsIntro(()=>{U.peek=false;render()})}},
   again(){const b=B();ACT.start(b&&b.opt.camp?{city:b.opt.city,level:b.opt.level}:null)},
-  tostart(){document.querySelectorAll('.banner,.bubble').forEach(e=>e.remove());const g=B();U.city=g&&g.opt.camp?g.opt.city:null;U.clv=null;BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
+  tostart(){U.cele=null;document.querySelectorAll('.banner,.bubble').forEach(e=>e.remove());const g=B();U.city=g&&g.opt.camp?g.opt.city:null;U.clv=null;BT.B=null;U.undo=null;U.sel=[];U.slot=null;U.modal=null},
   help(){U.modal={t:'help'}},quit(){U.modal={t:'quit'}},close(){if(U.modal&&U.modal.auto)U.sel=[];U.modal=null},
   peek(){stopShow();U.peek=true},market(){U.peek=false},
   pick(d){const b=B(),pel=calm()?null:document.querySelector(`#modal [data-a="pick"][data-j="${d.j}"]`),pim=pel&&pel.querySelector('img'),psrc=pim?[{r:pel.getBoundingClientRect(),src:pim.src}]:[];
