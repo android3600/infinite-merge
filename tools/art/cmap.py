@@ -32,6 +32,40 @@ def grid():
     return g
 def center(g,i):
     P=[(c,r) for r in range(GH) for c in range(GW) if g[r][c]==i];return (sum(p[0] for p in P)/len(P)+.5,sum(p[1] for p in P)/len(P)+.5,len(P))
+# ----- 매끈한 지도: 테두리를 둥글린 뒤, 시·군마다 "다른 곳보다 내 쪽이 가까운 땅"을 잘라 다각형으로 만듭니다 -----
+WGT={13:-0.012}  # 계룡은 실제로 아주 작은 시라서 몫을 줄임
+def smooth(P,n=2):
+    for _ in range(n):
+        Q=[]
+        for i in range(len(P)):
+            a,b=P[i],P[(i+1)%len(P)];Q.append((a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25));Q.append((a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75))
+        P=Q
+    return P
+def clip(P,f):
+    # f(p) >= 0 인 쪽만 남김
+    out=[]
+    for i in range(len(P)):
+        a,b=P[i],P[(i+1)%len(P)];fa,fb=f(a),f(b)
+        if fa>=0: out.append(a)
+        if (fa>=0)!=(fb>=0):
+            t=fa/(fa-fb);out.append((a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))
+    return out
+def polys(scale=330):
+    xy=lambda lon,lat:((lon-X0)*K*scale,(Y1-lat)*scale)
+    seeds=[xy(c[1],c[2]) for c in CITY+GAP];out=smooth([xy(*p) for p in OUT])
+    w=[WGT.get(i,0)*scale*scale for i in range(len(seeds))];res=[]
+    for i,s in enumerate(seeds):
+        P=out
+        for j,t in enumerate(seeds):
+            if i==j or not P: continue
+            P=clip(P,lambda p,s=s,t=t,i=i,j=j:((p[0]-t[0])**2+(p[1]-t[1])**2-w[j])-((p[0]-s[0])**2+(p[1]-s[1])**2-w[i]))
+        res.append(P)
+    return res,((X1-X0)*K*scale,(Y1-Y0)*scale)
+def centroid(P):
+    A=cx=cy=0
+    for i in range(len(P)):
+        x1,y1=P[i];x2,y2=P[(i+1)%len(P)];c=x1*y2-x2*y1;A+=c;cx+=(x1+x2)*c;cy+=(y1+y2)*c
+    return cx/(3*A),cy/(3*A)
 if __name__=='__main__':
     from PIL import Image
     g=grid();os.makedirs(os.path.join(HERE,'out'),exist_ok=True)

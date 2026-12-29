@@ -57,10 +57,19 @@ def mapimg(state,sel=None,S=6):
 def cen(v):
     P=[(c,r) for r in range(GH) for c in range(GW) if g[r][c]==v];return (sum(p[0] for p in P)/len(P)+.5)/GW*100,(sum(p[1] for p in P)/len(P)+.5)/GH*100
 CEN=[cen(i) for i in range(15)];GC=[cen(-2),cen(-3)]
+PL,(MW,MH)=cmap.polys()
+PC=[cmap.centroid(p) for p in PL]
+FILL={0:'#E1E4EC',1:'#FFE39A',2:'#A99EF2'}
 def mapH(state,stars,sel=None,w=414):
-    lab=''.join('<i class="ml s%d" style="left:%.1f%%;top:%.1f%%">%s<u>%s</u></i>'%(state[i],CEN[i][0],CEN[i][1],boss.BOSS[i][0][:2],('잠김' if state[i]==0 else ''.join('<s class="%s">★</s>'%('on' if k<stars[i] else '') for k in range(3)))) for i in range(15))
-    lab+=''.join('<i class="ml gap" style="left:%.1f%%;top:%.1f%%">%s</i>'%(GC[k][0],GC[k][1],n) for k,n in enumerate(('세종','대전')))
-    return '<div class="map" style="width:%dpx"><img src="%s" alt="">%s</div>'%(w,mapimg(state,sel),lab)
+    path=lambda P:'M'+' L'.join('%.1f %.1f'%p for p in P)+'Z'
+    sv='<svg viewBox="-4 -4 %.0f %.0f" xmlns="http://www.w3.org/2000/svg">'%(MW+8,MH+8)
+    sv+=''.join('<path d="%s" fill="#F1F2F6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'%path(PL[15+k]) for k in range(2))
+    sv+=''.join('<path d="%s" fill="%s" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'%(path(PL[i]),FILL[state[i]]) for i in range(15))
+    if sel is not None: sv+='<path d="%s" fill="none" stroke="#151A2D" stroke-width="4" stroke-linejoin="round"/>'%path(PL[sel])
+    sv+='</svg>'
+    lab=''.join('<i class="ml s%d" style="left:%.1f%%;top:%.1f%%">%s<u>%s</u></i>'%(state[i],(PC[i][0]+4)/(MW+8)*100,(PC[i][1]+4)/(MH+8)*100,boss.BOSS[i][0][:2],('잠김' if state[i]==0 else ''.join('<s class="%s">★</s>'%('on' if k<stars[i] else '') for k in range(3)))) for i in range(15))
+    lab+=''.join('<i class="ml gap" style="left:%.1f%%;top:%.1f%%">%s</i>'%((PC[15+k][0]+4)/(MW+8)*100,(PC[15+k][1]+4)/(MH+8)*100,n) for k,n in enumerate(('세종','대전')))
+    return '<div class="map" style="width:%dpx">%s%s</div>'%(w,sv,lab)
 TILE=[-1,2,5,6,-1, 1,0,4,-1,-1, -1,3,8,7,13, -1,9,10,12,14, -1,11,-1,-1,-1]
 def tileH(state,stars,sel=None):
     return '<div class="tmap">'+''.join('<i></i>' if i<0 else '<b class="s%d%s">%s<u>%s</u></b>'%(state[i],' sel' if sel==i else '',boss.BOSS[i][0][:2],('잠김' if state[i]==0 else ''.join('<s class="%s">★</s>'%('on' if k<stars[i] else '') for k in range(3)))) for i in TILE)+'</div>'
@@ -85,9 +94,9 @@ h2{font-size:20px;line-height:28px;margin:34px 0 4px}h2 em{font-style:normal;col
 .me{width:96px;height:120px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:30px}
 .bub{display:flex;gap:10px;align-items:flex-end}.bub p{background:#fff;border:2px solid #E0672A;border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:14px;line-height:20px;font-weight:700}.bub p small{display:block;color:#E0672A;font-size:11px}
 .maps{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.mapbox{background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 0 #E3E6EF}.mapbox h3{font-size:14px;line-height:20px;margin-bottom:10px}.mapbox h3 small{color:#6B7286;font-weight:600;margin-left:6px}
-.map{position:relative;margin:0 auto}.map img{width:100%;display:block}.ml{position:absolute;transform:translate(-50%,-50%);font-style:normal;font-size:12px;line-height:14px;font-weight:800;text-align:center;white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+.map{position:relative;margin:0 auto}.map svg{width:100%;display:block}.ml{position:absolute;transform:translate(-50%,-50%);font-style:normal;font-size:12px;line-height:14px;font-weight:800;text-align:center;white-space:nowrap;display:flex;flex-direction:column;align-items:center}
 .ml u{text-decoration:none;font-size:9px;line-height:11px;font-weight:700}.ml s{text-decoration:none;color:rgba(255,255,255,.55);font-size:10px;letter-spacing:-1px}.ml s.on{color:#FFD23F;text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.ml.s0{color:#8A90A3}.ml.s1{color:#6B4700}.ml.s1 s{color:#E3C98A}.ml.s2{color:#fff;text-shadow:0 1px 0 #3D30A8}.ml.gap{color:#B3B8C7;font-size:10px;font-weight:700}
+.ml.s0{color:#8A90A3}.ml.s1{color:#6B4700}.ml.s1 s{color:#E3C98A}.ml.s2{color:#fff;text-shadow:0 1px 0 #5B4BD6}.ml.gap{color:#B3B8C7;font-size:10px;font-weight:700}
 .tmap{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:414px;margin:0 auto}.tmap b,.tmap i{height:56px;border-radius:12px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:16px}
 .tmap u{text-decoration:none;font-size:9px;font-weight:700}.tmap s{text-decoration:none;font-size:11px;letter-spacing:-1px}.tmap .s0{background:#EEF0F6;color:#9AA0B2}.tmap .s1{background:#FFF3D6;color:#7A5200;box-shadow:inset 0 0 0 2px #F5B400}.tmap .s1 s{color:#E3D3A4}
 .tmap .s2{background:#ECE9FF;color:#5B4BD6;box-shadow:inset 0 0 0 2px #5B4BD6}.tmap .s2 s{color:#B9B2E8}.tmap .s2 s.on,.tmap .s1 s.on{color:#F5B400}.tmap .sel{outline:3px solid #151A2D;outline-offset:1px}
@@ -102,10 +111,10 @@ ol{font-size:14px;line-height:24px;color:#2A3046;padding-left:22px}.note{backgro
 <div class="row"><div class="mock"><h3>지도에서 도시를 골랐을 때</h3><div class="cc">'''+face(4,64)+'''<div><b>예산군 <small>견제형</small></b><p>“먼저 사과드립니다. 그 칸은 제 겁니다.”</p><small>— '새콤달콤' 사과연 사장</small></div></div></div>
 <div class="mock"><h3>대결을 시작할 때</h3><div class="vs"><div class="side"><span class="me">나</span>내 회사</div><span class="v">VS</span><div class="side"><img src="'''+SP[10]+'''" alt="">'왕년의' 백제왕 사장</div></div></div>
 <div class="mock"><h3>판을 하는 중의 한마디</h3><div class="bub">'''+face(1,52)+'''<p><small>게장수 사장</small>어이쿠, 거긴 내가 보던 자린데.</p></div><div class="bub" style="margin-top:14px">'''+face(12,52)+'''<p><small>조교관 사장</small>매출, 앞으로 가!</p></div><div class="bub" style="margin-top:14px">'''+face(14,52)+'''<p><small>인삼근 사장</small>허허, 손이 빠르시네.</p></div></div></div>
-<h2><em>3.</em> 충남 지도</h2><p class="d">지금은 네모 타일을 대략의 위치에 놓았습니다. 초안은 시·군의 실제 위치를 본뜬 도트 지도입니다. 태안반도와 천수만, 서해안 선이 보이고, 충남이 아닌 세종과 대전은 빈 자리로 두었습니다. 색의 뜻은 지금과 같습니다.</p>
-<div class="maps"><div class="mapbox"><h3>지금 <small>네모 타일</small></h3>'''+tileH(S2,T2,7)+'''</div><div class="mapbox"><h3>초안 <small>실제 위치를 본뜬 도트 지도 (공주를 고른 상태)</small></h3>'''+mapH(S2,T2,7)+'''</div></div>
+<h2><em>3.</em> 충남 지도</h2><p class="d">지금은 네모 타일을 대략의 위치에 놓았습니다. 초안은 시·군의 실제 위치를 본뜬 매끈한 지도입니다(도트가 아닌 선과 면). 태안반도와 천수만, 서해안 선이 보이고, 충남이 아닌 세종과 대전은 빈 자리로 두었습니다. 색의 뜻은 지금과 같습니다.</p>
+<div class="maps"><div class="mapbox"><h3>지금 <small>네모 타일</small></h3>'''+tileH(S2,T2,7)+'''</div><div class="mapbox"><h3>초안 <small>실제 위치를 본뜬 지도 (공주를 고른 상태)</small></h3>'''+mapH(S2,T2,7)+'''</div></div>
 <div class="three"><div class="mapbox"><h3>처음 <small>서산만 열림</small></h3>'''+mapH([1]+[0]*14,[0]*15,0,280)+'''</div><div class="mapbox"><h3>중반</h3>'''+mapH(S2,T2,None,280)+'''</div><div class="mapbox"><h3>충남 정복 <small>15곳 모두</small></h3>'''+mapH(S3,T3,None,280)+'''</div></div>
 <div class="leg"><i style="--c:#DDE0E9">잠김</i><i style="--c:#FFE5A0">열림(도전할 수 있음)</i><i style="--c:#B0A6F4">이김(별 1~3개)</i><i style="--c:#151A2D">고른 도시는 진한 테두리</i></div>
-<h2><em>4.</em> 확인받고 싶은 것</h2><div class="note"><ol><li>사장님: 특산물 모자를 이 정도로 크게 써도 되는지, 아니면 옷과 소품 위주로 얌전하게 갈지</li><li>사장님: 전신 한 장을 얼굴로 잘라 쓰는 방식이 괜찮은지, 얼굴 전용 그림을 따로 그릴지</li><li>지도: 도트 지도의 거칠기(지금 46×40칸)와 색 세 가지가 괜찮은지</li><li>지도: 좁은 계룡을 누르기 어려우면 글자 딱지를 따로 띄울지</li><li>고치고 싶은 사장님이 있으면 번호나 이름으로 알려 주세요</li></ol></div></html>'''
+<h2><em>4.</em> 확인받고 싶은 것</h2><div class="note"><ol><li>사장님: 특산물 모자를 이 정도로 크게 써도 되는지, 아니면 옷과 소품 위주로 얌전하게 갈지</li><li>사장님: 전신 한 장을 얼굴로 잘라 쓰는 방식이 괜찮은지, 얼굴 전용 그림을 따로 그릴지</li><li>지도: 경계선의 굵기와 색 세 가지가 괜찮은지</li><li>지도: 좁은 계룡을 누르기 어려우면 글자 딱지를 따로 띄울지</li><li>고치고 싶은 사장님이 있으면 번호나 이름으로 알려 주세요</li></ol></div></html>'''
 os.makedirs(os.path.join(HERE,'out'),exist_ok=True);open(os.path.join(HERE,'out','draft.html'),'w',encoding='utf-8').write(html)
 json.dump({'w':GW,'h':GH,'rows':[''.join('.' if v==-1 else '_' if v<-1 else chr(97+v) for v in row) for row in g]},open(os.path.join(HERE,'out','cmap.json'),'w'));print('ok')
