@@ -164,7 +164,7 @@ const RULES=`<ol>
 <li>주민은 ${C.cap}명까지 둘 수 있습니다. 시장 3번이 하루이고, 하루가 끝날 때마다 정산합니다. 점수는 <b>이익</b>(매출 − 급여·유지비)입니다.</li>
 <li>상대가 업종마다 몇 명을 모았는지 숫자로 보입니다. 5명이 되면 그 칸을 지을 수 있다는 뜻입니다.</li>
 <li><b>재고용</b>: 시장의 주민이 마음에 안 들면 새로 뽑습니다. 쉬움 2번, 보통 1번, 어려움은 없습니다.</li>
-<li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. 판은 위에서부터 <b>내 건물</b>, <b>빈 터</b>, <b>상대 건물</b> 순서로 보입니다.</li>
+<li>판마다 <b>잘되는 칸</b>(매출 +10%)과 <b>안되는 칸</b>(−10%)이 하나씩 있습니다. 판은 위에서부터 <b>내 건물</b>, <b>빈 칸</b>, <b>상대 건물</b> 순서로 보입니다.</li>
 </ol>`;
 function startH(){return `<div class="start">
 <h1>대전 모드 <small>체험판</small></h1>
@@ -195,18 +195,18 @@ const fxWord=i=>i===B().hot?`, 잘되는 칸 매출 +${Math.round(C.HOT*100)}%`:
 function slotH(i,ok){
   const s=B().slots[i],fx=U.fx&&U.fx.slots&&U.fx.slots[i],cls=(ok.has(i)?' ok':'')+(U.slot===i?' sel':'')+(fx?' fx '+fx.cls:''),pop=fx?`<i class="pop">${fx.label}</i>${fx.cls==='fxa'?'<i class="flag"></i>':''}${(fx.cls==='fxa'||fx.cls==='fxb')&&i===B().hot?[0,1,2,3,4,5,6,7].map(k=>`<i class="spk" style="--a:${k*45+20}deg"></i>`).join(''):''}`:'';
   if(!s){const m=BT.cnt('me',i),a=BT.cnt('ai',i);
-    return `<button class="slot empty${cls}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상대 ${a}${a>=4?' 위험':''}</u></em></button>`}
+    return `<button class="slot empty${cls}${hcCls(i)}${a>=4&&BT.mine('ai').length<C.maxSlots?' danger':''}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, 비어 있음. 나 ${m}명, 상대 ${a}명${fxWord(i)}">${indH(i)}<em><u class="me${m>=5?' hot':''}">나 ${m}</u><u class="ai${a>=4?' hot':''}">상<s>대</s> ${a}</u></em></button>`}
   // 직원 자리: 직급 이름을 직급 색 딱지로 보여 주고, 잘 맞는 직원은 ★을 붙임
   const seats=Array.from({length:STAFF[s.g]},(_,j)=>{const x=s.staff[j];return x?`<i class="rk2" style="background:${GC[x.g]}">${wanted(x.c,s)?'★ ':''}${RN[x.g]}</i>`:''}).join('');
   const lack=s.o==='me'&&s.staff.length<STAFF[s.g];
   return `<button class="slot ${s.o}${cls}${lack?' lack':''}${hcCls(i)}" style="--gc:${GC[s.g]}" data-a="slot" data-i="${i}" aria-label="${IND[i]} 칸, ${s.o==='me'?'내':'상대'} ${BLD[s.i][s.k]}, 직원 ${s.staff.map(x=>RN[x.g]+' '+chName(x.c)+(wanted(x.c,s)?' 잘 맞음':'')).join(', ')||'없음'}${lack?', 빈자리 있음':''}${fxWord(i)}">${indH(i)}${bimg(s.i,s.k,48,40)}<b>${BLD[s.i][s.k]}</b><span class="seat">${seats}</span>${pop}</button>`}
-// 판은 세 줄: 내 건물(지은 순서) · 빈 터(아직 아무도 안 지은 업종) · 상대 건물. 칸마다 data-i 는 업종 번호 그대로입니다
+// 판은 세 줄: 내 건물(지은 순서) · 빈 칸(아직 아무도 안 지은 업종) · 상대 건물. 칸마다 data-i 는 업종 번호 그대로입니다
 function boardH(ok){
   const b=B(),row=w=>{const L=INDS.filter(i=>b.slots[i]&&b.slots[i].o===w).sort((x,y)=>(b.slots[x].t==null?x:b.slots[x].t)-(b.slots[y].t==null?y:b.slots[y].t));
     return `<div class="zone ${w}"><h4>${w==='me'?'내 건물':BT.AI_NAME+' 건물'} <small>${L.length}/${C.maxSlots}</small></h4><div class="board${L.length?'':' none'}">${L.map(i=>slotH(i,ok)).join('')}${Array.from({length:C.maxSlots-L.length},()=>'<span class="slot ph" aria-hidden="true"></span>').join('')}</div></div>`};
   const E=INDS.filter(i=>!b.slots[i]),meFull=BT.mine('me').length>=C.maxSlots;
-  return row('me')+(E.length?`<div class="zone lots"><h4>빈 터 <small>${meFull?'나는 5칸을 다 채웠습니다':'같은 직급 5명으로 지으면 내 건물이 됩니다'}</small></h4><div class="board">${E.map(i=>slotH(i,ok)).join('')}</div></div>`:'')+row('ai')}
-// 지은 건물이 빈 터에서 자기 줄로 옮겨 가는 움직임 (before = 짓기 전 칸 위치)
+  return row('me')+(E.length?`<div class="zone lots"><h4>빈 칸 <small>${meFull?'나는 5칸을 다 채웠습니다':'같은 직급 5명으로 지으면 내 건물이 됩니다'}</small></h4><div class="board">${E.map(i=>slotH(i,ok)).join('')}</div></div>`:'')+row('ai')}
+// 지은 건물이 빈 칸에서 자기 줄로 옮겨 가는 움직임 (before = 짓기 전 칸 위치)
 const lotRects=()=>{const m={};if(!calm())document.querySelectorAll('.slot.empty[data-i]').forEach(e=>m[e.dataset.i]=e.getBoundingClientRect());return m};
 const moveIn=(before,is)=>{if(!calm())AFTER.push(()=>is.forEach(i=>{const el=document.querySelector(`.slot[data-i="${i}"]`),a=before[i];if(!el||!a)return;const r=el.getBoundingClientRect();
   el.animate([{transform:`translate(${a.left-r.left}px,${a.top-r.top}px)`},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.3,1.2,.5,1)'})}))};

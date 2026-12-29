@@ -57,7 +57,7 @@ const nameOf=c=>`${chName(c)}(${IND[chApt(c)]})`;
 // ----- 돈 계산 -----
 const abil=(x,b)=>{let v=chApt(x.c)===b.i?C.RK[x.g]*(chSub(x.c)==null?1+C.SOLO:1):chSub(x.c)===b.i?C.RK[x.g]*C.SUB:0;if(v&&wanted(x.c,b))v*=1+C.STAR;return v};
 const pay=(x,b)=>C.SALB*Math.pow(C.SALR,x.g)*SM[chTier(x.c)]*(b&&wanted(x.c,b)?C.STARPAY:1);
-// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10% (칸의 위치는 뜻이 없습니다. 화면은 내 건물·빈 터·상대 건물 세 줄로 보여 줍니다)
+// 칸 효과: 잘되는 칸 +10%, 안되는 칸 −10% (칸의 위치는 뜻이 없습니다. 화면은 내 건물·빈 칸·상대 건물 세 줄로 보여 줍니다)
 const slotMul=b=>1+(b.i===B.hot?C.HOT:0)-(b.i===B.cold?C.HOT:0);
 const bRev=b=>C.base*C.GM[b.g]*C.TR[b.k]*slotMul(b)*b.staff.reduce((s,x)=>s+abil(x,b),0);
 const bCost=b=>C.UP[b.k]*C.GM[b.g]+b.staff.reduce((s,x)=>s+pay(x,b),0);
