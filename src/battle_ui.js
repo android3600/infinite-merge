@@ -412,6 +412,7 @@ function render(){
   const g=B(),now=U.modal?U.modal.t:g&&g.over?'result':g&&!g.picked&&!U.peek?'market':'';el.dataset.t=now;
   if((now==='turn'||now==='market')&&(U.shownN!==g.n||now==='turn'&&was!=='turn')){startTurnShow();U.shownN=g.over?-2:g.n}
   else if(now==='market')document.querySelectorAll('#modal [data-cu]').forEach(el=>el.textContent=sg(+el.dataset.cu));
+  if(now==='result')document.querySelectorAll('.bubble,.banner').forEach(e=>e.remove()); // 결과 화면 위에 말풍선이 남지 않게
   if(now==='result'&&was!=='result'){const m=BT.score('me'),a=BT.score('ai');(m>=a?SND.win:SND.lose)()}
   if(now==='result'&&was!=='result'&&!calm())document.querySelectorAll('#modal .res .tot[data-n]').forEach(e=>numUp(e,+e.dataset.n,900));
   U.fx=null;
