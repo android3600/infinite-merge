@@ -341,7 +341,6 @@ function resultH(){
       campMsg=`<p class="story" style="color:var(--me)">${c.city} ${LV[b.opt.level]} 클리어! <span class="stars">${starH(ci)}</span>${opened.length?` 새로 열린 도시: ${opened.join(', ')}.`:''}</p>`+celeH()}
     else campMsg=`<p class="story">${c.city}은(는) 아직 ${BT.fullOf(c)}의 땅입니다. 다시 도전해 보세요.</p>`}
   const v=m>a?['승리','win']:m<a?['패배','lose']:['무승부',''],gap=Math.min(m,a)>0?`점수 차이는 ${(Math.max(m,a)/Math.min(m,a)).toFixed(2)}배입니다.`:`점수 차이는 ${n0(Math.abs(m-a))}원입니다.`;
-  const up=w=>BT.mine(w).reduce((n,s)=>n+s.staff.filter(x=>x.g>0).length,0);
   // 날짜별 점수 그래프와 승부처
   const H=b.hist||[],W=320,GH=110,mx=Math.max(1,...H.map(h=>Math.max(h[0],h[1]))),mn=Math.min(0,...H.map(h=>Math.min(h[0],h[1])));
   const X=d=>H.length>1?8+d*(W-16)/(H.length-1):W/2,Y=v=>GH-8-(v-mn)/(mx-mn)*(GH-16),line=k=>H.map((h,d)=>`${X(d).toFixed(1)},${Y(h[k]).toFixed(1)}`).join(' ');
@@ -355,8 +354,6 @@ ${graph}${story?`<p class="story">${story}</p>`:''}
 <div class="res"><span></span><b class="h me">나</b><b class="h ai">${BT.AI_NAME}</b>
 <span>매출 합계</span><b>${n0(P.me.rev)}</b><b>${n0(P.ai.rev)}</b>
 <span>급여·유지비</span><b>${n0(P.me.cost)}</b><b>${n0(P.ai.cost)}</b>
-<span>차지한 칸</span><b>${BT.mine('me').length}칸</b><b>${BT.mine('ai').length}칸</b>
-<span>사원 이상 직원</span><b>${up('me')}명</b><b>${up('ai')}명</b>
 <span class="tot">점수</span><b class="tot" data-n="${m}">${n0(m)}</b><b class="tot" data-n="${a}">${n0(a)}</b></div>
 <div class="acts"><button class="btn sec" data-a="${b.opt.camp&&m>a?'again':'tostart'}">${b.opt.camp?(m>a?'한 판 더':'지도로'):'처음 화면으로'}</button><button class="btn pri" data-a="${b.opt.camp&&m>a?'tostart':'again'}">${b.opt.camp?(m>a?'지도에서 다음 고르기':'다시 도전'):'같은 설정으로 다시'}</button></div></div>`}
 // 차례 창: 상대가 한 일 → 정산 → 다음 시장의 세 명을 한 줄씩 차례대로 보여 주고, 여기서 바로 데려옵니다
