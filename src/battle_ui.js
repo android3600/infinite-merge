@@ -181,7 +181,7 @@ function cmapH(ci){
 const LV=['쉬움','보통','어려움','매우 어려움'];
 function campH(){
   let ci=U.city!=null&&isOpen(U.city)?U.city:BT.BOSSES.findIndex((c,i)=>isOpen(i)&&!isWon(i));if(ci<0)ci=BT.BOSSES.findIndex((c,i)=>starN(i)<3);if(ci<0)ci=0;
-  const c=BT.bossOf(ci),st=starsOf(ci),lv=U.clv!=null?U.clv:Math.max(0,st.indexOf(false)),L=lv<0?0:lv;
+  const c=BT.bossOf(ci),st=starsOf(ci),lv=U.clv!=null?U.clv:Math.max(0,st.indexOf(false)),L=lv<0?0:lv===3&&!st[2]?2:lv; // 매우 어려움은 그 도시의 어려움을 깬 뒤에 열림
   const cities=BT.BOSSES.filter((_,i)=>isWon(i)).length,total=BT.BOSSES.reduce((n,_,i)=>n+starN(i),0),opens=c.next.filter(j=>!isOpen(j)).map(j=>BT.BOSSES[j].city);
   return `<section class="box"><h2>충남 정복전 <small>도시 ${cities}/15 · 별 ${total}/45${crownN()?` · 왕관 ${crownN()}/15`:''}${cities>=15?' · 충남 정복!':''}</small></h2>
 ${cloudH()}
@@ -189,7 +189,7 @@ ${cmapH(ci)}
 <div class="ccard"><h3>${c.city} <span class="stars">${starH(ci)}</span></h3>
 <div class="qrow">${kface(ci,58)}<p class="quote">“${c.line}” <small>— ${BT.fullOf(c)}</small></p></div>
 <div class="fxl"><i class="sty">${BT.STYLE[c.style][0]} · ${BT.STYLE[c.style][1]}</i><i class="hot">잘되는 칸 · ${IND[c.hot]} ▲${Math.round(C.HOT*100)}%</i><i class="cold">안되는 칸 · ${IND[c.cold]} ▼${Math.round(C.HOT*100)}%</i></div>
-<div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}" aria-pressed="${k===L}"><s class="${st[k]?'on':''}${k===3?' cr':''}">${k===3?'♛':'★'}</s><b>${n}</b><small>${k===3?'사장님 특기':'재고용 '+(BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음')}</small></button>`).join('')}</div>
+<div class="lvs" role="group" aria-label="난이도">${LV.map((n,k)=>`<button data-a="clv" data-v="${k}" class="${k===L?'on':''}${k===3&&!st[2]?' lk':''}" aria-pressed="${k===L}" ${k===3&&!st[2]?'disabled aria-label="매우 어려움, 어려움을 깨면 열립니다"':''}><s class="${st[k]?'on':''}${k===3?' cr':''}">${k===3?'♛':'★'}</s><b>${n}</b><small>${k===3?(st[2]?'사장님 특기':'어려움을 깨면 열림'):'재고용 '+(BT.REHIRE[k]?BT.REHIRE[k]+'번':'없음')}</small></button>`).join('')}</div>
 ${L===3?`<p class="perkn"><b>사장님 특기</b> ${BT.PERK[c.style]}. 실력은 어려움과 같고 재고용은 없습니다.</p>`:''}
 ${opens.length?`<p class="muted">처음 이기면 ${opens.join(', ')}이(가) 열립니다.</p>`:''}
 <button class="btn pri" data-a="camp" data-i="${ci}" data-v="${L}">${c.city} · ${LV[L]} ${st[L]?'다시 겨루기':'도전하기'}</button></div></section>`}
@@ -423,7 +423,7 @@ function render(){
 const ACT={
   opt(d){const v=d.v==='true'?true:d.v==='false'?false:isNaN(+d.v)?d.v:+d.v;U.opt[d.k]=v},
   city(d){U.city=+d.i;U.clv=null},clv(d){U.clv=+d.v},
-  camp(d){ACT.start({city:+d.i,level:+d.v})},
+  camp(d){const lv=+d.v;if(lv===3&&!starsOf(+d.i)[2]){toast('매우 어려움은 이 도시의 어려움을 깬 뒤에 열립니다.');return}ACT.start({city:+d.i,level:lv})},
   rehire(){const b=B();if(!BT.rehire()){toast(b.msg);return}U.undo=null;stopShow();U.fx={deal:true};seq([440,587,740],.07);toast(`시장의 주민을 새로 뽑았습니다. 재고용이 ${b.rr}번 남았습니다.`)},
   start(o){U.cele=null;const camp=o&&o.city!=null;BT.newBattle(Object.assign({},U.opt,camp?{city:o.city,level:o.level,camp:true}:{city:null,camp:false,hot:null,cold:null}));U.lead='';U.undo=null;U.sel=[];U.slot=null;U.modal=null;U.peek=false;U.shownN=-1;window.scrollTo(0,0);
     if(!calm()){U.peek=true;vsIntro(()=>{U.peek=false;render()})}},
