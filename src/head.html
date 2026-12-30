@@ -207,8 +207,14 @@ summary{cursor:pointer;font-weight:700;padding:8px 0}
 .draws{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}
 #draw1{height:44px;display:flex;justify-content:space-between;align-items:center;font-size:16px}
 #draw1 small{font-size:13px;font-weight:700;opacity:.86}
-#draw3{height:44px;background:var(--surf);color:var(--ink);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:15px;font-size:13px}
-#draw3 small{font-size:11px;font-weight:600;color:var(--sub)}
+#draw3,#drawCity{height:44px;background:var(--surf);color:var(--ink);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:15px;font-size:13px}
+#draw3 small,#drawCity small{font-size:11px;font-weight:600;color:var(--sub)}
+#drawCity{padding:0 4px;white-space:nowrap}
+#drawCity[hidden]{display:none}
+/* 도시가 둘 이상이면 맨 왼쪽에 '다른 도시' 단추가 생깁니다 */
+.draws.many{grid-template-columns:76px minmax(0,1fr) 96px}
+.draws.many.three{grid-template-columns:68px minmax(0,1fr) 68px 68px}
+.draws.many #draw1 small{display:none}
 #draw3:disabled{background:var(--track);color:var(--mute);box-shadow:none}
 #modal{position:fixed;inset:0;background:rgba(21,26,45,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 #modal[hidden],#tray[hidden]{display:none}
@@ -531,7 +537,7 @@ html.still .coachring{animation:none}
 <div class="dock"><div>
 <div id="tray" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div class="draws"><button class="btn pri" id="draw1"><span>카드 뽑기</span><small>1,000원</small></button><button class="btn" id="draw3"><span>하루 뽑기</span><small>3장</small></button><button class="btn" id="drawPick" data-a="askPick" hidden><span>지정</span><small>5,000원</small></button></div>
+<div class="draws"><button class="btn" id="drawCity" data-a="cityNext" hidden><span>다른 도시</span><small id="drawCityN"></small></button><button class="btn pri" id="draw1"><span>카드 뽑기</span><small>1,000원</small></button><button class="btn" id="draw3"><span>하루 뽑기</span><small>3장</small></button><button class="btn" id="drawPick" data-a="askPick" hidden><span>지정</span><small>5,000원</small></button></div>
 </div></div>
 </main>
 <main id="pg-home" class="page scroll" hidden></main>

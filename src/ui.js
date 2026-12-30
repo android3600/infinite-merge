@@ -105,7 +105,9 @@ function render(){
     $('date').textContent=`${d.y}년차 ${d.m}월 ${d.w}주 · ${d.dow}요일`;$('date2').textContent=`${d.y}년차 ${d.m}월 ${d.w}주 ${d.dow}`}
   setCash(S.cash);
   $('goaltxt').innerHTML=S.won?'<b>목표 달성</b>':`다음 시·군까지 고급 <b>${g}</b> / 10`;
-  {const many=S.cities.length>1;$('cname').textContent='충남 '+CITY[S.ci];$('cprev').hidden=$('cnext').hidden=!many;$('cprev').disabled=S.ci===0;$('cnext').disabled=S.ci===S.cities.length-1}
+  {const many=S.cities.length>1;$('cname').textContent='충남 '+CITY[S.ci];$('cprev').hidden=$('cnext').hidden=!many;$('cprev').disabled=S.ci===0;$('cnext').disabled=S.ci===S.cities.length-1;
+   // 아래 뽑기 단추 옆의 '다른 도시': 누를 때마다 다음 도시로, 마지막 도시에서는 처음으로 돌아감
+   $('drawCity').hidden=!many;document.querySelector('.draws').classList.toggle('many',many);if(many){const nx=CITY[(S.ci+1)%S.cities.length];$('drawCityN').textContent=nx;$('drawCity').setAttribute('aria-label','다른 도시 보기, 다음은 '+nx)}}
   $('segs').innerHTML=S.slots.map((s,i)=>`<span title="${IND[i]}${s.b?' · '+GN[s.b.g]:''}"${s.b?` style="background:${GC[s.b.g]}"`:''}></span>`).join('');
   $('est').innerHTML=`<span>${S.cities.length>1?'전체 일매출':'일매출'} <b>${won(dayRev())}</b></span><span>${S.cities.length>1?'전체 월지출':'월지출'} <b>${won(monthBill())}</b></span>${S.opened<10?`<span>다음 칸 <b>${slotCost()?won(slotCost()):'무료'}</b></span>`:''}<button class="linkbtn" data-a="lmToggle" aria-label="랜드마크 칸 ${S.lmShow?'숨기기':'보기'}" aria-expanded="${S.lmShow?'true':'false'}">랜드마크${S.cities[S.ci].lm?' 완공':''} ${S.lmShow?'▴':'▾'}</button>`;
   // 도시 칸
@@ -659,7 +661,7 @@ function squash(fn){
 // 빈 칸을 눌렀을 때: 창 대신 한 줄 안내만. 그 업종 건물이 있으면 건물 탭으로
 function emptyHint(i){const has=Object.keys(S.bh).some(k=>+k.split('-')[0]===i&&S.bh[k]>0);if(has)S.tab='b';S.toast=has?`${IND[i]} 건물 카드를 이 칸으로 끌어다 놓으세요.`:`${IND[i]} 건물이 없습니다. ${IND[i]} 일을 할 수 있는 같은 직급 5명으로 지을 수 있습니다.`}
 const ACT={
-  sel:e=>{const i=+e.dataset.i,s=S.slots[i];if(s.open&&!s.b){S.sel=null;emptyHint(i);return}S.sel=S.sel===i?null:i},closePanel:()=>{S.sel=null},page:e=>{S.page=e.dataset.p;S.view=null},mapLv:e=>{S.mapLv=e.dataset.v},city:e=>{goCity(+e.dataset.i);S.page='city';S.view=null},cityStep:e=>{goCity(S.ci+ +e.dataset.d)},dexTab:e=>{S.dexTab=e.dataset.v},viewDexO:e=>{S.view={t:'o',key:e.dataset.k,n:0,dexo:1}},viewDex:e=>{S.view={t:'r',dex:+e.dataset.c}},
+  sel:e=>{const i=+e.dataset.i,s=S.slots[i];if(s.open&&!s.b){S.sel=null;emptyHint(i);return}S.sel=S.sel===i?null:i},closePanel:()=>{S.sel=null},page:e=>{S.page=e.dataset.p;S.view=null},mapLv:e=>{S.mapLv=e.dataset.v},city:e=>{goCity(+e.dataset.i);S.page='city';S.view=null},cityStep:e=>{goCity(S.ci+ +e.dataset.d)},cityNext:()=>{goCity((S.ci+1)%S.cities.length)},dexTab:e=>{S.dexTab=e.dataset.v},viewDexO:e=>{S.view={t:'o',key:e.dataset.k,n:0,dexo:1}},viewDex:e=>{S.view={t:'r',dex:+e.dataset.c}},
   tab:e=>{S.tab=e.dataset.t;S.tray=[]},tap:e=>{S.view=e.dataset.t==='r'?{t:'r',id:+e.dataset.id}:{t:e.dataset.t,key:e.dataset.k,n:+e.dataset.n}},
   viewStaff:e=>{S.view={t:'r',staff:+e.dataset.j}},
   dAdd:()=>{const v=S.view;v.t==='r'?tap('r',v.id):tap(v.t,v.key,v.n);S.view=null},dEquip:()=>{const v=S.view;S.view=null;equip(v.key,S.sel)},unequip:e=>{unequip(+e.dataset.j)},mergeO:()=>squash(mergeO),dRemove:()=>{const v=S.view;untrayCard(v.t,v.t==='r'?v.id:v.key,v.n);S.view=null},
