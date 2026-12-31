@@ -722,6 +722,11 @@ function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))ret
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
 // 예전 저장에서 건물보다 등급이 높은 옵션이 꽂혀 있으면 빼서 보관함으로 돌려보냅니다 (돌려보낸 장수를 돌려줌)
 function dropHighOpts(){let n=0;for(const b of placed()){if(!b.opts)continue;for(let j=b.opts.length-1;j>=0;j--)if(b.opts[j].g>b.g){const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);n++}}return n}
+// 꽂혀 있는 옵션을 손에 있는 옵션으로 바꿔 꽂기 (뺀 옵션은 보관함으로)
+const swapOOk=(key,i,j)=>{const b=S.slots[i]&&S.slots[i].b;return !!b&&S.oh[key]>0&&!!(b.opts&&b.opts[j])&&oparse(key).g<=b.g};
+function swapO(key,i,j){if(!swapOOk(key,i,j))return false;const b=S.slots[i].b,o=oparse(key),old=b.opts[j];add(S.oh,key,-1);b.opts[j]=o;add(S.oh,okey(old.i,old.k,old.j,old.g),1);fixTray();fx({t:'slot',i});note(`${OPTN[old.i][old.k][old.j]}을(를) 빼고 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
+// 옵션을 꽂거나(j 없음) 바꿨을 때 이 도시의 하루 매출·유지비·월급이 얼마나 달라지는지. 도시 전체에 붙는 효과가 있어 도시를 모두 더합니다
+function previewOpt(b,o,j){const cur=b.opts||[],m=()=>S.slots.reduce((t,s)=>s.b?[t[0]+bRev(s.b),t[1]+bUp(s.b),t[2]+s.b.staff.reduce((q,y)=>q+salaryAt(y,s.b),0)]:t,[0,0,0]),a=m();b.opts=j==null?cur.concat([o]):cur.map((y,z)=>z===j?o:y);const n=m();b.opts=cur;return n.map((v,i)=>v-a[i])}
 function unequip(j){const b=S.slots[S.sel]&&S.slots[S.sel].b;if(!b||!b.opts||!b.opts[j])return false;const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);S.toast='옵션 카드를 뺐습니다.';return true}
 // 옵션 합치기: 같은 등급 3장이면 무엇이든. 같은 카드면 그 카드, 같은 건물이면 그 건물 카드 중 하나, 같은 업종이면 그 업종 카드 중 하나, 섞이면 150종 중 하나
 function mergeO(){const c=can();if(!c.mergeO||!payM(c.mfee))return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;

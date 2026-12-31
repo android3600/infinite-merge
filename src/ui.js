@@ -484,7 +484,7 @@ $('reveal').addEventListener('keydown',e=>{if(['Enter',' ','Escape'].includes(e.
 // 끌 수 있는 것: 손패의 주민(r)·건물(b) 카드, 건물에서 일하는 직원(staff), 칸에 놓인 건물(placed)
 let drag=null,pend=null,skipClick=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function slotOk(t,ref,i){const b=S.slots[i].b;return t==='r'?seatOk(ref,i):t==='o'?!!b&&(b.opts||[]).length<OSLOT[b.g]:(i===+ref.split('-')[0]&&S.slots[i].open)}
+function slotOk(t,ref,i){const b=S.slots[i].b;return t==='r'?seatOk(ref,i):t==='o'?!!b&&oparse(ref).g<=b.g&&((b.opts||[]).length<OSLOT[b.g]||b.opts.length===1):(i===+ref.split('-')[0]&&S.slots[i].open)}
 function trayOk(t){return !S.tray.length||S.tray[0].t!==t||S.tray.length<(t==='r'?5:3)}
 function source(el){
   let c=el.closest('#hand .card');if(c)return c.classList.contains('used')?null:(c.dataset.t==='r'?{el:c,kind:'r',id:+c.dataset.id,key:res(+c.dataset.id)}:{el:c,kind:c.dataset.t,key:c.dataset.k,n:+c.dataset.n});
@@ -503,7 +503,8 @@ function beginDrag(){
   document.querySelectorAll('.slot').forEach((el,i)=>{
     const ok=src.kind==='placed'?false:src.kind==='staff'?(i!==S.sel&&slotOk('r',src.key,i)):slotOk(t,src.key,i);
     if(src.kind==='placed'&&i===src.i)return;el.classList.add(ok?'ok':'no');if(ok&&(src.kind==='r'||src.kind==='staff')&&wanted(src.key.c,S.slots[i].b))el.classList.add('want');if(ok&&src.kind==='o'&&fit(oparse(src.key),S.slots[i].b)>1)el.classList.add('want')});
-  if(src.kind==='o'&&S.sel!=null&&slotOk('o',src.key,S.sel))document.querySelectorAll('#panel .oslot.none').forEach(el=>el.classList.add('ok'));
+  if(src.kind==='o'&&S.sel!=null&&S.slots[S.sel].b){if(slotOk('o',src.key,S.sel))document.querySelectorAll('#panel .oslot.none').forEach(el=>el.classList.add('ok'));
+    document.querySelectorAll('#panel button.oslot').forEach(el=>{if(swapOOk(src.key,S.sel,+el.dataset.j))el.classList.add('ok','swap')})}
   if(src.kind==='r'&&S.sel!=null&&slotOk('r',src.key,S.sel))document.querySelectorAll('#panel .staff.none').forEach(el=>el.classList.add('ok'));
   if(src.kind==='r'&&S.sel!=null)document.querySelectorAll('#panel button.staff').forEach(el=>{if(swapOk(src.key,+el.dataset.j))el.classList.add('ok','swap')});
   $('tray').classList.toggle('ok',back||trayOk(t));
@@ -520,17 +521,19 @@ function frame(){
 function moveDrag(x,y){
   const d=drag;d.tx=x-d.ox;d.ty=y-d.oy;
   // 손가락(포인터) 아래를 먼저 보고, 없으면 끌고 있는 카드의 가운데 아래를 봅니다. 카드를 겹쳐 놓기만 해도 잡히도록
-  const pick=(px,py)=>{for(const el of document.elementsFromPoint(px,py)){const t=el.closest('.slot.ok')||el.closest('.staff.none.ok')||el.closest('.oslot.none.ok')||el.closest('button.staff.swap')||el.closest('#tray.ok')||el.closest('#hand.ok');if(t)return t}return null};
+  const pick=(px,py)=>{for(const el of document.elementsFromPoint(px,py)){const t=el.closest('.slot.ok')||el.closest('.staff.none.ok')||el.closest('.oslot.none.ok')||el.closest('button.staff.swap')||el.closest('button.oslot.swap')||el.closest('#tray.ok')||el.closest('#hand.ok');if(t)return t}return null};
   let h=pick(x,y)||pick(d.tx+d.home.width/2,d.ty+d.home.height/2);
   // 바꿀 수 없는 직원 위라면 이유를 알려 줍니다
   let why='';if(!h&&d.kind==='r'&&S.sel!=null){const st=[x,y,d.tx+d.home.width/2,d.ty+d.home.height/2];for(let q=0;q<4&&!why;q+=2)for(const el of document.elementsFromPoint(st[q],st[q+1])){const t=el.closest('#panel button.staff');if(t&&t!==d.c){const b=S.slots[S.sel].b;why=!canWork(d.key.c,S.sel)?`${chName(d.key.c)}은(는) ${IND[S.sel]}에서 일할 수 없습니다`:d.key.g>b.g?`${RN[d.key.g]}은(는) ${GN[b.g]} 건물에 들어갈 수 없습니다`:'';d.whyEl=t;break}}}
+  if(!h&&d.kind==='o')for(const el of document.elementsFromPoint(x,y)){const t=el.closest('.slot')||el.closest('#panel .oslot');if(!t)continue;const b=(S.slots[t.classList.contains('slot')?+t.dataset.i:S.sel]||{}).b;if(!b)break;
+    const g=oparse(d.key).g;why=!OSLOT[b.g]?'일반 건물에는 옵션 칸이 없습니다':g>b.g?`${GN[g]} 옵션은 ${GN[b.g]} 건물에 꽂을 수 없습니다`:t.classList.contains('slot')?'옵션 칸이 찼습니다. 건물을 눌러 연 뒤 바꿀 옵션 위에 놓으세요':'';d.whyEl=t;break}
   if(why!==(d.why||'')){d.why=why;const p=$('prev');if(why){const r=d.whyEl.getBoundingClientRect();p.innerHTML=`<span class="dn">${why}</span>`;p.hidden=false;p.style.left=clamp(r.left,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=(r.bottom+8)+'px'}else if(!h)p.hidden=true}
   if(h!==d.hover){d.hover?.classList.remove('hover');h?.classList.add('hover');d.hover=h;showPrev(d,h)}
 }
 // 놓기 전에 미리 보기: 그 건물의 하루 매출·유지비·월급이 얼마나 오르내리는지
 function showPrev(d,h){
   document.querySelectorAll('#panel .dl').forEach(e=>{e.textContent='';e.className='dl'});$('prev').hidden=true;
-  if(!h||d.kind==='b'||d.kind==='placed'||d.kind==='o')return;
+  if(!h||d.kind==='b'||d.kind==='placed')return;if(d.kind==='o')return prevOpt(d,h);
   const swap=h.classList.contains('swap'),seat=h.classList.contains('none'),i=h.classList.contains('slot')?+h.dataset.i:(swap||seat)?S.sel:null;
   if(i==null||!S.slots[i].b)return;
   const dv=previewStaff(S.slots[i].b,d.key,swap?+h.dataset.j:null),lab=['매출','유지비','월급'];
@@ -539,6 +542,16 @@ function showPrev(d,h){
   else{const parts=dv.map((v,k)=>txt(v)?`<span class="${cls(v,k)}">${lab[k]} ${txt(v)}</span>`:'').filter(Boolean);
     if(parts.length){const r=h.getBoundingClientRect(),p=$('prev');p.innerHTML=`<b>${BLD[i][S.slots[i].b.k]}</b>`+parts.join('');p.hidden=false;p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';p.style.top=(r.bottom+8)+'px'}}
 }
+// 옵션 카드를 건물이나 꽂힌 옵션 위에 겹치면: 지금 것과 새 것의 효과, 그리고 도시의 하루 돈이 얼마나 달라지는지
+const optJ=(h,b)=>h.classList.contains('oslot')?(h.classList.contains('none')?null:+h.dataset.j):(b.opts||[]).length>=OSLOT[b.g]?0:null;
+function prevOpt(d,h){
+  const i=h.classList.contains('slot')?+h.dataset.i:h.classList.contains('oslot')?S.sel:null,b=i!=null&&S.slots[i].b;if(!b)return;
+  const o=oparse(d.key),j=optJ(h,b),old=j==null?null:b.opts[j],line=(t,q)=>`<span class="ol"><i>${t}</i><u style="background:${GC[q.g]}"></u>${OPTN[q.i][q.k][q.j]}${fit(q,b)>1?' ×'+fit(q,b):''}<em>${oeff(q,fit(q,b))}</em></span>`;
+  const m=previewOpt(b,o,j).map((v,k)=>Math.abs(v)<.5?'':`<span class="${(v>0)===(k===0)?'up':'dn'}">하루 ${['매출','유지비','월급'][k]} ${v>0?'▲':'▼'} ${won(Math.abs(v))}</span>`).filter(Boolean);
+  const r=h.getBoundingClientRect(),p=$('prev');p.innerHTML=`<b>${BLD[i][b.k]}${old?' · 바꿔 꽂기':''}</b>${old?line('지금',old):''}${line(old?'새로':'꽂으면',o)}`+(m.length?m.join(''):old?'<b>하루 돈은 그대로입니다</b>':'');
+  p.hidden=false;p.style.left=clamp(r.left+r.width/2-p.offsetWidth/2,8,innerWidth-p.offsetWidth-8)+'px';
+  // 끌고 있는 카드에 가리지 않게 위에 띄우고, 자리가 없으면 아래에
+  const top=Math.min(r.top,d.ty)-p.offsetHeight-10;p.style.top=(top>=8?top:Math.min(Math.max(r.bottom,d.ty+d.home.height)+10,innerHeight-p.offsetHeight-8))+'px'}
 function endDrag(cancel){
   const d=drag;if(!d)return;drag=null;d.live=false;$('prev').hidden=true;
   const h=cancel?null:d.hover,from=`translate(${d.x}px,${d.y}px) rotate(${d.rot}deg) scale(${d.sc})`;
@@ -552,6 +565,7 @@ function endDrag(cancel){
   let act;
   if(toHand)act=d.kind==='staff'?()=>unassign(d.j):()=>{S.sel=d.i;recall()};
   else if(h.id==='tray')act=()=>d.kind==='r'?tap('r',d.id):tap(d.kind,d.key,d.n);
+  else if(d.kind==='o'){const i=slotIdx==null?S.sel:slotIdx,j=optJ(h,S.slots[i].b);act=()=>j==null?dropSlot('o',d.key,i):swapO(d.key,i,j)}
   else if(swapJ!=null)act=()=>swapIn(d.id,swapJ);
   else if(d.kind==='staff')act=()=>{unassign(d.j);assignTo(d.id,slotIdx)};
   else act=()=>dropSlot(d.kind,d.kind==='r'?d.id:d.key,slotIdx==null?S.sel:slotIdx);

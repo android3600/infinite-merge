@@ -385,6 +385,14 @@ body{overflow:hidden}
 .dl.dn,#prev .dn{color:#D03A3A}
 #prev{position:fixed;z-index:60;background:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(21,26,45,.22);padding:6px 10px;display:flex;flex-direction:column;gap:1px;font-size:12px;line-height:17px;font-weight:700;pointer-events:none;white-space:nowrap}
 #prev[hidden]{display:none}
+#prev .ol{display:flex;align-items:center;gap:5px}
+#prev .ol i{font-style:normal;font-size:11px;color:var(--sub);min-width:24px}
+#prev .ol u{width:8px;height:8px;border-radius:3px;flex:none}
+#prev .ol em{font-style:normal;font-size:11px;font-weight:600;color:var(--sub);margin-left:auto;padding-left:8px}
+#prev{max-width:calc(100vw - 16px)}
+#prev .ol em{white-space:normal}
+button.oslot.swap.ok{box-shadow:0 0 0 2px var(--green)}
+button.oslot.swap.hover{transform:scale(1.05);box-shadow:0 0 0 3px var(--green),0 8px 16px rgba(23,168,98,.3)}
 #prev b{font-size:11px;color:var(--sub);font-weight:600}
 button.staff.swap.ok{box-shadow:0 0 0 2px var(--green)}
 button.staff.swap.hover{transform:scale(1.08);box-shadow:0 0 0 3px var(--green),0 8px 16px rgba(23,168,98,.3)}
