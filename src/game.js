@@ -89,7 +89,7 @@ const OPTN=[[["떡볶이","순대","튀김"],["설렁탕","순대국","해장국
 const OPTE=[[[0,1,5],[0,2,3],[0,4,2],[0,5,4],[0,3,1]],[[0,3,1],[0,2,3],[0,5,4],[0,4,2],[0,1,5]],[[0,1,5],[0,2,3],[0,3,1],[0,4,2],[0,5,4]],[[0,2,3],[0,1,5],[0,4,2],[0,5,4],[0,3,1]],[[0,4,2],[0,5,4],[0,2,3],[0,1,5],[0,3,1]],[[0,2,3],[0,4,2],[0,5,4],[0,1,5],[0,3,1]],[[0,2,3],[0,1,5],[0,4,2],[0,3,1],[0,5,4]],[[0,5,4],[0,3,1],[0,2,3],[0,4,2],[0,1,5]],[[0,2,3],[0,3,1],[0,1,5],[0,4,2],[0,5,4]],[[0,2,3],[0,1,5],[0,4,2],[0,3,1],[0,5,4]]];
 const OEF=['매출','절약','채용','단골','생산','명성'];
 const OV=[[.05,.10,.20,.35,.60],[.05,.10,.15,.20,.30],[1.1,1.2,1.35,1.5,1.8],[1.2,1.5,2,3,4],[.10,.20,.30,.40,.50],[.01,.02,.04,.07,.12]];
-const OSLOT=[0,1,1,2,3],OMAX=30,PRODW=[0,0,6,4,2],SETB=[.10,.20,.40,.70,1.20];
+const OSLOT=[0,1,1,2,3],OMAX=30,OPTCH=.10,OPTCHMAX=.20,SETB=[.10,.20,.40,.70,1.20];
 const okey=(i,k,j,g)=>i+'-'+k+'-'+j+'-'+g,oparse=key=>{const p=key.split('-').map(Number);return{i:p[0],k:p[1],j:p[2],g:p[3]}};
 const optTotal=()=>Object.values(S.oh||{}).reduce((x,y)=>x+y,0);
 // 궁합: 그 카드를 만든 건물에 꽂으면 2배, 같은 업종의 다른 건물 1.5배, 다른 업종 1배
@@ -157,10 +157,10 @@ function draw(apt){
   if(S.report)return false;
   if(apt!=null&&(S.hq<1||resTotal()>=rmax()||!pay(PICK-DRAW)))return false;
   if(resTotal()>=rmax()){fx({t:'deny'});note('주민 보관함이 가득 찼습니다. 합치거나 건물을 짓거나 버려야 뽑을 수 있습니다.');return false}
+  if(apt==null&&optTotal()<OMAX&&Math.random()<optChance()){drawOpt();S.cash-=DRAW;S.n++;S.week.draw++}else{
   const x=addRes((apt!=null?apt:wpick(IND.map((_,i)=>placed().reduce((s,b)=>s*(b.i===i?optMul(b,2):1),1))))*15+rnd(15),0);S.cash-=DRAW;S.n++;S.week.draw++;S.last=x.id;S.tab='r';S.sel=null; // 뽑으면 주민 탭으로 가고 건물 정보는 닫음
-  S.toast=`${who(x)}이(가) 나왔습니다.`;fx({t:'card',k:'r',id:x.id,c:x.c,g:x.g});
+  S.toast=`${who(x)}이(가) 나왔습니다.`;fx({t:'card',k:'r',id:x.id,c:x.c,g:x.g})}
   if(S.n%3===0){const r=dayRev();S.cash+=r;S.week.rev+=r;yr().rev+=r;if(r){fx({t:'cash',v:r});fx({t:'rev',list:S.slots.map((s,i)=>s.b?[i,bRev(s.b)]:null).filter(x=>x&&x[1]>0)})}}
-  produce();
   let bill=0;
   if(S.n%84===0){bill=monthBill();S.cash-=bill;yr().bill+=bill;if(bill)fx({t:'cash',v:-bill});note(`월말 정산: 월급과 유지비 ${won(bill)}을(를) 냈습니다.`)}
   let tax=0,earned=0,ptax=0;
@@ -168,9 +168,13 @@ function draw(apt){
   if(S.n%21===0){const d=dateOf(S.n-1);S.report={y:d.y,m:d.m,w:d.w,...S.week,bill,tax,ptax,earned,yearEnd:S.n%YEAR===0,cash:S.cash};S.week={rev:0,draw:0,merge:0,build:0,hq:0,mfee:0}}
   return true;
 }
-// 희귀 이상 건물은 일정 주기마다 제 옵션 카드 3종 중 하나를 일반 등급으로 만듭니다 (옵션 30장이면 멈춤)
-const prodCycle=b=>Math.max(1,Math.round(PRODW[b.g]*21*(1-Math.min(.8,optSum(b,4)))));
-function produce(){for(const b of placed()){if(b.g<2)continue;b.pt=(b.pt||0)+1;if(b.pt>=prodCycle(b)&&optTotal()<OMAX){b.pt=0;const j=rnd(3);add(S.oh,okey(b.i,b.k,j,0),1);S.gotOpt=true;seenO({i:b.i,k:b.k,j,g:0});fx({t:'card',k:'o',key:okey(b.i,b.k,j,0)});note(`${BLD[b.i][b.k]}에서 옵션 카드 ${OPTN[b.i][b.k][j]}이(가) 나왔습니다.`)}}}
+// 옵션 카드는 뽑기에서 나옵니다: 옵션 칸이 있는 건물(고급 이상)을 하나라도 놓은 뒤부터, 뽑기 한 장마다 10% 확률로 주민 대신 옵션 카드가 나옵니다.
+// 나오는 것은 놓은 건물 가운데 옵션 칸이 있는 건물의 옵션 3종 중 하나(일반 등급). 옵션 30장이 꽉 차 있으면 주민이 나옵니다.
+// "옵션 카드가 잘 나옴" 효과(4번)는 꽂힌 것을 모두 더해 확률을 올립니다(최대 20%). 예전에는 희귀 이상 건물이 한 채마다 주기적으로 만들어서, 건물이 늘면 쏟아졌습니다.
+const optPool=()=>placed().filter(b=>OSLOT[b.g]>0);
+const optChance=()=>optPool().length?Math.min(OPTCHMAX,OPTCH*(1+placed().reduce((s,b)=>s+optSum(b,4),0))):0;
+function drawOpt(){const l=optPool(),b=l[rnd(l.length)],j=rnd(3),key=okey(b.i,b.k,j,0);add(S.oh,key,1);S.gotOpt=true;seenO({i:b.i,k:b.k,j,g:0});S.last=key;S.tab='o';S.sel=null;
+  S.toast=josa(`옵션 카드 ${OPTN[b.i][b.k][j]}이(가) 나왔습니다.`);fx({t:'card',k:'o',key});return key}
 // 옵션 카드를 지금 도시의 건물에 꽂기, 빼기
 function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))return false;b.opts=b.opts||[];if(b.opts.length>=OSLOT[b.g]){fx({t:'deny'});note(OSLOT[b.g]?'옵션 칸이 가득 찼습니다. 꽂힌 카드를 먼저 빼세요.':'일반 건물에는 옵션 칸이 없습니다.');return false}
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
@@ -332,4 +336,4 @@ function checkAch(){
   for(const a of ACH){const v=a.val();a.steps.forEach((s,k)=>{if(v>=s)hit(a.id+k,achLabel(a,k)+' 달성',achG(k))})}
   for(const a of ACH1)if(a.ok())hit(a.id,a.name,a.g);
   return n}
-if(typeof module!=='undefined')module.exports={ACH,ACH1,checkAch,achG,achLabel,bigN,lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,produce,prodCycle,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+if(typeof module!=='undefined')module.exports={ACH,ACH1,checkAch,achG,achLabel,bigN,lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,optChance,optPool,drawOpt,OPTCH,OPTCHMAX,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

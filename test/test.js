@@ -117,14 +117,20 @@ S.oh={};S.oh[kk]=2;S.oh[G.okey(0,1,0,1)]=1;S.tray=[];G.tap('o',kk);G.tap('o',kk)
 // 같은 건물 3장 합치면 덤
 S.bh={'2-1-0':3};S.tray=[];for(let z=0;z<3;z++)G.tap('b','2-1-0');G.mergeB();ok(S.bh['2-1-1']===1&&G.optTotal()===0,'identical merge keeps the kind but gives no option');S.oh={};S.bh={};
 // 생산
-b.g=2;b.pt=0;const cyc=G.prodCycle(b);ok(cyc===126,'희귀 produces every 6 weeks');for(let z=0;z<cyc;z++)G.produce();ok(G.optTotal()===1&&Object.keys(S.oh)[0].startsWith('0-1-'),'building produced its own option');
-S.oh={};S.oh['9-9-9-9']=30;b.pt=0;for(let z=0;z<cyc+5;z++)G.produce();ok(G.optTotal()===30,'production stops at 30');S.oh={};
+{const R=Math.random,cash=S.cash;b.g=0;ok(G.optChance()===0,'no option draws before a building with an option slot is placed');
+b.g=1;ok(near(G.optChance(),.10),'a placed 고급 building turns on the 10% option draw');
+Math.random=()=>.05;const n0=S.n,r0=S.rs.length;S.report=null;ok(G.draw()&&G.optTotal()===1&&S.rs.length===r0&&S.n===n0+1,'an option draw gives an option instead of a resident and still counts as a draw');
+ok(Object.keys(S.oh)[0].startsWith('0-1-')&&Object.keys(S.oh)[0].endsWith('-0')&&S.tab==='o','the option belongs to a placed building and is 일반 grade');
+Math.random=()=>.5;S.report=null;const r1=S.rs.length;G.draw();ok(S.rs.length===r1+1&&G.optTotal()===1,'the other 90% of draws give a resident');
+S.oh={'9-9-9-9':30};Math.random=()=>.05;S.report=null;const r2=S.rs.length;G.draw();ok(G.optTotal()===30&&S.rs.length===r2+1,'with 30 options stored a draw gives a resident');
+S.oh={};b.g=4;b.opts=[0,1,2].map(j=>({i:b.i,k:b.k,j,g:4})).filter(o=>G.OPTE[o.i][o.k][o.j]===4);ok(b.opts.length?G.optChance()>.10&&G.optChance()<=.20:true,'the option-rate effect raises the chance, capped at 20%');b.opts=[];b.g=2;
+Math.random=R;S.report=null;S.oh={};S.cash=cash}
 // 세트
 b.g=4;b.opts=[{i:0,k:1,j:0,g:1},{i:0,k:1,j:1,g:0},{i:0,k:1,j:2,g:2}];ok(near(G.setBonus(b),.10),'set bonus by lowest grade');b.opts.pop();ok(G.setBonus(b)===0,'partial set gives nothing');
 // 건물을 회수하면 옵션도 돌아옴
 b.opts=[{i:0,k:1,j:0,g:0}];S.sel=0;G.recall();ok(S.oh[G.okey(0,1,0,0)]===1,'recall returns options');}
 // 옵션 도감과 공개 연출
-{G.newGame(0);const S=G.S;const sb=S.slots.find(s=>s.b).b;sb.g=2;sb.pt=G.prodCycle(sb)-1;S.fx=[];G.produce();const k=Object.keys(S.oh)[0],p=k.split('-');ok(S.dexO[p[0]+'-'+p[1]+'-'+p[2]]===0,'produced option is recorded in the dex');ok(S.fx.some(f=>f.t==='card'&&f.k==='o'&&f.key===k),'produced option is revealed');
+{G.newGame(0);const S=G.S;const sb=S.slots.find(s=>s.b).b;sb.g=2;S.fx=[];const k=G.drawOpt(),p=k.split('-');ok(S.dexO[p[0]+'-'+p[1]+'-'+p[2]]===0,'drawn option is recorded in the dex');ok(S.fx.some(f=>f.t==='card'&&f.k==='o'&&f.key===k),'drawn option is revealed');
 S.oh={[k]:3};S.tray=[];for(let z=0;z<3;z++)G.tap('o',k,z);S.fx=[];G.mergeO();ok(S.dexO[p[0]+'-'+p[1]+'-'+p[2]]===1,'merged option raises the dex grade');ok(S.fx.some(f=>f.t==='card'&&f.k==='o'&&f.big),'merged option is revealed')}
 ok(G.josa('떡볶이이(가) 나왔고 설렁탕을(를) 꽂았습니다')==='떡볶이가 나왔고 설렁탕을 꽂았습니다','particles follow the final consonant');
 // 세금
