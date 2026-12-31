@@ -177,7 +177,11 @@ function drawOpt(){const l=optPool(),b=l[rnd(l.length)],j=rnd(3),key=okey(b.i,b.
   S.toast=josa(`옵션 카드 ${OPTN[b.i][b.k][j]}이(가) 나왔습니다.`);fx({t:'card',k:'o',key});return key}
 // 옵션 카드를 지금 도시의 건물에 꽂기, 빼기
 function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))return false;b.opts=b.opts||[];if(b.opts.length>=OSLOT[b.g]){fx({t:'deny'});note(OSLOT[b.g]?'옵션 칸이 가득 찼습니다. 꽂힌 카드를 먼저 빼세요.':'일반 건물에는 옵션 칸이 없습니다.');return false}
+  // 건물보다 등급이 높은 옵션은 꽂을 수 없습니다 (주민과 같은 규칙)
+  if(oparse(key).g>b.g){fx({t:'deny'});note(`${GN[oparse(key).g]} 옵션은 ${GN[b.g]} 건물에 꽂을 수 없습니다. 건물 등급 이하의 옵션만 꽂을 수 있습니다.`);return false}
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
+// 예전 저장에서 건물보다 등급이 높은 옵션이 꽂혀 있으면 빼서 보관함으로 돌려보냅니다 (돌려보낸 장수를 돌려줌)
+function dropHighOpts(){let n=0;for(const b of placed()){if(!b.opts)continue;for(let j=b.opts.length-1;j>=0;j--)if(b.opts[j].g>b.g){const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);n++}}return n}
 function unequip(j){const b=S.slots[S.sel]&&S.slots[S.sel].b;if(!b||!b.opts||!b.opts[j])return false;const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);S.toast='옵션 카드를 뺐습니다.';return true}
 // 옵션 합치기: 같은 등급 3장이면 무엇이든. 같은 카드면 그 카드, 같은 건물이면 그 건물 카드 중 하나, 같은 업종이면 그 업종 카드 중 하나, 섞이면 150종 중 하나
 function mergeO(){const c=can();if(!c.mergeO||!payM(c.mfee))return;const how=c.oKind,T=takeTray(),a=T[0],g=a.g+1;let i=a.i,k=a.k,j=a.j;
@@ -336,4 +340,4 @@ function checkAch(){
   for(const a of ACH){const v=a.val();a.steps.forEach((s,k)=>{if(v>=s)hit(a.id+k,achLabel(a,k)+' 달성',achG(k))})}
   for(const a of ACH1)if(a.ok())hit(a.id,a.name,a.g);
   return n}
-if(typeof module!=='undefined')module.exports={ACH,ACH1,checkAch,achG,achLabel,bigN,lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,optChance,optPool,drawOpt,OPTCH,OPTCHMAX,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};
+if(typeof module!=='undefined')module.exports={ACH,ACH1,checkAch,achG,achLabel,bigN,lockN,isLocked,toggleLock,rmax,bmax,wonN,CITY_REV,MFEE_R,MFEE_B,MFEE_O,PTAX,propTax,propTaxAll,TAX,YEAR,taxDue,seenO,josa,OPTN,OPTE,OV,OSLOT,OMAX,okey,optTotal,fit,optSum,setBonus,equip,unequip,mergeO,optChance,optPool,drawOpt,dropHighOpts,OPTCH,OPTCHMAX,bRev,bUp,fameOf,swapIn,swapOk,previewStaff,LM,LM_COST,buildLM,legends,lmOf,CITY,goCity,syncCity,linkCity,initCities,slotCost,cityGoal,checkWin,salaryAt,WANT_PAY,get S(){return S},set S(v){S=v},newGame,draw,tap,can,mergeRes,build,mergeB,placeB,recall,assignTo,unassign,discard,openSlot,dropSlot,discardCard,fixTray,untrayCard,dayRev,monthBill,resTotal,bldTotal,goal,dateOf,IND,BLD,SLOTCOST,untray,addRes,ability,bRev,bUp,salary,chTrait,chApt,chSub,canWork,wantOf,wanted,upgradeHQ,upgradeSales,trainMerge,HQ,PLAN,TRAIN,PICK,salesCost};

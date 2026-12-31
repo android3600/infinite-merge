@@ -106,7 +106,9 @@ S.slots[0]={open:true,b:{i:0,k:1,g:1,staff:[{id:1,c:0,g:0}],opts:[]}};S.sel=0;co
 S.oh[G.okey(0,1,0,0)]=1;ok(G.equip(G.okey(0,1,0,0),0)&&b.opts.length===1&&G.optTotal()===0,'equip');ok(near(G.bRev(b),r0*1.10),'own sales card x2 fit: +10%');
 S.oh[G.okey(0,0,0,0)]=1;ok(!G.equip(G.okey(0,0,0,0),0)&&G.optTotal()===1,'slot full on 고급 (1 slot)');
 ok(G.unequip(0)&&b.opts.length===0&&S.oh[G.okey(0,1,0,0)]===1,'unequip');G.equip(G.okey(0,0,0,0),0);ok(near(G.bRev(b),r0*1.075),'same industry x1.5: +7.5%');G.unequip(0);
-S.oh={};S.oh[G.okey(5,0,0,2)]=1;G.equip(G.okey(5,0,0,2),0);ok(near(G.bRev(b),r0*1.20),'other industry x1: 희귀 +20%');G.unequip(0);S.oh={};
+S.oh={};S.oh[G.okey(5,0,0,2)]=1;ok(!G.equip(G.okey(5,0,0,2),0)&&G.optTotal()===1&&b.opts.length===0,'an option above the building grade cannot be equipped');
+b.opts=[{i:5,k:0,j:0,g:2}];S.oh={};ok(G.dropHighOpts()===1&&b.opts.length===0&&S.oh[G.okey(5,0,0,2)]===1,'old saves: options above the building grade go back to the hand');
+S.oh={};S.oh[G.okey(5,0,0,1)]=1;ok(G.equip(G.okey(5,0,0,1),0)&&near(G.bRev(b),r0*1.10),'other industry x1: 고급 +10% on a 고급 building');G.unequip(0);S.oh={};
 const sv=G.okey(0,0,1,1);ok(G.OPTE[0][0][1]===1,'분식집 2nd is 절약');S.oh[sv]=1;G.equip(sv,0);ok(near(G.bUp(b),u0*(1-.10*1.5)),'saving card cuts upkeep');G.unequip(0);S.oh={};
 // 합치기
 const kk=G.okey(0,1,0,0);S.oh[kk]=3;S.tray=[];G.tap('o',kk);G.tap('o',kk);G.tap('o',kk);ok(G.can().mergeO,'3 identical options can merge');G.mergeO();ok(S.oh[G.okey(0,1,0,1)]===1&&G.optTotal()===1,'option merged up');
