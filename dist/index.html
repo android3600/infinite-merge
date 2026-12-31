@@ -1420,7 +1420,7 @@ $('reveal').addEventListener('keydown',e=>{if(['Enter',' ','Escape'].includes(e.
 // 끌 수 있는 것: 손패의 주민(r)·건물(b) 카드, 건물에서 일하는 직원(staff), 칸에 놓인 건물(placed)
 let drag=null,pend=null,skipClick=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function slotOk(t,ref,i){const b=S.slots[i].b;return t==='r'?seatOk(ref,i):t==='o'?!!b&&oparse(ref).g<=b.g&&((b.opts||[]).length<OSLOT[b.g]||b.opts.length===1):(i===+ref.split('-')[0]&&S.slots[i].open)}
+function slotOk(t,ref,i){const b=S.slots[i].b;return t==='r'?seatOk(ref,i):t==='o'?!!b&&OSLOT[b.g]>0&&oparse(ref).g<=b.g&&((b.opts||[]).length<OSLOT[b.g]||(b.opts||[]).length===1):(i===+ref.split('-')[0]&&S.slots[i].open)}
 function trayOk(t){return !S.tray.length||S.tray[0].t!==t||S.tray.length<(t==='r'?5:3)}
 function source(el){
   let c=el.closest('#hand .card');if(c)return c.classList.contains('used')?null:(c.dataset.t==='r'?{el:c,kind:'r',id:+c.dataset.id,key:res(+c.dataset.id)}:{el:c,kind:c.dataset.t,key:c.dataset.k,n:+c.dataset.n});
