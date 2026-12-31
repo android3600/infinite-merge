@@ -632,7 +632,7 @@ const OV=[[.05,.10,.20,.35,.60],[.05,.10,.15,.20,.30],[1.1,1.2,1.35,1.5,1.8],[1.
 const OSLOT=[0,1,1,2,3],OMAX=30,OPTCH=.10,OPTCHMAX=.20,SETB=[.10,.20,.40,.70,1.20];
 const okey=(i,k,j,g)=>i+'-'+k+'-'+j+'-'+g,oparse=key=>{const p=key.split('-').map(Number);return{i:p[0],k:p[1],j:p[2],g:p[3]}};
 const optTotal=()=>Object.values(S.oh||{}).reduce((x,y)=>x+y,0);
-// 궁합: 그 카드를 만든 건물에 꽂으면 2배, 같은 업종의 다른 건물 1.5배, 다른 업종 1배
+// 궁합: 그 카드를 만든 건물에 꽂으면 2배, 같은 업종의 다른 건물 1.5배. 다른 업종 건물에는 꽂을 수 없습니다(optWhy)
 const fit=(o,b)=>o.i===b.i&&o.k===b.k?2:o.i===b.i?1.5:1;
 const optSum=(b,e)=>(b.opts||[]).reduce((s,o)=>s+(OPTE[o.i][o.k][o.j]===e?OV[e][o.g]*fit(o,b):0),0);
 const optMul=(b,e)=>(b.opts||[]).reduce((s,o)=>s*(OPTE[o.i][o.k][o.j]===e?1+(OV[e][o.g]-1)*fit(o,b):1),1);
@@ -715,15 +715,16 @@ const optPool=()=>placed().filter(b=>OSLOT[b.g]>0);
 const optChance=()=>optPool().length?Math.min(OPTCHMAX,OPTCH*(1+placed().reduce((s,b)=>s+optSum(b,4),0))):0;
 function drawOpt(){const l=optPool(),b=l[rnd(l.length)],j=rnd(3),key=okey(b.i,b.k,j,0);add(S.oh,key,1);S.gotOpt=true;seenO({i:b.i,k:b.k,j,g:0});S.last=key;S.tab='o';S.sel=null;
   S.toast=josa(`옵션 카드 ${OPTN[b.i][b.k][j]}이(가) 나왔습니다.`);fx({t:'card',k:'o',key});return key}
+// 이 옵션을 이 건물에 꽂을 수 없는 까닭. 꽂을 수 있으면 빈 글자 (업종이 같고, 건물 등급 이하여야 함)
+const optWhy=(o,b)=>!OSLOT[b.g]?'일반 건물에는 옵션 칸이 없습니다':o.i!==b.i?`${IND[o.i]} 옵션은 ${IND[o.i]} 건물에만 꽂을 수 있습니다`:o.g>b.g?`${GN[o.g]} 옵션은 ${GN[b.g]} 건물에 꽂을 수 없습니다`:'';
 // 옵션 카드를 지금 도시의 건물에 꽂기, 빼기
-function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))return false;b.opts=b.opts||[];if(b.opts.length>=OSLOT[b.g]){fx({t:'deny'});note(OSLOT[b.g]?'옵션 칸이 가득 찼습니다. 꽂힌 카드를 먼저 빼세요.':'일반 건물에는 옵션 칸이 없습니다.');return false}
-  // 건물보다 등급이 높은 옵션은 꽂을 수 없습니다 (주민과 같은 규칙)
-  if(oparse(key).g>b.g){fx({t:'deny'});note(`${GN[oparse(key).g]} 옵션은 ${GN[b.g]} 건물에 꽂을 수 없습니다. 건물 등급 이하의 옵션만 꽂을 수 있습니다.`);return false}
+function equip(key,i){const b=S.slots[i]&&S.slots[i].b;if(!b||!(S.oh[key]>0))return false;b.opts=b.opts||[];const why=optWhy(oparse(key),b);if(why){fx({t:'deny'});note(why+'.');return false}
+  if(b.opts.length>=OSLOT[b.g]){fx({t:'deny'});note('옵션 칸이 가득 찼습니다. 꽂힌 카드를 먼저 빼세요.');return false}
   add(S.oh,key,-1);const o=oparse(key);b.opts.push(o);fixTray();fx({t:'slot',i});note(`${BLD[b.i][b.k]}에 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
-// 예전 저장에서 건물보다 등급이 높은 옵션이 꽂혀 있으면 빼서 보관함으로 돌려보냅니다 (돌려보낸 장수를 돌려줌)
-function dropHighOpts(){let n=0;for(const b of placed()){if(!b.opts)continue;for(let j=b.opts.length-1;j>=0;j--)if(b.opts[j].g>b.g){const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);n++}}return n}
+// 예전 저장에서 업종이 다르거나 건물보다 등급이 높은 옵션이 꽂혀 있으면 빼서 보관함으로 돌려보냅니다 (돌려보낸 장수를 돌려줌)
+function dropBadOpts(){let n=0;for(const b of placed()){if(!b.opts)continue;for(let j=b.opts.length-1;j>=0;j--)if(optWhy(b.opts[j],b)){const o=b.opts.splice(j,1)[0];add(S.oh,okey(o.i,o.k,o.j,o.g),1);n++}}return n}
 // 꽂혀 있는 옵션을 손에 있는 옵션으로 바꿔 꽂기 (뺀 옵션은 보관함으로)
-const swapOOk=(key,i,j)=>{const b=S.slots[i]&&S.slots[i].b;return !!b&&S.oh[key]>0&&!!(b.opts&&b.opts[j])&&oparse(key).g<=b.g};
+const swapOOk=(key,i,j)=>{const b=S.slots[i]&&S.slots[i].b;return !!b&&S.oh[key]>0&&!!(b.opts&&b.opts[j])&&!optWhy(oparse(key),b)};
 function swapO(key,i,j){if(!swapOOk(key,i,j))return false;const b=S.slots[i].b,o=oparse(key),old=b.opts[j];add(S.oh,key,-1);b.opts[j]=o;add(S.oh,okey(old.i,old.k,old.j,old.g),1);fixTray();fx({t:'slot',i});note(`${OPTN[old.i][old.k][old.j]}을(를) 빼고 ${OPTN[o.i][o.k][o.j]}을(를) 꽂았습니다.`+(fit(o,b)>1?` 궁합 ${fit(o,b)}배.`:''));return true}
 // 옵션을 꽂거나(j 없음) 바꿨을 때 이 도시의 하루 매출·유지비·월급이 얼마나 달라지는지. 도시 전체에 붙는 효과가 있어 도시를 모두 더합니다
 function previewOpt(b,o,j){const cur=b.opts||[],m=()=>S.slots.reduce((t,s)=>s.b?[t[0]+bRev(s.b),t[1]+bUp(s.b),t[2]+s.b.staff.reduce((q,y)=>q+salaryAt(y,s.b),0)]:t,[0,0,0]),a=m();b.opts=j==null?cur.concat([o]):cur.map((y,z)=>z===j?o:y);const n=m();b.opts=cur;return n.map((v,i)=>v-a[i])}

@@ -106,9 +106,9 @@ S.slots[0]={open:true,b:{i:0,k:1,g:1,staff:[{id:1,c:0,g:0}],opts:[]}};S.sel=0;co
 S.oh[G.okey(0,1,0,0)]=1;ok(G.equip(G.okey(0,1,0,0),0)&&b.opts.length===1&&G.optTotal()===0,'equip');ok(near(G.bRev(b),r0*1.10),'own sales card x2 fit: +10%');
 S.oh[G.okey(0,0,0,0)]=1;ok(!G.equip(G.okey(0,0,0,0),0)&&G.optTotal()===1,'slot full on 고급 (1 slot)');
 ok(G.unequip(0)&&b.opts.length===0&&S.oh[G.okey(0,1,0,0)]===1,'unequip');G.equip(G.okey(0,0,0,0),0);ok(near(G.bRev(b),r0*1.075),'same industry x1.5: +7.5%');G.unequip(0);
-S.oh={};S.oh[G.okey(5,0,0,2)]=1;ok(!G.equip(G.okey(5,0,0,2),0)&&G.optTotal()===1&&b.opts.length===0,'an option above the building grade cannot be equipped');
-b.opts=[{i:5,k:0,j:0,g:2}];S.oh={};ok(G.dropHighOpts()===1&&b.opts.length===0&&S.oh[G.okey(5,0,0,2)]===1,'old saves: options above the building grade go back to the hand');
-S.oh={};S.oh[G.okey(5,0,0,1)]=1;ok(G.equip(G.okey(5,0,0,1),0)&&near(G.bRev(b),r0*1.10),'other industry x1: 고급 +10% on a 고급 building');G.unequip(0);S.oh={};
+S.oh={};S.oh[G.okey(0,0,0,2)]=1;ok(!G.equip(G.okey(0,0,0,2),0)&&G.optTotal()===1&&b.opts.length===0,'an option above the building grade cannot be equipped');
+b.g=3;b.opts=[{i:0,k:0,j:0,g:4},{i:5,k:0,j:0,g:1},{i:0,k:0,j:0,g:1}];S.oh={};ok(G.dropBadOpts()===2&&b.opts.length===1&&b.opts[0].i===0&&S.oh[G.okey(0,0,0,4)]===1&&S.oh[G.okey(5,0,0,1)]===1,'old saves: options of another industry or above the grade go back to the hand');b.opts=[];b.g=1;
+S.oh={};S.oh[G.okey(5,0,0,1)]=1;ok(!G.equip(G.okey(5,0,0,1),0)&&b.opts.length===0&&S.oh[G.okey(5,0,0,1)]===1,'an option of another industry cannot be equipped');S.oh={};
 const sv=G.okey(0,0,1,1);ok(G.OPTE[0][0][1]===1,'분식집 2nd is 절약');S.oh[sv]=1;G.equip(sv,0);ok(near(G.bUp(b),u0*(1-.10*1.5)),'saving card cuts upkeep');G.unequip(0);S.oh={};
 // 합치기
 const kk=G.okey(0,1,0,0);S.oh[kk]=3;S.tray=[];G.tap('o',kk);G.tap('o',kk);G.tap('o',kk);ok(G.can().mergeO,'3 identical options can merge');G.mergeO();ok(S.oh[G.okey(0,1,0,1)]===1&&G.optTotal()===1,'option merged up');
@@ -135,6 +135,7 @@ b.opts=[{i:0,k:1,j:0,g:0}];S.sel=0;G.recall();ok(S.oh[G.okey(0,1,0,0)]===1,'reca
 {G.newGame(0);const S=G.S,i=S.slots.findIndex(s=>s.b),b=S.slots[i].b;b.g=2;b.opts=[{i:b.i,k:b.k,j:0,g:0}];const k1=G.okey(b.i,b.k,0,2),k9=G.okey(b.i,b.k,0,4);S.oh={[k1]:1,[k9]:1};
 const r=G.bRev(b),p=G.previewOpt(b,{i:b.i,k:b.k,j:0,g:2},0);ok(b.opts[0].g===0&&near(G.bRev(b),r),'previewing an option swap changes nothing');
 ok(!G.swapO(k9,i,0)&&b.opts[0].g===0,'swap refuses an option above the building grade');
+{const kx=G.okey((b.i+1)%10,0,0,0);S.oh[kx]=1;ok(!G.swapO(kx,i,0)&&S.oh[kx]===1,'swap refuses an option of another industry');delete S.oh[kx]}
 ok(G.swapO(k1,i,0)&&b.opts.length===1&&b.opts[0].g===2&&S.oh[G.okey(b.i,b.k,0,0)]===1&&!S.oh[k1],'swap puts the new option in and returns the old one');ok(near(G.bRev(b)-r,p[0]),'the preview equals the real change')}
 // 옵션 도감과 공개 연출
 {G.newGame(0);const S=G.S;const sb=S.slots.find(s=>s.b).b;sb.g=2;S.fx=[];const k=G.drawOpt(),p=k.split('-');ok(S.dexO[p[0]+'-'+p[1]+'-'+p[2]]===0,'drawn option is recorded in the dex');ok(S.fx.some(f=>f.t==='card'&&f.k==='o'&&f.key===k),'drawn option is revealed');

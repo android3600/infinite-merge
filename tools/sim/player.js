@@ -60,10 +60,10 @@ function manageCity(){refocus();
         if(xs.length>=3&&xs.length+ys.length>=5){setTrayR(xs.concat(ys).slice(0,5));build(undefined,i);SUBB++;did=true}}}
     // 옵션: 궁합 좋은 빈 칸에 꽂고, 남는 같은 카드 3장은 합침
     for(const key of Object.keys(S.oh||{})){if(!(S.oh[key]>0))continue;const o=oparse(key);let best=-1,bf=0;
-      S.slots.forEach((s,i)=>{const b=s.b;if(!b||(b.opts||[]).length>=OSLOT[b.g])return;const f=fit(o,b)+b.g*.01;if(f>bf){bf=f;best=i}});
+      S.slots.forEach((s,i)=>{const b=s.b;if(!b||o.i!==b.i||o.g>b.g||(b.opts||[]).length>=OSLOT[b.g])return;const f=fit(o,b)+b.g*.01;if(f>bf){bf=f;best=i}});
       if(best>=0){if(equip(key,best))did=true}
       else{ // 더 좋은 카드면 꽂힌 것과 바꿈
-        let wi=-1,wj=-1,wv=1e9;S.slots.forEach((s,i)=>{const b=s.b;if(!b)return;(b.opts||[]).forEach((q,j)=>{const v=(q.g+1)*fit(q,b);if(v<wv&&(o.g+1)*fit(o,b)>v*1.01){wv=v;wi=i;wj=j}})});
+        let wi=-1,wj=-1,wv=1e9;S.slots.forEach((s,i)=>{const b=s.b;if(!b||o.i!==b.i||o.g>b.g)return;(b.opts||[]).forEach((q,j)=>{const v=(q.g+1)*fit(q,b);if(v<wv&&(o.g+1)*fit(o,b)>v*1.01){wv=v;wi=i;wj=j}})});
         if(wi>=0){S.sel=wi;unequip(wj);S.sel=null;equip(key,wi);did=true}}}
     // 꽂을 데 없는 옵션은 같은 등급 3장씩 합침: 같은 카드 > 같은 건물 > 같은 업종 > 아무거나
     for(let gr=0;gr<4;gr++){const inst=[];for(const k of Object.keys(S.oh)){const o=oparse(k);if(o.g===gr)for(let z=0;z<S.oh[k];z++)inst.push({k,z,o})}
