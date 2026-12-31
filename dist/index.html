@@ -136,6 +136,10 @@ html.still *,html.still *::before,html.still *::after{animation:none!important;t
 .oslot .opic i{display:none}
 .rart .opic i{font-size:12px;line-height:18px;padding:0 7px;border-radius:9px;right:-14px;bottom:-6px}
 .ocard .meta b{font-size:12px}
+/* 옵션 카드: 등급은 테두리 색으로 보이므로 글자는 업종과 건물 이름 두 줄 */
+.ocard .meta small{letter-spacing:-.03em}
+.ocard .meta small.oi{font-weight:700;color:var(--ink)}
+@media (max-width:379px){.ocard .meta small{font-size:10px;letter-spacing:-.07em}}
 .oslots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .oslot{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px 4px 6px;border-radius:12px;border:2px solid var(--gc,#8A93A5);background:var(--surf);text-align:left}
 .oslot span{display:flex;flex-direction:column;min-width:0}
@@ -1097,7 +1101,7 @@ function render(){
         if(G.length>=3&&!ind&&!bySame(G))ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-ks="${pick(G)}" title="${GN[g]} 옵션 3장 섞어 합치기" aria-label="${GN[g]} 옵션 3장 섞어 합치기, 무작위 옵션이 나옴">${GN[g]} 옵션 섞기</button>`}}
     cards=grouped('o',ks.flatMap(key=>{const o=oparse(key),n=S.oh[key],f=wb?fit(o,wb):0,cant=wb&&o.g>wb.g;
       if(n-lockN('o',key)>=3&&o.g<4)ready+=`<button class="rchipbtn" data-a="fill" data-t="o" data-k="${key}" title="${OPTN[o.i][o.k][o.j]} 합치기" aria-label="${OPTN[o.i][o.k][o.j]} 합치기">${OPTN[o.i][o.k][o.j]}</button>`;
-      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${cant?' cant':f>1?' star':''}${x<lockN('o',key)?' lk':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('o',key)?', 잠김':''}">${x<lockN('o',key)?LKB:''}<span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small>${GN[o.g]} · ${BLD[o.i][o.k]}</small></span></button>`).map(h=>({g:o.i,gr:o.g,h}))}))||'<p class="muted wide">옵션 카드가 없습니다. 고급 이상 건물을 놓으면 뽑기 10번에 1번꼴로 나옵니다.</p>';
+      return Array.from({length:n},(_,x)=>`<button class="card ocard${inTray(key,x)?' used':''}${S.last===key&&x===n-1?' new':''}${cant?' cant':f>1?' star':''}${x<lockN('o',key)?' lk':''}" style="--gc:${GC[o.g]}" data-a="tap" data-t="o" data-k="${key}" data-n="${x}" aria-label="${GN[o.g]} 옵션 ${OPTN[o.i][o.k][o.j]}, ${IND[o.i]} ${BLD[o.i][o.k]}, ${OEF[OPTE[o.i][o.k][o.j]]} 효과${inTray(key,x)?', 작업대에 올라감':''}${x<lockN('o',key)?', 잠김':''}">${x<lockN('o',key)?LKB:''}<span class="art" style="background:${tint(o.g,.18)}">${oicon(o,48)}</span><span class="meta"><b>${OPTN[o.i][o.k][o.j]}</b><small class="oi">${IND[o.i]}</small><small>${BLD[o.i][o.k]}</small></span></button>`).map(h=>({g:o.i,gr:o.g,h}))}))||'<p class="muted wide">옵션 카드가 없습니다. 고급 이상 건물을 놓으면 뽑기 10번에 1번꼴로 나옵니다.</p>';
   }else{
     const ks=Object.keys(S.bh).map(k=>k.split('-').map(Number)).sort((p,q)=>p[0]-q[0]||q[2]-p[2]||p[1]-q[1]);
     const seen=new Set();
